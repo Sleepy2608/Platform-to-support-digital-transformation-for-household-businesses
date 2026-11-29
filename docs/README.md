@@ -1,9 +1,9 @@
 # 📚 TỔNG HỢP TOÀN BỘ TÀI LIỆU DỰ ÁN HBDT (MASTER DOCUMENTATION INDEX)
 
 > **Dự án:** Nền tảng Hỗ trợ Chuyển đổi Số cho Hộ Kinh doanh (Platform to Support Digital Transformation for Household Businesses - HBDT)  
-> **Phiên bản tài liệu:** 2.6 (Chuẩn hóa Production & OpenAPI 3.0)  
-> **Ngày cập nhật:** 22/11/2026  
-> **Trạng thái:** 13/13 Epic hoàn thành (100% `Done`), 45/45 Test Cases thông qua (`Passed`), 3/3 CI/CD Jobs xanh lá (`Success`).
+> **Phiên bản tài liệu:** 2.7 (Chuẩn hóa Production, OpenAPI 3.0 & Jira API Automation)  
+> **Ngày cập nhật:** 29/11/2026  
+> **Trạng thái:** 14/14 Epic hoàn thành (100% `Done` trên Jira), 45/45 Test Cases thông qua (`Passed`), 3/3 CI/CD Jobs xanh lá (`Success`).
 
 ---
 

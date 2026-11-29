@@ -48,7 +48,9 @@ nbproject/
 
 .env
 .env.*
+.env.jira
 !.env.example
+!.env.jira.example
 
 *.local
 
