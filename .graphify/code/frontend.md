@@ -4,16 +4,16 @@
 
 ---
 
-## 1. Cấu trúc Routing (App Router)
+## 1. Cấu trúc Routing (Next.js 16 App Router)
 
 ### 1.1. Khu vực Công khai & Xác thực (Public & Auth)
-- `/` (`app/page.tsx`): Landing page giới thiệu nền tảng HBDT.
-- `/login` (`app/login/page.tsx`): Đăng nhập bằng tài khoản/mật khẩu, điều hướng theo Role.
+- `/` (`app/page.tsx`): Landing page giới thiệu nền tảng HBDT, bảng giá gói cước và cam kết tuân thủ Thông tư 88.
+- `/login` (`app/login/page.tsx`): Đăng nhập bằng tài khoản/mật khẩu, tự động điều hướng theo Role.
 - `/register` (`app/register/page.tsx`): Đăng ký tài khoản chủ hộ kinh doanh mới.
 - `/verify-email` (`app/verify-email/page.tsx`): Xác thực OTP qua email.
 - `/forgot-password` (`app/forgot-password/page.tsx`): Quên mật khẩu & cấp lại qua OTP.
 - `/onboarding/business-profile`: Điền thông tin hộ kinh doanh lần đầu.
-- `/onboarding/package-selection`: Chọn gói dịch vụ ban đầu (kèm modal thanh toán QR).
+- `/onboarding/package-selection`: Chọn gói dịch vụ ban đầu (kèm modal thanh toán QR SePay).
 
 ### 1.2. Phân hệ Chủ hộ kinh doanh (Owner Area - `/owner`)
 - `/owner`: Tổng quan bảng điều khiển (Dashboard).
@@ -50,11 +50,17 @@
 - `/admin/login`: Cổng đăng nhập quản trị hệ thống (`app/admin/login/page.tsx`), phân biệt hoàn toàn với đăng nhập hộ kinh doanh bằng hình nền an ninh mạng số (`images/admin-bg.jpg`), biểu tượng `ShieldCheck` và nhãn định danh `[ADMIN PORTAL]`.
 - `/admin/accounts`: Quản lý tài khoản toàn hệ thống.
 - `/admin/subscription-plans`: Cấu hình danh mục gói dịch vụ SaaS (giá, tính năng).
-- `/admin/coupons`: Quản trị toàn diện chương trình mã giảm giá (tạo mã, cấu hình % giảm giá, số lượt dùng tối đa, thời hạn hiệu lực) thay thế bypass key cũ.
+- `/admin/coupons`: Quản trị toàn diện chương trình mã giảm giá (tạo mã, cấu hình % giảm giá, số lượt dùng tối đa, thời hạn hiệu lực).
 - `/admin/features`: Cấu hình danh mục tính năng (`FeatureGate`).
 - `/admin/report-templates`: Thiết kế và kích hoạt mẫu báo cáo thuế theo quy định nhà nước.
 - `/admin/analytics`: Phân tích tăng trưởng và hiệu năng toàn sàn.
 - `/admin/seed`: Quản lý công cụ seed dữ liệu thử nghiệm.
+
+### 1.5. Khả năng Phục hồi Giao diện & PWA (Resiliency & App Manifest)
+- `app/not-found.tsx`: Custom 404 Resiliency hiển thị giao diện Dark-Tech, cảnh báo trang không tồn tại kèm nút "Quay lại trang trước" và nút "Về trang chủ".
+- `app/error.tsx`: Global Client Error Boundary bảo vệ ứng dụng khỏi crash trắng màn hình, bắt ngoại lệ kèm `error.digest`, nút "Thử lại" (`reset()`) và điều hướng an toàn.
+- `app/loading.tsx`: Global Loading Suspense Skeleton đồng bộ phong cách Dark-Tech cho Next.js 16 App Router.
+- `app/manifest.ts`: Progressive Web App (PWA) Web App Manifest hỗ trợ cài đặt ứng dụng POS trực tiếp từ trình duyệt trên Desktop/Tablet/Mobile (`name: "HBDT POS - Nền tảng Chuyển đổi số Hộ Kinh doanh"`, `display: "standalone"`, `start_url: "/"`).
 
 ---
 
@@ -65,7 +71,7 @@
   * **Polling đa tầng:** Tự động lắng nghe biến động số dư qua `GET /api/owner/subscriptions/current` với cờ `{ skipCache: true }` mỗi 3 giây, giải mã dữ liệu an toàn (`res` / `res.data`).
   * **Nút chủ động kiểm tra:** Nút "Kiểm tra giao dịch / Xác nhận" gửi request kiểm tra biến động số dư tức thì.
   * **Timeout & Tự phục hồi:** Giới hạn 10 phút kèm hướng dẫn đối soát; tự động lưu cờ `onboardingCompleted` khi thanh toán thành công trong luồng đăng ký.
-  * **Hệ thống Coupon:** Hỗ trợ nhập và xác thực mã ưu đãi giảm giá (kết nối trực tiếp `/api/coupons/apply`).
+  * **Hệ thống Coupon & Bypass Key:** Hỗ trợ nhập và xác thực mã ưu đãi giảm giá (kết nối trực tiếp `/api/coupons/apply`) hoặc mã kích hoạt Bypass Key 100%.
 - `components/payment/CustomerDebtCard.tsx`: Thẻ hiển thị công nợ khách hàng và lịch sử thanh toán.
 - `components/fast-sales/FastSalesView.tsx`: Giao diện POS bán hàng nhanh.
 - `components/Footer.tsx`: Brand Footer Dark-Tech chuẩn hóa layout 3 cột:
@@ -88,3 +94,9 @@
 - `app/layout.tsx`: Cấu hình SEO Metadata tự động nạp tiêu đề thương hiệu `HBDT.DIGITAL`, mô tả giải pháp và các route icon chuẩn W3C.
 - **Dọn dẹp mã nguồn:** Đã gỡ bỏ toàn bộ 5 tệp SVG boilerplate mặc định của Vercel (`file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`).
 
+---
+
+## 4. Môi trường & Triển khai Container
+
+- `.env.example`: Mẫu cấu hình biến môi trường chuẩn cho frontend (`NEXT_PUBLIC_API_URL=http://localhost:8080`).
+- `Dockerfile` & `.dockerignore`: Container hóa độc lập phân hệ frontend Next.js 16 với multi-stage build, phục vụ triển khai production và Docker Compose.
