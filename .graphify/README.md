@@ -2,7 +2,7 @@
 
 > **Lưu ý quan trọng cho AI & Nhà phát triển:**  
 > Tài liệu này được tổng hợp và đối soát chuẩn xác 100% với dữ liệu trích xuất từ **Graphify Knowledge Graph** (với 5.003 thực thể/nodes, 17.929 liên kết/edges và 195 cụm nghiệp vụ).  
-> **Ngày cập nhật kiến thức:** 20/11/2026 (Đã đồng bộ toàn bộ pipeline CI/CD GitHub Actions, chuẩn hóa Docker Compose HBDT, Tiêu chuẩn cộng đồng 100% gồm CODE_OF_CONDUCT & Issue Templates, hệ thống mã giảm giá Coupon, bộ nhận diện thương hiệu Favicon và Brand Footer Dark-Tech).  
+> **Ngày cập nhật kiến thức:** 29/11/2026 (Đã đồng bộ toàn bộ pipeline CI/CD GitHub Actions, chuẩn hóa Docker Compose HBDT, Tiêu chuẩn cộng đồng 100% gồm CODE_OF_CONDUCT & Issue Templates, hệ thống mã giảm giá Coupon, bộ nhận diện thương hiệu Favicon, OpenAPI 3.0 / Swagger UI, Spring Boot Actuator, Postman v2.1, PWA Web App Manifest, Heuristic AI Fallback, Giấy phép MIT, Bộ công cụ Jira Cloud Automation và 14/14 Epics).  
 > **Lần sau khi tiếp tục làm việc với dự án, CHỈ CẦN ĐỌC FILE NÀY** là có thể nắm trọn toàn bộ cấu trúc mã nguồn, luồng dữ liệu, nghiệp vụ kế toán, cơ chế subscription, chính sách bảo mật, thanh toán SePay và quy trình CI/CD kiểm thử tự động mà không cần quét lại mã nguồn.
 
 ---
@@ -251,6 +251,9 @@ Mục tiêu đã định hình: **Khi người dùng quét mã QR thanh toán th
   - [frontend.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/.graphify/code/frontend.md)
   - [ai.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/.graphify/code/ai.md)
 - [docs/README.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/docs/README.md): **Master Documentation Index** tổng hợp tra cứu toàn bộ 15 chuyên mục tài liệu dự án.
+- [docs/api/README.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/docs/api/README.md): **Hướng dẫn tra cứu & Kiểm thử API Tương tác**: Cổng Swagger UI (`/swagger-ui.html`), đặc tả OpenAPI 3.0 (`/v3/api-docs`), và Postman Collection v2.1.
+- [scripts/jira_sync.py](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/scripts/jira_sync.py): **Bộ công cụ tự động hóa Jira Cloud REST API v3 CLI** hỗ trợ tra cứu issue, cập nhật trạng thái tự động và bảo mật API Token.
+- [CHANGELOG.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/CHANGELOG.md): **Nhật ký thay đổi phiên bản v1.0.0 Production-Ready** theo chuẩn Keep a Changelog.
 - [README.en.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/README.en.md): **English Project Documentation** biên soạn chuẩn hóa kiến trúc mở phục vụ tuyển dụng quốc tế (Pluggable Payment & Configurable Compliance Engine).
 - [.github/workflows/ci.yml](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/.github/workflows/ci.yml): **Automated CI/CD Pipeline** kiểm thử tự động toàn diện 3 phân hệ (Spring Boot, Next.js, FastAPI).
 - [CODE_OF_CONDUCT.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/CODE_OF_CONDUCT.md): **Quy tắc ứng xử cộng đồng** (Contributor Covenant v2.1) đạt 100% GitHub Community Standards.

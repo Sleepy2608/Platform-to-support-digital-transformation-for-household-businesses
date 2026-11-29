@@ -76,7 +76,25 @@
 
 ---
 
-## 4. Tiêu Chuẩn Build & Kiểm Thử CI/CD (Testing & Build Profile)
+## 4. Tài Liệu Hóa API Tương Tác & Giám Sát (OpenAPI 3.0 & Actuator)
+
+- **`OpenApiConfig` (`com.hbdt.config.OpenApiConfig`)**:
+  * Tích hợp thư viện `springdoc-openapi-starter-webmvc-ui` phiên bản 2.6.0.
+  * Giao diện tra cứu Swagger UI tương tác: `http://localhost:8080/swagger-ui.html` (hoặc `/swagger-ui/index.html`).
+  * Định nghĩa đặc tả OpenAPI 3.0 Raw JSON: `http://localhost:8080/v3/api-docs`.
+  * Hỗ trợ xác thực bảo mật JWT Bearer trực tiếp trên giao diện qua nút **Authorize** (`BearerAuthentication`).
+  * Phân chia API thành 6 cụm nghiệp vụ có gắn tag rõ ràng (Public & Auth, Fast Sales & Orders, Inventory, Accounting TT88, Subscriptions, AI Service).
+- **Spring Boot Actuator**:
+  * Tích hợp `spring-boot-starter-actuator` phục vụ giám sát container và DevOps.
+  * Endpoint sức khỏe hệ thống: `GET /actuator/health` (trả về `{"status":"UP"}`).
+  * Endpoint thông tin ứng dụng: `GET /actuator/info`.
+- **Postman Collection v2.1**:
+  * Xuất bản tại `docs/api/hbdt-api.postman_collection.json` và `docs/api/hbdt-local.postman_environment.json`.
+  * Tích hợp script tự động lưu JWT `accessToken` sau khi thực hiện request đăng nhập.
+
+---
+
+## 5. Tiêu Chuẩn Build & Kiểm Thử CI/CD (Testing & Build Profile)
 
 - **Runtime & SDK:** Java 21 LTS (phân phối Eclipse Temurin 21).
 - **Công cụ Build:** Maven Wrapper (`./mvnw`) chuẩn hóa với cờ thực thi `chmod +x mvnw`.
@@ -85,5 +103,3 @@
   * Retry policy: `-Dmaven.wagon.http.retryHandler.count=5` đảm bảo tải phụ thuộc mượt mà từ Maven Central.
 - **Maven Surefire Plugin:** Cấu hình `<argLine>` gom trên một dòng duy nhất, tương thích tuyệt đối giữa hệ điều hành Windows (CRLF) và Linux Ubuntu runner (LF).
 - **Hệ thống Test:** JUnit 5, Spring Boot Test với cấu hình kiểm thử đơn vị và tích hợp tách biệt.
-
-
