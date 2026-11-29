@@ -10,8 +10,8 @@
 | **Môn học** | Lập trình Java |
 | **Loại tài liệu** | Báo cáo tổng kết toàn bộ quá trình phát triển |
 | **Thời gian phát triển** | 22/07/2026 → 04/11/2026 |
-| **Tiến độ** | 13/13 Epic `Done` trên Jira — mức độ hoàn thành 100% |
-| **Ngày tổng hợp** | 04/11/2026 |
+| **Tiến độ** | 14/14 Epic `Done` trên Jira — mức độ hoàn thành 100% |
+| **Ngày tổng hợp** | 29/11/2026 (Phiên bản v1.0.0 Production-Ready & Jira Automation) |
 
 ---
 
@@ -165,7 +165,7 @@ Hệ thống theo **kiến trúc phân tầng (Layered / Three-Tier)**, backend 
 
 ## 3. Tổng quan các giai đoạn phát triển
 
-Dự án phát triển qua **13 Epic** quản lý trên Jira, chia thành các giai đoạn theo thời gian:
+Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các giai đoạn theo thời gian:
 
 | # | Epic | Nội dung chính | Thời gian |
 |---|---|---|---|
@@ -182,6 +182,7 @@ Dự án phát triển qua **13 Epic** quản lý trên Jira, chia thành các g
 | 11 | **EPIC-11** Reports & Analytics | Dashboard doanh thu cho Owner, revenue ledger chi tiết, biểu đồ doanh thu, lọc theo ngày, operational analytics, báo cáo công nợ & vận hành | 07/09 → 14/09/2026 |
 | 12 | **EPIC-12** Administrator Management | Quản lý tài khoản Admin & Manager, hồ sơ quản trị, quản lý tài khoản Owner, giá gói thuê bao, cấu hình hệ thống/AI, biểu mẫu tài chính, thông báo toàn hệ thống, quản lý phản hồi, Platform Analytics | 27/07 → 12/09/2026 |
 | 13 | **EPIC-13** Testing, Deployment & Documentation | UAT end-to-end, kiểm thử bảo mật, kiểm thử hiệu năng, unit & integration testing, viết test cases, regression toàn bộ chức năng, script `.bat` chạy nhanh, deployment/migration/backup, installation guide, user manuals, cập nhật tài liệu cuối | 01/09 → 16/09/2026 |
+| 14 | **EPIC-14** Extra Features after Course & Automation Tooling | Tích hợp cổng thanh toán tự động SePay (VietQR động, Webhook Idempotent), Bypass Key 100%, bộ script `.bat` chạy nhanh, tài liệu AI/Prompt, Swagger UI / OpenAPI 3.0, Actuator Healthcheck, PWA Web App Manifest, Heuristic Regex Fallback, công cụ Jira Cloud REST API v3 Sync | 16/09 → 29/11/2026 |
 
 ---
 

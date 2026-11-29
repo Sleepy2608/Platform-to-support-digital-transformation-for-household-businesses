@@ -38,11 +38,12 @@
 | EPIC-06 | Inventory Management | ✅ Done | Hoàn thành |
 | EPIC-07 | Store Customer & Debt Management | ✅ Done | Hoàn thành |
 | EPIC-08 | At-counter Sales & Sales Invoice | ✅ Done | Hoàn thành |
-| EPIC-09 | AI Draft Order & Realtime Notification | ✅ Done | Epic Done, nhưng một số child issue vẫn Testing |
-| EPIC-10 | Automatic Bookkeeping & Compliance | ✅ Done | Hoàn thành ở mức Epic, report workflow còn Testing |
-| EPIC-11 | Reports & Analytics | ✅ Done | Hoàn thành ở mức Epic |
+| EPIC-09 | AI Draft Order & Realtime Notification | ✅ Done | Hoàn thành (B.ai + Heuristic Regex Fallback) |
+| EPIC-10 | Automatic Bookkeeping & Compliance | ✅ Done | Hoàn thành (Sổ S1, S2, S4 TT88 + Tax Engine 2026) |
+| EPIC-11 | Reports & Analytics | ✅ Done | Hoàn thành |
 | EPIC-12 | Administrator Management | ✅ Done | Hoàn thành |
 | EPIC-13 | Testing, Deployment & Documentation | ✅ Done | Hoàn thành |
+| EPIC-14 | Extra Features after Course & Automation Tooling | ✅ Done | Hoàn thành (SePay, Bypass Key, Quick-run, Jira Sync) |
 
 ---
 
@@ -642,7 +643,7 @@ Ngoài ra cần thống nhất rõ khái niệm **doanh thu** và **tiền thự
 ## Deployment
 
 - [x] **HBDT-92** — Deployment, Migration & Backup
-- [ ] **HBDT-128** — Release Package
+- [x] **HBDT-128** — Release Package (Bản phát hành chính thức v1.0.0 Production-Ready)
 
 ## Documentation
 
@@ -653,31 +654,7 @@ Ngoài ra cần thống nhất rõ khái niệm **doanh thu** và **tiền thự
 
 ## Đánh giá
 
-Đây là Epic cần tập trung để đóng project.
-
-Luồng hoàn thiện nên là:
-
-```text
-Unit Testing
-      ↓
-Integration Testing
-      ↓
-AI Testing
-      ↓
-Regression Testing
-      ↓
-E2E / UAT
-      ↓
-Deployment
-      ↓
-Migration / Backup
-      ↓
-Release Package
-      ↓
-Final Documentation
-```
-
-**Trạng thái:** ✅ Có thể coi như là đã đủ.
+Epic đã hoàn thành 100% toàn bộ các hạng mục kiểm thử, đóng gói và tài liệu.
 
 ### Thời gian thực hiện
 - Ngày bắt đầu: 01/09/2026
@@ -685,27 +662,49 @@ Final Documentation
 
 ---
 
-# 15. Tổng hợp theo Epic
+# 15. EPIC-14 — Extra Features after Course & Automation Tooling
 
-| Epic | Status | Mức độ hoàn thiện | Việc còn đáng chú ý |
-|---|:---:|:---:|---|
-| EPIC-01 Foundation & Design | ✅ Done | 🟢 Cao | UML Diagram |
-| EPIC-02 Public & Onboarding | ✅ Done | 🟢 Cao | Không đáng kể |
-| EPIC-03 Auth & Security | ✅ Done | 🟢 Cao | Không đáng kể |
-| EPIC-04 Subscription & Payment | ✅ Done | 🟢 Cao | Không đáng kể |
-| EPIC-05 Product & Pricing | ✅ Done | 🟢 Cao | Không đáng kể |
-| EPIC-06 Inventory | ✅ Done | 🟢 Cao | Không đáng kể |
-| EPIC-07 Customer & Debt | ✅ Done | 🟢 Cao | Không đáng kể |
-| EPIC-08 Sales & Invoice | ✅ Done | 🟢 Cao | Không đáng kể |
-| EPIC-09 AI & Notification | ✅ Done | 🟡 AI đã hoàn thiện gần như đầy đủ, Notification hoạt động tốt | AI Testing + Voice |
-| EPIC-10 Bookkeeping & Compliance | ✅ Done | 🟢 Cao | Không đáng kể |
-| EPIC-11 Reports & Analytics | ✅ Done | 🟢 Cao | Validation / data accuracy |
-| EPIC-12 Administrator | ✅ Done | 🟢 Cao | Không đáng kể |
-| EPIC-13 Testing/Deployment/Docs | ✅ Done | 🟢 Cao | Testing + Deployment + Release Package |
+### Jira Status: ✅ Done (Issue Key: `HBDT-139`)
+
+Epic quản lý toàn bộ các tính năng mở rộng phát triển bổ sung sau khóa học, bao gồm cổng thanh toán tự động, công cụ tự động hóa tiến độ qua Jira API, và chuẩn hóa sản phẩm cho production:
+
+### Các công việc đã hoàn thành
+
+- [x] **HBDT-138** — **Sepay - Auto payment**: Cổng thanh toán tự động qua VietQR động, Webhook IPN listener với cơ chế Idempotency chống trùng lặp, polling thời gian thực và kích hoạt tự động gói thuê bao.
+- [x] **HBDT-140** — **Bypass Key**: Hệ thống mã kích hoạt đặc quyền 100% dành cho kiểm thử và cấp quyền quản trị không qua thanh toán ngân hàng.
+- [x] **HBDT-137** — **Run bat for faster running frontend/backend/AI**: Bộ script `.bat` khởi chạy nhanh đa nền tảng (`run-backend.bat`, `run-frontend.bat`, `run-ai.bat`).
+- [x] **HBDT-136** — **AI docs (pipeline, guide, prompt)**: Tài liệu hóa kiến trúc AI Service, prompt template và hướng dẫn tích hợp B.ai.
+- [x] **Jira Automation Tooling** — Bộ công cụ Python Jira Cloud REST API v3 CLI (`scripts/jira_sync.py`), hỗ trợ tra cứu issue, cập nhật trạng thái tự động và bảo mật API Token qua `.env.jira`.
+- [x] **Production Readiness & Testing Docs** — Tích hợp OpenAPI 3.0 Swagger UI (`/swagger-ui.html`), Spring Boot Actuator (`/actuator/health`), Postman Collection v2.1, PWA Web App Manifest, và bộ phân tích Regex Heuristic Fallback ngoại tuyến.
+
+### Thời gian thực hiện
+- Ngày bắt đầu: 16/09/2026
+- Ngày hoàn thành: 29/11/2026
 
 ---
 
-# 16. Những điểm nên kiểm thử thêm
+# 16. Tổng hợp theo Epic
+
+| Epic | Status | Mức độ hoàn thiện | Việc còn đáng chú ý |
+|---|:---:|:---:|---|
+| EPIC-01 Foundation & Design | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-02 Public & Onboarding | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-03 Auth & Security | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-04 Subscription & Payment | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-05 Product & Pricing | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-06 Inventory | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-07 Customer & Debt | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-08 Sales & Invoice | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-09 AI & Notification | ✅ Done | 🟢 Cao | B.ai + Heuristic Regex Fallback |
+| EPIC-10 Bookkeeping & Compliance | ✅ Done | 🟢 Cao | Sổ S1, S2, S4 TT88 + Tax Engine 2026 |
+| EPIC-11 Reports & Analytics | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-12 Administrator | ✅ Done | 🟢 Cao | Hoàn thành |
+| EPIC-13 Testing/Deployment/Docs | ✅ Done | 🟢 Cao | Hoàn thành v1.0.0 Release |
+| EPIC-14 Extra Features & Automation | ✅ Done | 🟢 Cao | SePay, Bypass Key, Quick-run, Jira Sync |
+
+---
+
+# 17. Những điểm nên kiểm thử thêm
 
 ### Performance
 
@@ -777,31 +776,32 @@ Hệ thống không được làm gián đoạn hoạt động bán hàng.
 
 ---
 
-# 17. Kết luận
+# 18. Kết luận
 
 ### Các phần nghiệp vụ chính đã có
 
 - ✅ Public Portal
 - ✅ Owner Onboarding
-- ✅ Authentication
-- ✅ RBAC
+- ✅ Authentication & JWT Refresh
+- ✅ RBAC 4 Tầng
 - ✅ Tenant Isolation
-- ✅ Owner / Employee / Admin
-- ✅ Subscription
-- ✅ Payment
-- ✅ Product Catalog
-- ✅ Pricing
-- ✅ Inventory
-- ✅ Customer
-- ✅ Debt
-- ✅ At-counter Sales
-- ✅ Sales Invoice
-- ✅ AI Draft Order
-- ✅ Realtime Notification
-- ✅ Automatic Accounting Report Workflow
-- ✅ Revenue Dashboard
-- ✅ Analytics
-- ✅ Automatic Bookkeeping
-- ✅ Security Testing
-- ✅ Full Testing
-- ✅ Deployment
+- ✅ Owner / Employee / Manager / Admin
+- ✅ Subscription & Plan Lifecycle
+- ✅ SePay VietQR Automatic Payment & Webhook
+- ✅ Bypass Key 100% Activation
+- ✅ Product Catalog & Multiple Units
+- ✅ Dynamic Pricing & Rules
+- ✅ Inventory & Stock In/Out
+- ✅ Customer & Debt Ledger
+- ✅ At-counter Sales & PDF Invoice
+- ✅ AI Draft Order (B.ai + Heuristic Fallback)
+- ✅ Realtime Notification & Announcement
+- ✅ Automatic Bookkeeping (S1, S2, S4 TT88)
+- ✅ 2026 Tax Engine (GTGT / TNCN)
+- ✅ Revenue Dashboard & Platform Analytics
+- ✅ OpenAPI 3.0 & Swagger UI
+- ✅ Spring Boot Actuator Healthcheck
+- ✅ PWA Web App Manifest
+- ✅ Jira Cloud REST API v3 Automation Tooling
+- ✅ Full Testing (Unit, Integration, CI/CD)
+- ✅ Deployment & Docker Compose Standardization

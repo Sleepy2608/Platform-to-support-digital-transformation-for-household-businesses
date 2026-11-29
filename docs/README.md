@@ -3,7 +3,7 @@
 > **Dự án:** Nền tảng Hỗ trợ Chuyển đổi Số cho Hộ Kinh doanh (Platform to Support Digital Transformation for Household Businesses - HBDT)  
 > **Phiên bản tài liệu:** 2.5 (Hoàn thiện toàn diện)  
 > **Ngày cập nhật:** 04/11/2026  
-> **Trạng thái:** 13/13 Epic hoàn thành (100% `Done`), 45/45 Test Cases thông qua (`Passed`).
+> **Trạng thái:** 14/14 Epic hoàn thành (100% `Done` trên Jira), 45/45 Test Cases thông qua (`Passed`).
 
 ---
 

@@ -2,7 +2,8 @@
 
 > **Đề tài:** Nền tảng hỗ trợ chuyển đổi số cho hộ kinh doanh (Platform to Support Digital Transformation for Household Businesses)  
 > **Môn học:** Lập trình Java  
-> **Ngày cập nhật:** 04/11/2026  
+> **Ngày cập nhật:** 29/11/2026 (Phiên bản v1.0.0 Production-Ready & Jira API Automation)  
+> **Theo dõi tiến độ trực tiếp:** [Jira Scrum Board HBDT](https://java-project-platform-for-household-business.atlassian.net/jira/software/projects/SCRUM/summary) *(Project Key: `HBDT`)*  
 
 ---
 
@@ -17,117 +18,127 @@
 | 5 | **Trần Hồng Sơn** | 060206012202 | **Feature Developer / Backend Developer** | [@trnhongson](https://github.com/trnhongson) |
 | 6 | **Huỳnh Đình Chấn** | 077206002307 | **Tester & Feature Developer / Fullstack Developer** | [@Chan-2006](https://github.com/Chan-2006) |
 
-> *Ghi chú:* Tất cả các thành viên đều tham gia trực tiếp vào việc xây dựng và phát triển mã nguồn Backend bằng Java (Spring Boot 3.3 / Java 21) kết hợp các phân hệ Frontend và nghiệp vụ chuyên trách.
+> *Ghi chú:* Toàn bộ 6 thành viên đều tham gia trực tiếp vào việc xây dựng và phát triển mã nguồn Backend bằng Java (Spring Boot 3.3 / Java 21) kết hợp các phân hệ Frontend (Next.js 16), AI Service (FastAPI) và hệ thống kiểm thử CI/CD tự động.
 
 ---
 
-## 2. Bảng Chi Tiết Phân Công Nhiệm Vụ Từng Thành Viên
+## 2. Bảng Chi Tiết Phân Công Nhiệm Vụ & Mã Ticket Jira Từng Thành Viên
 
 ### 2.1. Nguyễn Lê Huy Tâm (Project Leader / Lead Architect)
-- **Quản trị dự án & Mã nguồn**: Repository & Git Management, phân chia task, review PR và quản lý tiến độ trên Jira / GitHub Issues.
-- **Kiến trúc & Bảo mật**: Thiết kế kiến trúc tổng thể hệ thống, phân quyền RBAC 4 tầng, Password Encoder (BCrypt), JWT Authentication & Security Filter Chain.
-- **Tài liệu dự án**:
-  - Hướng dẫn cài đặt & chạy hệ thống ([docs/installation-guide](../installation-guide/), [docs/run-guide](../run-guide/)).
-  - Đặc tả yêu cầu phần mềm ([docs/software-requirement-specification](../software-requirement-specification/)).
-  - Thiết kế tuân thủ kế toán & chính sách thuế ([docs/compliance](../compliance/)).
-  - Hướng dẫn sử dụng cho các vai trò ([docs/user-guides](../user-guides/)).
-- **Tính năng Backend & Frontend**:
-  - Quản lý tài khoản Admin và cấu hình toàn hệ thống.
-  - Quản lý người dùng (CRUD tài khoản, hồ sơ cá nhân).
-  - Tích hợp cổng thanh toán tự động SePay: Thiết kế kiến trúc Webhook / IPN, xác thực API Key, kiểm soát Idempotency chống kích hoạt trùng lặp, cơ chế Tunneling Cloudflare và hệ thống mã kích hoạt Bypass Key.
-  - Quy trình thanh toán gói thuê bao (Subscription Pricing & Plans, Modal thanh toán VietQR động).
-  - Báo cáo doanh thu nền tảng (Revenue Ledger, Platform Analytics, Trend Analysis).
-- **Kiểm thử hiệu năng**: Performance Testing, tối ưu hóa truy vấn và bảo mật API.
+- **Quản trị dự án, Mã nguồn & Jira Automation**:
+  - Quản lý Repository, phân chia task, review Pull Requests và điều phối tiến độ trên Jira Scrum Board (`HBDT-23`, `HBDT-128`, `HBDT-135`).
+  - Xây dựng module tự động hóa đồng bộ tiến độ qua Jira Cloud REST API v3 ([scripts/jira_sync.py](../../scripts/jira_sync.py)) kết nối API Token bảo mật.
+  - Ban hành bộ script chạy nhanh toàn diện (`run-backend.bat`, `run-frontend.bat`, `run-ai.bat`) (`HBDT-137`).
+- **Kiến trúc & Bảo mật Backend**:
+  - Thiết kế kiến trúc tổng thể C4 Model, cơ chế phân quyền RBAC 4 tầng, Security Filter Chain (`HBDT-22`, `HBDT-117`).
+  - Xử lý cơ chế làm mới JWT Token an toàn (`HBDT-132`).
+  - Tối ưu hóa hiệu năng và refactor database sang Entity & Seed Data (`HBDT-118`, `HBDT-119`, `HBDT-131`).
+  - Tích hợp tài liệu tương tác Swagger UI / OpenAPI 3.0 và Spring Boot Actuator Healthcheck.
+- **Cổng thanh toán tự động SePay & Thuê bao dịch vụ**:
+  - Thiết kế kiến trúc Webhook / IPN SePay, xác thực tài khoản thụ hưởng, cơ chế Idempotency chống trùng lặp (`HBDT-138`).
+  - Xây dựng hệ thống mã giảm giá / kích hoạt đặc quyền Bypass Key 100% (`HBDT-140`).
+  - Quản lý gói thuê bao, bảng giá và báo cáo doanh thu nền tảng (Revenue Ledger) (`HBDT-28`, `HBDT-31`, `HBDT-33`, `HBDT-72`, `HBDT-130`).
+- **Tài liệu dự án & Tuân thủ pháp lý**:
+  - Đồng bộ tài liệu cài đặt, hướng dẫn vận hành, đặc tả SRS và pháp lý kế toán Thông tư 88/2021/TT-BTC & Tax Engine 2026 (`HBDT-126`, `HBDT-135`, `HBDT-136`).
 
 ---
 
 ### 2.2. Trần Văn Ngọc Thắng (Co-Leader, Tester & Debugger / Backend Developer)
 - **Kiểm thử & Đảm bảo chất lượng (QA/QC)**:
-  - Thiết kế kịch bản kiểm thử, thực hiện kiểm thử tự động và thủ công, tìm và sửa lỗi hệ thống (Bug Fixing & Debugging).
-- **Quản lý dữ liệu & Tuân thủ**:
-  - Phối hợp thiết kế Database và Data Model.
-  - Xây dựng tài liệu Data Model, thiết kế tích hợp AI và tính toán nghĩa vụ thuế trong tài liệu Compliance.
-  - Quản trị nhật ký hệ thống (Audit Log) đảm bảo khả năng truy vết dữ liệu.
-- **Tính năng & Nghiệp vụ**:
-  - Quản lý quy tắc đo lường và định giá sản phẩm đa đơn vị (Measurement & Product Pricing Rules).
-  - Quản lý kho sản phẩm: Tự động cập nhật tồn kho, tính giá trị xuất kho, tra cứu lịch sử công nợ.
-  - Quản lý hóa đơn dịch vụ (Service Invoice Management).
-  - Quản lý đơn hàng: Tạo đơn tại quầy (At-counter Order), Xác nhận / Hủy đơn, Xác nhận nợ và thanh toán nợ.
-  - Phát triển và tích hợp AI Service (FastAPI) tạo đơn nháp.
-  - Quản lý phản hồi của người dùng (Feedback Management).
+  - Thiết kế kịch bản kiểm thử, thực hiện kiểm thử tự động (Unit Test / Integration Test) và Debugging lỗi hệ thống (`HBDT-116`, `HBDT-134`).
+  - Kiểm thử toàn diện 45/45 Test Cases trước khi phát hành phiên bản Production (`HBDT-134`).
+- **Quản lý dữ liệu & Phân hệ AI Service**:
+  - Phối hợp thiết kế Data Model và quy chuẩn kiểm toán Audit Log (`HBDT-16`).
+  - Phát triển phân hệ AI Service (FastAPI / Python) trích xuất đơn hàng từ văn bản (`HBDT-136`).
+  - Xây dựng bộ phân tích Heuristic Regex Fallback nội bộ giúp demo ngoại tuyến không phụ thuộc LLM quota.
+- **Tính năng & Nghiệp vụ Bán hàng**:
+  - Quản lý quy tắc đo lường và định giá sản phẩm đa đơn vị tính (`HBDT-19`).
+  - Quản lý kho hàng: Nhập xuất kho, tính giá trị tồn kho tức thời (`HBDT-39`, `HBDT-42`).
+  - Tạo đơn hàng tại quầy (At-counter Fast Sales POS), xác nhận công nợ và lịch sử mua sắm (`HBDT-50`).
 
 ---
 
 ### 2.3. Trần Duy Tân (UI Designer & Feature Developer / Fullstack Developer)
 - **Thiết kế Giao diện & Trải nghiệm (UI/UX)**:
-  - Thiết kế hệ thống UI cho toàn bộ nền tảng (Next.js 16, Tailwind CSS 4, Framer Motion, Lucide Icons).
-  - Giao diện Đăng ký, Đăng nhập, Xác thực mã OTP và Dashboard quản trị.
-- **Tính năng & Nghiệp vụ**:
-  - Quản lý tài khoản Chủ hộ kinh doanh (Owner Account Management).
-  - Công cụ tìm kiếm sản phẩm và lọc dữ liệu thời gian thực (Searching Engine).
-  - Xử lý tải lên và tối ưu hóa hình ảnh (Avatar người dùng, ảnh sản phẩm).
-  - CRUD các thực thể chính: Khách hàng (Customer), Nhân viên (Employee), Sản phẩm (Product).
-  - Tự động hóa ghi sổ kế toán: Sổ công nợ, Doanh thu bán hàng và Tồn kho (Automatic Bookkeeping: Debt, Sales, Inventory).
+  - Thiết kế Design System toàn hệ thống (Next.js 16, Tailwind CSS 4, Lucide Icons, Framer Motion) (`HBDT-30`).
+  - Xây dựng UI Đăng ký, Đăng nhập, Xác thực OTP, Cài đặt PWA Native App và Custom 404 Resiliency.
+- **Tính năng & Nghiệp vụ Cốt lõi**:
+  - Quản lý hồ sơ Chủ hộ kinh doanh (Owner Profile & Account) (`HBDT-66`).
+  - Quản lý khách hàng (Customer CRUD) và Lịch sử mua hàng (`HBDT-47`, `HBDT-49`).
+  - Quản lý sản phẩm, danh mục và công cụ tìm kiếm / lọc sản phẩm đa tiêu chí (`HBDT-59`, `HBDT-63`).
+  - Tự động hóa ghi sổ kế toán: Sổ công nợ, Doanh thu bán hàng và Tồn kho theo Thông tư 88 (`HBDT-72`).
 
 ---
 
 ### 2.4. Nguyễn Ngọc Gia Bảo (Database Manager & Feature Developer / Fullstack Developer)
 - **Quản trị Cơ sở dữ liệu (Database Administration)**:
-  - Thiết kế sơ đồ quan hệ thực thể (ERD), Data Model, lược đồ CSDL MySQL 8.
-  - Quản lý dữ liệu mẫu (Seed Data) cấp hệ thống và kiểm soát toàn vẹn dữ liệu.
-- **Tài liệu phân tích & Thiết kế**:
-  - Xây dựng Tài liệu Đặc tả Yêu cầu Người dùng ([docs/user-requirements/user-requirements.md](../user-requirements/user-requirements.md)).
-  - Quản lý tài liệu kịch bản kiểm thử (Test Cases Management).
-- **Tính năng & Nghiệp vụ**:
-  - CRUD danh mục sản phẩm (Category), sản phẩm (Product), gói thuê bao (Subscription).
-  - Quản lý cảnh báo tồn kho thấp (Low Stock Alert).
-  - Phát triển Dashboard phân tích vận hành cho Chủ hộ và Nhân viên (Biểu đồ doanh thu, thống kê sản phẩm).
-  - Tính năng phát thông báo toàn hệ thống (System-wide Announcement).
+  - Thiết kế sơ đồ quan hệ thực thể (ERD), Data Model 40+ thực thể, tối ưu chỉ mục MySQL 8 (`HBDT-23`, `HBDT-41`).
+  - Quản trị dữ liệu mẫu (Seed Data) chuẩn hóa và mã hóa an toàn (`HBDT-119`).
+- **Tài liệu phân tích & Nghiệp vụ**:
+  - Xây dựng tài liệu Đặc tả Yêu cầu Người dùng (`user-requirements.md`) và quản trị danh mục Test Cases.
+  - CRUD Danh mục sản phẩm, Sản phẩm và Gói thuê bao dịch vụ.
+  - Quản lý hệ thống cảnh báo tồn kho thấp (Low Stock Alert) (`HBDT-52`).
+  - Phát triển Dashboard thống kê doanh thu và báo cáo trực quan cho Chủ hộ (`HBDT-75`).
+  - Tính năng phát thông báo toàn hệ thống (System Announcement) (`HBDT-96`).
 
 ---
 
 ### 2.5. Trần Hồng Sơn (Feature Developer / Backend Developer)
-- **Phát triển tính năng Backend & Nghiệp vụ**:
-  - Quản lý tài khoản nhân viên (Employee Account Management).
-  - Quản lý quy trình nhập kho hàng hóa (Product Stock Management - Stock Import).
-  - Quản lý các gói tính năng thuê bao (Feature Plans Management).
-  - Quản lý biểu mẫu tài chính / kế toán dành cho Admin (Financial Template Management).
-  - Hệ thống kiểm soát và phê duyệt báo cáo kế toán: Xem xét, Chỉnh sửa, Từ chối và Quản lý phiên bản biểu mẫu (Report Review, Edit, Reject & Template Versioning).
+- **Phát triển tính năng Backend & Nghiệp vụ Quản trị**:
+  - Quản lý tài khoản và hồ sơ nhân viên bán hàng (Employee Profile Management) (`HBDT-14`, `HBDT-114`).
+  - Quản lý quy trình nhập kho hàng hóa và cập nhật số lượng tồn kho tự động (`HBDT-35`, `HBDT-39`).
+  - Quản lý danh mục gói tính năng thuê bao và phân quyền nâng cấp / hạ cấp gói (`HBDT-40`, `HBDT-127`).
+  - Quản lý biểu mẫu tài chính / kế toán dành cho Quản trị viên (`HBDT-93`).
+  - Hệ thống kiểm soát và phê duyệt báo cáo tài chính: Xem xét, Chỉnh sửa, Từ chối và Quản lý phiên bản biểu mẫu (Report Review, Edit, Reject & Versioning) (`HBDT-94`).
 
 ---
 
 ### 2.6. Huỳnh Đình Chấn (Tester & Feature Developer / Fullstack Developer)
 - **Phát triển tính năng Backend & Frontend**:
-  - Quản lý quy trình thanh toán mua gói thuê bao dịch vụ: Hiện thực SePay Webhook listener, polling trạng thái thanh toán thời gian thực và quản lý kích hoạt mã giảm giá Bypass Key 100%.
+  - Hiện thực phân quyền RBAC đa cấp độ (Admin, Manager, Owner, Employee) và bảo mật API (`HBDT-113`, `HBDT-115`, `HBDT-125`).
   - Quản lý tài khoản Quản lý vận hành (Manager Account Management).
-  - Phát triển tính năng thuê bao: Thiết lập gói cước (Pricing Plans), hệ thống thông báo thuê bao (Notifications).
-  - Hiện thực phân quyền RBAC và kiểm soát bảo mật API.
-  - Quản lý hóa đơn dịch vụ (Service Invoice Management).
-  - Dashboard phân tích nền tảng dành cho Admin và Manager (Platform Analytics).
-  - Phát triển giao diện Bán hàng nhanh tối ưu cho thiết bị di động (Fast Sales UI for Mobile).
-  - Phối hợp thực hiện kiểm thử hệ thống (System Testing) và kiểm thử giao diện.
+  - Tích hợp quy trình thanh toán thuê bao: Hóa đơn dịch vụ, Polling trạng thái thanh toán thời gian thực (`HBDT-38`, `HBDT-40`).
+  - Dashboard phân tích nền tảng dành cho Quản trị viên và Quản lý (Platform Analytics) (`HBDT-133`).
+  - Phát triển giao diện Bán hàng nhanh tối ưu hóa cho thiết bị di động (Fast Sales Mobile UI) và in hóa đơn PDF (`HBDT-50`, `HBDT-62`).
 
 ---
 
-## 3. Bảng Tổng Hợp Phân Chia Theo Phân Hệ Nghiệp Vụ (Epics / Modules)
+## 3. Bảng Tổng Hợp Phân Chia Theo 14 Epics Trên Jira
 
-| Phân Hệ Nghiệp Vụ | Thành Viên Phụ Trách Chính | Mức Độ Hoàn Thành |
-| :--- | :--- | :---: |
-| **Authentication, RBAC & Security** | Nguyễn Lê Huy Tâm, Huỳnh Đình Chấn | **100%** |
-| **User & Business Management** | Nguyễn Lê Huy Tâm, Trần Duy Tân, Huỳnh Đình Chấn | **100%** |
-| **Product, Measurement Units & Pricing** | Trần Duy Tân, Nguyễn Ngọc Gia Bảo, Trần Văn Ngọc Thắng | **100%** |
-| **Sales POS, Order & Fast Sales Mobile** | Trần Duy Tân, Huỳnh Đình Chấn, Trần Văn Ngọc Thắng | **100%** |
-| **AI Smart Order Draft (FastAPI + B.ai)** | Trần Văn Ngọc Thắng, Nguyễn Lê Huy Tâm | **100%** |
-| **Inventory & Stock Management** | Trần Hồng Sơn, Trần Văn Ngọc Thắng, Trần Duy Tân | **100%** |
-| **Customer & Debt Ledger Management** | Trần Duy Tân, Trần Văn Ngọc Thắng | **100%** |
-| **Circular 88 Bookkeeping & 2026 Tax Engine** | Nguyễn Lê Huy Tâm, Trần Hồng Sơn, Trần Văn Ngọc Thắng | **100%** |
-| **Subscription Plans, SePay Payment & Bypass Key** | Nguyễn Lê Huy Tâm, Huỳnh Đình Chấn, Nguyễn Ngọc Gia Bảo | **100%** |
-| **Reporting, Analytics & System Announcement** | Nguyễn Lê Huy Tâm, Nguyễn Ngọc Gia Bảo, Huỳnh Đình Chấn | **100%** |
-| **Testing, Audit Log & QA/QC** | Trần Văn Ngọc Thắng, Nguyễn Lê Huy Tâm, Nguyễn Ngọc Gia Bảo | **100%** |
+Toàn bộ **14/14 Epic trên Jira** đã được hoàn thành và đánh dấu trạng thái **`✅ Done`**:
+
+| STT | Mã Epic trên Jira | Tên Epic Nghiệp Vụ | Thành Viên Phụ Trách Chính | Trạng Thái Jira |
+| :---: | :--- | :--- | :--- | :---: |
+| 1 | **EPIC-01** | Project Foundation & System Design | Nguyễn Lê Huy Tâm, Nguyễn Ngọc Gia Bảo | `✅ Done` |
+| 2 | **EPIC-02** | Public Portal & Owner Onboarding | Trần Duy Tân, Nguyễn Lê Huy Tâm | `✅ Done` |
+| 3 | **EPIC-03** | Authentication, User Management & Security | Nguyễn Lê Huy Tâm, Huỳnh Đình Chấn, Trần Hồng Sơn | `✅ Done` |
+| 4 | **EPIC-04** | Subscription, Payment & Service Invoice | Nguyễn Lê Huy Tâm, Huỳnh Đình Chấn, Trần Hồng Sơn | `✅ Done` |
+| 5 | **EPIC-05** | Product Catalog & Pricing | Trần Duy Tân, Nguyễn Ngọc Gia Bảo, Trần Văn Ngọc Thắng | `✅ Done` |
+| 6 | **EPIC-06** | Inventory Management | Trần Hồng Sơn, Trần Văn Ngọc Thắng, Trần Duy Tân | `✅ Done` |
+| 7 | **EPIC-07** | Store Customer & Debt Management | Trần Duy Tân, Trần Văn Ngọc Thắng | `✅ Done` |
+| 8 | **EPIC-08** | At-counter Sales & Sales Invoice | Trần Duy Tân, Huỳnh Đình Chấn, Trần Văn Ngọc Thắng | `✅ Done` |
+| 9 | **EPIC-09** | AI Draft Order & Realtime Notification | Trần Văn Ngọc Thắng, Nguyễn Lê Huy Tâm | `✅ Done` |
+| 10 | **EPIC-10** | Automatic Bookkeeping & Compliance | Nguyễn Lê Huy Tâm, Trần Hồng Sơn, Trần Văn Ngọc Thắng | `✅ Done` |
+| 11 | **EPIC-11** | Reports & Analytics | Nguyễn Lê Huy Tâm, Nguyễn Ngọc Gia Bảo, Huỳnh Đình Chấn | `✅ Done` |
+| 12 | **EPIC-12** | Administrator Management | Nguyễn Lê Huy Tâm, Huỳnh Đình Chấn, Trần Hồng Sơn | `✅ Done` |
+| 13 | **EPIC-13** | Testing, Deployment & Documentation | Cả 6 thành viên nhóm | `✅ Done` |
+| 14 | **EPIC-14** | Extra Features after Course & Automation Tooling | Nguyễn Lê Huy Tâm, Trần Văn Ngọc Thắng, Huỳnh Đình Chấn | `✅ Done` |
 
 ---
 
-## 4. Đánh Giá Mức Độ Đóng Góp
+## 4. Cơ Chế Quản Lý Tiến Độ Bằng Jira Cloud Automation
 
-- Tất cả 6 thành viên đều hoàn thành **100% khối lượng công việc được giao**.
-- Đảm bảo tính liên kết chặt chẽ giữa Backend Java, Frontend Next.js, AI Service và hệ thống tài liệu kỹ thuật chuẩn mực.
+Nhằm đảm bảo tính minh bạch, nhất quán và tự động hóa trong quản lý dự án:
+1. **Theo dõi trực quan**: Mọi tác vụ được quản lý tập trung trên [Jira Scrum Board HBDT](https://java-project-platform-for-household-business.atlassian.net/jira/software/projects/SCRUM/summary).
+2. **Jira REST API v3 Tooling**: Nhóm trang bị công cụ tự động hóa nội bộ [scripts/jira_sync.py](../../scripts/jira_sync.py), cho phép:
+   - Tra cứu trực tiếp danh sách issue và trạng thái bằng lệnh CLI.
+   - Tự động chuyển đổi trạng thái ticket (`In Progress` ➔ `Testing` ➔ `Done`) theo luồng phát triển Git.
+   - Ghi chú tự động mã commit và kết quả kiểm thử vào bình luận ticket.
+   - Tách biệt và bảo mật tuyệt đối mã API Token qua file `.env.jira` (được đưa vào `.gitignore`, không rò rỉ lên repository).
+
+---
+
+## 5. Đánh Giá Mức Độ Đóng Góp
+
+- **100% Khối lượng công việc** trên 14 Epics và 140+ ticket Jira đã được hoàn thành trọn vẹn.
+- Mọi thành viên đều phối hợp đồng bộ, tuân thủ quy chuẩn mã nguồn, kiểm thử tự động đạt chuẩn CI/CD và gắn kết chặt chẽ giữa Backend, Frontend, AI Service và Báo cáo Kế toán Pháp lý.

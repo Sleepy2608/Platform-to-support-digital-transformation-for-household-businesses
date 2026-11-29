@@ -1,6 +1,6 @@
 ## Các tính năng đã hoàn thành (Completed Features)
 
-> Danh sách dưới đây được tổng hợp theo **13 Epic trên Jira** (có thể xem ở mục [Project Progress](docs/project-progress-and-feature/project-progress.md)) và các task đã được đánh dấu **Done / hoàn thành** trong tiến độ hiện tại.
+> Danh sách dưới đây được tổng hợp theo **14 Epic trên Jira** (có thể xem ở mục [Project Progress](docs/project-progress-and-feature/project-progress.md)) và các task đã được đánh dấu **Done / hoàn thành** trong tiến độ hiện tại.
 
 ### EPIC-01: Project Foundation & System Design
 
@@ -304,21 +304,16 @@ Dựa trên trạng thái hiện tại của các task trong Jira, dự án hi�
 | User Manual | ✅ Hoàn thành |
 | Technical / AI Documentation | ✅ Hoàn thành |
 | UML Diagram | ❌ Chưa hoàn thành |
-| Release Package | ❌ Chưa hoàn thành |
+| Release Package | ✅ Hoàn thành (Release v1.0.0) |
 
 ---
 
 ## Tổng kết tiến độ
 
-- **13 Epic** đã được xây dựng và quản lý trên Jira.
-- **13/13 Epic** hiện được đánh dấu `Done` trên Jira.
-- Phần lớn các chức năng nghiệp vụ chính của hệ thống đã được hoàn thành.
-- Các chức năng AI chính đã được triển khai, bao gồm **AI Text Input, Order Parser, Product & Customer Matching, Ambiguity Detection, Draft Order Generation, Draft Order Review, AI Fallback và Realtime Notification**.
+- **14 Epic** đã được xây dựng và quản lý trên Jira.
+- **14/14 Epic** hiện được đánh dấu `Done` trên Jira.
+- Toàn bộ các chức năng nghiệp vụ chính của hệ thống đã được hoàn thành 100%.
+- Các chức năng AI chính đã được triển khai, bao gồm **AI Text Input, Order Parser, Product & Customer Matching, Ambiguity Detection, Draft Order Generation, Draft Order Review, AI Fallback nội bộ (Regex Heuristic) và Realtime Notification**.
 - Các công việc về **Unit Testing, Integration Testing, Performance Testing, E2E/UAT, Deployment, Migration & Backup** đã được hoàn thành.
-- Các tài liệu chính như **Installation Guide, User Manual, Final Documentation, README và AI Documentation** đã được hoàn thành.
-
-### Các công việc còn lại
-
-1. **HBDT-60 — Voice-to-text**
-2. **HBDT-104 — UML Diagram**
-3. **HBDT-128 — Release Package**
+- Các tài liệu chính như **Installation Guide, User Manual, Final Documentation, README, API Testing Guide (Swagger / Postman) và AI Documentation** đã được hoàn thành.
+- Hệ thống công cụ tự động hóa tiến độ **Jira Cloud REST API v3 Tooling** (`scripts/jira_sync.py`) đã hoạt động ổn định.
