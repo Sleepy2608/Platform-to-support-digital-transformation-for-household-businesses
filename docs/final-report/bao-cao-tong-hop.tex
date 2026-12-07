@@ -1,0 +1,328 @@
+\documentclass[12pt,a4paper]{report}
+
+% --- Ma hoa & Ngon ngu Tieng Viet ---
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+
+% --- Bo cuc trang & Font ---
+\usepackage[top=2.5cm,bottom=2.5cm,left=3.0cm,right=2.0cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{parskip}
+
+% --- Bang bieu, Hinh ve, Mau sac & Lien ket ---
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\definecolor{primaryBlue}{HTML}{1E3A8A}
+\definecolor{accentCyan}{HTML}{0284C7}
+\definecolor{softGray}{HTML}{F1F5F9}
+\definecolor{borderGray}{HTML}{CBD5E1}
+\definecolor{successGreen}{HTML}{15803D}
+\definecolor{warnAmber}{HTML}{B45309}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primaryBlue,
+    urlcolor=accentCyan,
+    citecolor=primaryBlue,
+    pdftitle={Bao Cao Tong Ket Do An HBDT Platform v1.0.0},
+    pdfauthor={Nhom Phat Trien HBDT}
+}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{softGray},
+    frame=single,
+    rulecolor=\color{borderGray},
+    breaklines=true,
+    keepspaces=true
+}
+
+\begin{document}
+
+% ==============================================================================
+% TRANG BIA (TITLE PAGE)
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    {\Large \textbf{BÁO CÁO TỔNG KẾT ĐỒ ÁN MÔN HỌC}}\\[0.4cm]
+    {\large \textbf{MÔN HỌC: LẬP TRÌNH JAVA}}\\[1.5cm]
+
+    \rule{\linewidth}{0.8pt}\\[0.5cm]
+    {\LARGE \textbf{\textcolor{primaryBlue}{NỀN TẢNG HỖ TRỢ CHUYỂN ĐỔI SỐ CHO HỘ KINH DOANH (HBDT PLATFORM)}}}\\[0.3cm]
+    {\large \textit{Platform to Support Digital Transformation for Household Businesses}}\\[0.3cm]
+    \rule{\linewidth}{0.8pt}\\[1.2cm]
+
+    {\normalsize \textbf{Phiên bản phát hành:} \texttt{v1.0.0} (Production-Ready, MIT License)}\\[0.3cm]
+    {\normalsize \textbf{Mã nguồn GitHub:} \url{https://github.com/Sleepy2608/Platform-to-support-digital-transformation-for-household-businesses}}\\[1.2cm]
+
+    \textbf{DANH SÁCH THÀNH VIÊN NHÓM THỰC HIỆN}\\[0.4cm]
+    \begin{tabular}{clll}
+        \toprule
+        \textbf{STT} & \textbf{Họ và Tên} & \textbf{MSSV} & \textbf{Vai trò chính} \\
+        \midrule
+        1 & Nguyễn Lê Huy Tâm & 056206011188 & Project Leader / Lead Architect \\
+        2 & Trần Văn Ngọc Thắng & 046206001641 & Co-Leader, Tester \& Debugger \\
+        3 & Trần Duy Tân & 083206003584 & UI Designer \& Fullstack Developer \\
+        4 & Nguyễn Ngọc Gia Bảo & 079206008279 & Database Manager \& Fullstack Dev \\
+        5 & Trần Hồng Sơn & 060206012202 & Backend Feature Developer \\
+        6 & Huỳnh Đình Chấn & 077206002307 & Tester \& Fullstack Developer \\
+        \bottomrule
+    \end{tabular}
+
+    \vfill
+    {\large Thành phố Hồ Chí Minh, Tháng 12 năm 2026}
+\end{titlepage}
+
+% ==============================================================================
+% MUC LUC
+% ==============================================================================
+\tableofcontents
+\listoffigures
+\listoftables
+\newpage
+
+% ==============================================================================
+% CHUONG 1: GIOI THIEU CHUNG
+% ==============================================================================
+\chapter{Giới thiệu chung và Phân tích bài toán}
+
+\section{Bối cảnh thực tế}
+Tại Việt Nam, hộ kinh doanh cá thể giữ vai trò thiết yếu trong nền kinh tế địa phương, tập trung ở các ngành truyền thống như vật liệu xây dựng, vật tư công trình, tạp hóa và bán lẻ. Phần lớn các hộ này thuộc \textbf{Nhóm 1 và Nhóm 2} theo phân loại của \textbf{Quyết định 3389/QĐ-BTC (2025)} của Bộ Tài chính.
+
+Tuy nhiên, đa số hộ kinh doanh vẫn vận hành thủ công: ghi chép bán hàng, theo dõi tồn kho, quản lý công nợ và tiếp nhận đơn hàng qua điện thoại hoặc Zalo bằng sổ tay và bảng tính rời rạc. Các giải pháp POS thương mại hiện hữu thường tối ưu cho nhà hàng hoặc chuỗi doanh nghiệp lớn, đòi hỏi nhiều thiết bị chuyên dụng (máy quét mã vạch, máy in nhiệt cố định, máy tính bàn), không phù hợp với đặc thù của hộ kinh doanh vốn chỉ có một chiếc điện thoại thông minh, phát sinh đơn hàng đa kênh và cần theo dõi công nợ dài hạn.
+
+\section{Giải pháp đề xuất (HBDT Platform)}
+Dự án xây dựng \textbf{Nền tảng hỗ trợ chuyển đổi số cho hộ kinh doanh (HBDT Platform)} trên kiến trúc Web/PWA, cho phép chủ hộ và nhân viên vận hành toàn bộ cửa hàng chỉ trên một thiết bị di động hoặc trình duyệt phổ thông:
+\begin{itemize}
+    \item \textbf{Bán hàng nhanh tại quầy (Fast Sales POS):} Giao diện responsive tối ưu cho điện thoại, hỗ trợ tìm kiếm sản phẩm không dấu tức thời, chọn đa đơn vị tính, ghi công nợ và xuất hóa đơn PDF.
+    \item \textbf{Trợ lý AI tạo đơn nháp:} Tiếp nhận câu đặt hàng bằng tiếng Việt tự nhiên, bóc tách sản phẩm, số lượng, khách hàng và trạng thái nợ để sinh \textit{Draft Order} cho nhân viên kiểm duyệt (human-in-the-loop), kèm bộ phân tích dự phòng ngoại tuyến (\textit{Heuristic Regex Fallback}).
+    \item \textbf{Kế toán tự động Thông tư 88/2021/TT-BTC \& Tax Engine 2026:} Tự động ghi nhận bút toán từ giao dịch bán hàng, nhập kho, thu nợ; tổng hợp sổ \textbf{S1-HKD} (Doanh thu), \textbf{S2-HKD} (Kho hàng), \textbf{S4-HKD} (Nghĩa vụ thuế) và xuất Excel/PDF.
+    \item \textbf{Thanh toán SaaS tự động:} Tích hợp cổng \textbf{SePay} với mã VietQR động và Webhook IPN kích hoạt gói thuê bao tức thì, hỗ trợ mã kích hoạt ưu đãi (Coupon / Bypass Key).
+\end{itemize}
+
+\section{Các nhóm người dùng hệ thống (Actors)}
+\begin{table}[htbp]
+    \centering
+    \caption{Phân quyền 4 cấp vai trò và tác nhân hệ thống}
+    \begin{tabularx}{\textwidth}{l l X}
+        \toprule
+        \textbf{Vai trò} & \textbf{Mã Role} & \textbf{Trách nhiệm và Quyền hạn chính} \\
+        \midrule
+        Administrator & \texttt{ADMIN} & Quản trị toàn hệ thống: tài khoản Owner/Manager, bảng giá gói cước, cấu hình AI, biểu mẫu báo cáo thuế, quy tắc thuế 2026, thông báo toàn sàn, Audit Log. \\
+        Manager & \texttt{MANAGER} & Vận hành nền tảng: duyệt hồ sơ hộ kinh doanh, đối soát gói thuê bao, hóa đơn dịch vụ, mã giảm giá và phân tích nền tảng. \\
+        Owner & \texttt{BUSINESS\_OWNER} & Chủ hộ kinh doanh (Tenant): toàn quyền nghiệp vụ cửa hàng (sản phẩm, giá, kho, khách hàng, công nợ, nhân viên, báo cáo doanh thu và phê duyệt sổ kế toán). \\
+        Employee & \texttt{EMPLOYEE} & Nhân viên bán hàng: lập đơn tại quầy, xử lý đơn nháp AI, ghi nợ, in hóa đơn, xem cảnh báo tồn kho thấp. \\
+        Khách hàng & \textit{Không tài khoản} & Tương tác gián tiếp qua quầy hoặc tin nhắn văn bản; được Employee/Owner thao tác đại diện. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% ==============================================================================
+% CHUONG 2: CONG NGHE VA KIEN TRUC HE THONG
+% ==============================================================================
+\chapter{Công nghệ và Kiến trúc Hệ thống}
+
+\section{Ngăn xếp công nghệ (Tech Stack)}
+\begin{table}[htbp]
+    \centering
+    \caption{Công nghệ sử dụng trên các phân hệ của HBDT Platform}
+    \begin{tabularx}{\textwidth}{l X}
+        \toprule
+        \textbf{Phân hệ} & \textbf{Công nghệ và Thư viện cốt lõi} \\
+        \midrule
+        \textbf{Backend API} & Java 21 (LTS), Spring Boot 3.3, Spring Web, Spring Data JPA, Spring Security, Spring Validation, Spring Mail, Lombok, Maven Wrapper (\texttt{mvnw}). \\
+        \textbf{Bảo mật \& API Docs} & JWT Stateless (Access 15 phút, Refresh 7 ngày), BCrypt, RBAC 4 tầng, Rate Limit (Bucket4j), Audit Logging Filter, OpenAPI 3.0 / Swagger UI, Spring Boot Actuator. \\
+        \textbf{Cơ sở dữ liệu} & MySQL 8.0+ (InnoDB, \texttt{utf8mb4}), 40+ JPA Entities, cơ chế Seed Data mã hóa AES. \\
+        \textbf{Xuất báo cáo} & Apache POI (Excel \texttt{.xlsx} chuẩn Thông tư 88) và OpenPDF (Hóa đơn bán hàng). \\
+        \textbf{AI Microservice} & Python 3.12, FastAPI, Uvicorn, Pydantic, \texttt{httpx}, tích hợp B.ai LLM (\texttt{qwen3.8-flash}) và bộ phân tích Heuristic Regex nội bộ. \\
+        \textbf{Frontend Web / PWA} & Next.js 16.2.11 (App Router), React 19.2.4, TypeScript 5, Tailwind CSS 4, React Hook Form 7, Zod 4, Framer Motion, Lucide Icons, PWA Manifest. \\
+        \textbf{Realtime \& Vận hành} & Server-Sent Events (SSE), Docker \& Docker Compose, GitHub Actions CI/CD, 4 script \texttt{.bat} chạy nhanh trên Windows. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Kiến trúc tổng thể (Modular Monolith + AI Service)}
+Backend được thiết kế theo mô hình \textbf{Modular Monolith} (tổ chức theo \textit{package-by-feature} dưới \texttt{com.hbdt}) nhằm đảm bảo toàn bộ thao tác thanh toán đơn hàng (lưu đơn, trừ tồn kho, ghi nhận công nợ và sinh bút toán kế toán) thực thi trong \textbf{một giao dịch ACID duy nhất}. Trong khi đó, phân hệ \textbf{AI Order Service} được tách thành microservice độc lập qua HTTP kèm khóa bí mật \texttt{X-API-Secret} để cô lập độ trễ mạng và đảm bảo hoạt động bán hàng không bao giờ bị gián đoạn.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1.1cm and 1.4cm,
+        box/.style={rectangle, draw=primaryBlue, rounded corners=4pt, fill=softGray, minimum width=3.4cm, minimum height=1.1cm, align=center, font=\small},
+        secbox/.style={rectangle, draw=warnAmber, rounded corners=4pt, fill=yellow!10, minimum width=3.4cm, minimum height=1.1cm, align=center, font=\small},
+        dbbox/.style={cylinder, shape border rotate=90, aspect=0.25, draw=successGreen, fill=green!8, minimum width=2.8cm, minimum height=1.1cm, align=center, font=\small},
+        arr/.style={-{Stealth[length=2.5mm]}, thick, color=primaryBlue}
+    ]
+        \node[box] (users) {\textbf{Người dùng (4 Roles)}\\Admin, Manager, Owner, Employee};
+        \node[box, below=of users] (fe) {\textbf{Frontend Next.js 16 / PWA}\\Port 3000 (Fast Sales POS)};
+        \node[secbox, below=of fe] (sec) {\textbf{Security \& API Entry}\\JWT, RBAC, Tenant Context, Bucket4j};
+        \node[box, below=of sec, minimum width=6.2cm] (be) {\textbf{Backend Modular Monolith (Spring Boot 3.3)}\\Port 8080: POS, Kho, Công nợ, TT88, SePay, Swagger UI};
+        \node[dbbox, below left=1.2cm and 0.6cm of be] (db) {\textbf{MySQL 8.0}\\Port 3306};
+        \node[box, below right=1.2cm and 0.4cm of be] (ai) {\textbf{AI Service (FastAPI)}\\Port 8000 + Regex Fallback};
+        \node[box, right=1.4cm of be, draw=accentCyan] (sepay) {\textbf{SePay Gateway}\\VietQR \& Webhook};
+        \node[box, below=1.0cm of ai, draw=accentCyan] (bai) {\textbf{B.ai LLM API}\\qwen3.8-flash};
+
+        \draw[arr] (users) -- node[right, font=\footnotesize] {HTTPS / PWA} (fe);
+        \draw[arr] (fe) -- node[right, font=\footnotesize] {REST + JWT} (sec);
+        \draw[arr] (sec) -- node[right, font=\footnotesize] {Authorized} (be);
+        \draw[arr] (be) -- node[left, font=\footnotesize] {JPA / SQL} (db);
+        \draw[arr] (be) -- node[right, font=\footnotesize] {X-API-Secret} (ai);
+        \draw[arr, dashed] (ai) -- node[right, font=\footnotesize] {Online NLP} (bai);
+        \draw[arr] (sepay) -- node[above, font=\footnotesize] {Webhook IPN} (be);
+    \end{tikzpicture}
+    \caption{Kiến trúc tổng thể hệ thống HBDT Platform}
+\end{figure}
+
+\section{Các quyết định kiến trúc quan trọng (ADR)}
+\begin{itemize}
+    \item \textbf{ADR-001 (Modular Monolith):} Chọn monolith có ranh giới module rõ ràng thay vì phân tán microservices để giữ tính toàn vẹn giao dịch khi checkout và đơn giản hóa vận hành.
+    \item \textbf{ADR-002 (AI Service độc lập):} AI Service không kết nối trực tiếp cơ sở dữ liệu nghiệp vụ; mọi đối chiếu sản phẩm, khách hàng và lưu đơn nháp thực hiện qua Backend API theo ngữ cảnh tenant.
+    \item \textbf{ADR-003 (Multi-tenant Isolation):} Mọi truy vấn dữ liệu cửa hàng đều suy xuất \texttt{businessId} từ JWT token thông qua \texttt{BusinessContextService}, không tin tham số định danh do client gửi lên.
+    \item \textbf{ADR-004 (Human-in-the-loop):} Đơn nháp AI và dự toán nghĩa vụ thuế luôn ở trạng thái đề xuất để nhân viên hoặc chủ hộ kiểm tra và xác nhận trước khi ghi vào sổ chính thức.
+\end{itemize}
+
+% ==============================================================================
+% CHUONG 3: CAC PHAN HE NGHIEP VU COT LOI
+% ==============================================================================
+\chapter{Các phân hệ nghiệp vụ cốt lõi}
+
+\section{Quản lý Thuê bao SaaS và Cổng thanh toán tự động SePay}
+Hệ thống cung cấp 3 gói dịch vụ (\textbf{FREE}, \textbf{BASIC}, \textbf{VIP}) theo chu kỳ tháng hoặc năm, áp dụng phân quyền tính năng tự động qua annotation \texttt{@RequireFeature} và \texttt{FeatureEntitlementInterceptor}.
+
+Quy trình thanh toán hỗ trợ đầy đủ 3 phương thức: kích hoạt trực tiếp gói miễn phí, áp dụng mã giảm giá / \textbf{Bypass Key} 100\%, và thanh toán chuyển khoản tự động qua \textbf{SePay VietQR động}:
+\begin{enumerate}
+    \item Frontend hiển thị mã VietQR chứa sẵn số tiền, số tài khoản thụ hưởng và cú pháp chuẩn \texttt{HBDT RENEW <businessId> <months>}.
+    \item Khi khách hàng chuyển khoản, SePay gửi yêu cầu \texttt{POST /api/sepay/webhook} kèm header \texttt{Authorization: Apikey <SEPAY\_SECRET\_KEY>}.
+    \item Backend kiểm tra số tài khoản thụ hưởng, chống xử lý trùng lặp (\textit{Idempotency}) theo mã giao dịch, tự động gia hạn hoặc khởi tạo mới \texttt{Subscription} ở trạng thái \texttt{ACTIVE} và sinh hóa đơn \texttt{ServiceInvoice} (\texttt{PAID}).
+    \item Frontend sử dụng polling định kỳ (mỗi 3 giây với cờ \texttt{skipCache: true}) để tự động cập nhật giao diện ngay khi thanh toán hoàn tất.
+    \item Controller luôn trả về HTTP \texttt{200 OK} kèm trạng thái xử lý nhằm tránh tình trạng SePay retry liên tục khi có lỗi dữ liệu đầu vào.
+\end{enumerate}
+
+\section{Bán hàng tại quầy (POS), Kho hàng và Công nợ}
+\begin{itemize}
+    \item \textbf{Sản phẩm đa đơn vị tính:} Hỗ trợ quy đổi linh hoạt giữa các đơn vị (ví dụ: 1 Thùng = 24 Lon) và quy tắc định giá sỉ/lẻ.
+    \item \textbf{Quản lý kho:} Tự động trừ tồn kho khi xác nhận đơn hàng, hoàn kho khi hủy đơn, nhập kho hàng loạt từ Excel và cảnh báo mặt hàng dưới ngưỡng tồn tối thiểu.
+    \item \textbf{Công nợ khách hàng:} Cho phép thanh toán đủ, thanh toán một phần hoặc ghi nợ toàn bộ khi checkout; hỗ trợ thu nợ nhiều đợt và đảo nợ (\texttt{VOID}) khi hủy đơn. Mọi luồng cập nhật công nợ áp dụng thứ tự khóa tài nguyên cố định (\texttt{SalesOrder} $\to$ \texttt{Customer}) để phòng tránh deadlock.
+\end{itemize}
+
+\section{Kế toán Thông tư 88/2021/TT-BTC và Tax Engine 2026}
+Mọi giao dịch bán hàng, nhập kho và thu nợ đều tự động sinh bút toán kế toán tương ứng. Hệ thống hỗ trợ tổng hợp và xuất file Excel/PDF cho 3 loại sổ trọng tâm:
+\begin{itemize}
+    \item \textbf{Sổ S1-HKD:} Sổ chi tiết doanh thu bán hàng hóa, dịch vụ.
+    \item \textbf{S2-HKD:} Sổ chi tiết vật liệu, dụng cụ, sản phẩm, hàng hóa (xuất - nhập - tồn kho).
+    \item \textbf{S4-HKD:} Sổ theo dõi tình hình thực hiện nghĩa vụ thuế GTGT và TNCN với ngân sách nhà nước, tích hợp \textbf{Tax Engine 2026} tính thuế theo ngưỡng doanh thu và quản lý phiên bản quy tắc thuế.
+\end{itemize}
+
+% ==============================================================================
+% CHUONG 4: PHAN HE AI SERVICE VA CO CHE DU PHONG
+% ==============================================================================
+\chapter{Phân hệ AI Service và Cơ chế Dự phòng Ngoại tuyến}
+
+\section{Kiến trúc chịu lỗi hai tầng}
+Phân hệ AI Service viết bằng Python FastAPI (cổng \texttt{8000}) cung cấp endpoint \texttt{POST /api/v1/ai/parse-order} được bảo vệ bằng khóa nội bộ \texttt{X-API-Secret}. Điểm nổi bật của hệ thống là cơ chế chịu lỗi hai tầng:
+\begin{itemize}
+    \item \textbf{Luồng chính (B.ai LLM):} Gửi văn bản tiếng Việt tới mô hình \texttt{qwen3.8-flash} để nhận diện các câu đặt hàng phức tạp, từ đồng nghĩa và ghi chú công nợ.
+    \item \textbf{Luồng dự phòng ngoại tuyến (Heuristic Regex Parser):} Khi chưa cấu hình \texttt{BAI\_API\_KEY}, mất kết nối Internet hoặc nhà cung cấp hết hạn mức, \texttt{services/heuristic\_parser.py} tự động kích hoạt (khi \texttt{AI\_ENABLE\_HEURISTIC\_FALLBACK=true}) để bóc tách số lượng (cả chữ số và chữ viết như ``hai'', ``nửa'', ``chục''), đơn vị tính, tên sản phẩm và đơn giá, đảm bảo quy trình demo và bán hàng không bao giờ gián đoạn.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        node distance=0.9cm and 1.2cm,
+        stepbox/.style={rectangle, draw=primaryBlue, rounded corners=4pt, fill=softGray, minimum width=3.3cm, minimum height=0.95cm, align=center, font=\small},
+        dec/.style={diamond, draw=warnAmber, fill=yellow!10, aspect=2.2, align=center, font=\footnotesize},
+        errbox/.style={rectangle, draw=red!70!black, rounded corners=4pt, fill=red!6, minimum width=3.5cm, minimum height=0.95cm, align=center, font=\small},
+        arr/.style={-{Stealth[length=2.3mm]}, thick, color=primaryBlue}
+    ]
+        \node[stepbox] (req) {\textbf{Spring Boot Backend}\\POST /api/v1/ai/parse-order};
+        \node[dec, below=of req] (chk) {B.ai LLM\\khả dụng?};
+        \node[stepbox, below left=0.9cm and 0.8cm of chk] (llm) {\textbf{B.ai LLM Client}\\qwen3.8-flash (Online)};
+        \node[errbox, below right=0.9cm and 0.8cm of chk] (heu) {\textbf{Heuristic Regex Parser}\\Offline Fallback};
+        \node[stepbox, below=2.3cm of chk, draw=successGreen, fill=green!8] (out) {\textbf{ExtractedOrder JSON}\\Đơn nháp chờ Staff xác nhận};
+
+        \draw[arr] (req) -- node[right, font=\footnotesize] {X-API-Secret} (chk);
+        \draw[arr] (chk) -| node[above left, font=\footnotesize] {Có} (llm);
+        \draw[arr, dashed] (chk) -| node[above right, font=\footnotesize] {Chưa cấu hình / Lỗi} (heu);
+        \draw[arr, dashed, color=red!70!black] (llm) -- node[above, font=\footnotesize] {BaiError} (heu);
+        \draw[arr] (llm) |- (out);
+        \draw[arr] (heu) |- (out);
+    \end{tikzpicture}
+    \caption{Luồng xử lý AI Service và cơ chế Heuristic Regex Fallback}
+\end{figure}
+
+% ==============================================================================
+% CHUONG 5: GIAO DIEN NGUOI DUNG VA TINH PHUC HOI
+% ==============================================================================
+\chapter{Giao diện Người dùng (Frontend Next.js 16) và PWA}
+
+\section{Tổ chức App Router và Bảo vệ phiên}
+Frontend sử dụng \textbf{Next.js 16 App Router} chia rõ các không gian giao diện: Public/Onboarding (\texttt{/}, \texttt{/login}, \texttt{/register}, \texttt{/onboarding/*}), Owner (\texttt{/owner/**}), Employee POS (\texttt{/employee/**}), Manager (\texttt{/manager/**}) và Admin (\texttt{/admin/**}).
+
+Mọi phiên đăng nhập được đồng bộ xuyên suốt các tab trình duyệt thông qua \texttt{AuthSync} (\texttt{BroadcastChannel} + \texttt{localStorage}), kết hợp cơ chế tự động làm mới JWT token trong \texttt{apiClient.ts} khi gặp mã lỗi hết hạn.
+
+\section{Khả năng phục hồi giao diện và Progressive Web App}
+Để đạt tiêu chuẩn vận hành thực tế cho cửa hàng:
+\begin{itemize}
+    \item \textbf{Resiliency UI:} Trang bị Global Error Boundary (\texttt{app/error.tsx}), trang 404 tùy biến (\texttt{app/not-found.tsx}) và Suspense Skeleton (\texttt{app/loading.tsx}) theo giao diện Dark-Tech đồng bộ.
+    \item \textbf{PWA Manifest (\texttt{app/manifest.ts}):} Cho phép chủ hộ và nhân viên cài đặt HBDT POS trực tiếp từ trình duyệt lên màn hình chính điện thoại, máy tính bảng hoặc desktop như một ứng dụng độc lập (\texttt{display: standalone}).
+\end{itemize}
+
+% ==============================================================================
+% CHUONG 6: KIEM THU, DONG GOI VA CI/CD
+% ==============================================================================
+\chapter{Kiểm thử, Đóng gói và Tự động hóa CI/CD}
+
+\section{Kết quả kiểm thử tự động}
+Hệ thống duy trì kiểm thử tự động trên cả 3 phân hệ:
+\begin{itemize}
+    \item \textbf{Backend (Java / Spring Boot):} Hơn 80 lớp kiểm thử JUnit 5 \& Mockito bao phủ toàn bộ nghiệp vụ Auth, RBAC, Tenant Isolation, POS, Kho, Công nợ, Kế toán TT88, SePay Webhook và AI Client.
+    \item \textbf{Frontend (TypeScript / Node Test Runner):} \textbf{7 bộ kiểm thử} với \textbf{100 test cases trên 27 suites đều đạt 100\% PASS} (\texttt{npm test}), đồng thời vượt qua kiểm tra kiểu nghiêm ngặt \texttt{npx tsc --noEmit} và \texttt{npm run build}.
+    \item \textbf{AI Service (Python):} Kiểm tra biên dịch cú pháp (\texttt{compileall}) và chạy bộ \texttt{unittest} (\texttt{test\_bai.py}, \texttt{test\_heuristic\_parser.py}).
+\end{itemize}
+
+\section{Đóng gói Container, OpenAPI 3.0 và GitHub Actions}
+\begin{itemize}
+    \item \textbf{Tài liệu API tương tác:} Backend tích hợp \texttt{springdoc-openapi} tại \texttt{/swagger-ui.html} (hỗ trợ xác thực JWT Bearer trực tiếp), Spring Boot Actuator (\texttt{/actuator/health}) và bộ sưu tập \textbf{Postman Collection v2.1} trong \texttt{docs/api/}.
+    \item \textbf{Docker Compose chuẩn hóa:} Tập tin \texttt{docker-compose.yml} điều phối 4 container đồng bộ (\texttt{hbdt-mysql}, \texttt{hbdt-backend}, \texttt{hbdt-ai-service}, \texttt{hbdt-frontend}) trên mạng nội bộ \texttt{hbdt-network}.
+    \item \textbf{GitHub Actions CI:} Tự động chạy kiểm thử Backend (kèm lưu báo cáo Surefire), Frontend (7 bộ unit tests + TypeScript check + Next.js build), AI Service và kiểm tra hợp lệ \texttt{docker compose config -q} trên mọi Pull Request.
+\end{itemize}
+
+% ==============================================================================
+% CHUONG 7: PHAN CONG NHIEM VU VA TONG KET
+% ==============================================================================
+\chapter{Phân công nhiệm vụ và Tổng kết}
+
+\section{Bảng đóng góp chi tiết theo thành viên}
+\begin{table}[htbp]
+    \centering
+    \caption{Phân công nhiệm vụ và đóng góp của 6 thành viên nhóm}
+    \begin{tabularx}{\textwidth}{l l X}
+        \toprule
+        \textbf{Thành viên} & \textbf{Vai trò} & \textbf{Phân hệ phụ trách chính} \\
+        \midrule
+        Nguyễn Lê Huy Tâm & Project Leader & Kiến trúc tổng thể, bảo mật JWT/RBAC, SePay Webhook, Bypass Key, Revenue Ledger, Swagger/Actuator, CI/CD, Jira Automation và tài liệu tuân thủ. \\
+        Trần Văn Ngọc Thắng & Co-Leader / QA & Thiết kế Test Cases \& Debugging, Audit Log, đa đơn vị tính, Kho, POS/Công nợ, AI Service FastAPI \& Heuristic Regex Fallback. \\
+        Trần Duy Tân & UI / Fullstack & Thiết kế Design System Next.js, giao diện Auth/OTP, PWA \& Resiliency UI, Hồ sơ Owner, Tìm kiếm sản phẩm, Khách hàng và Sổ kế toán. \\
+        Nguyễn Ngọc Gia Bảo & DB / Fullstack & Thiết kế ERD \& Schema MySQL 8, Seed Data, Đặc tả người dùng, Cảnh báo tồn kho thấp, Dashboard doanh thu và Thông báo hệ thống. \\
+        Trần Hồng Sơn & Backend Dev & Quản lý nhân viên, Nhập kho hàng hóa, Quản lý gói tính năng, Biểu mẫu tài chính và quy trình phê duyệt báo cáo kế toán. \\
+        Huỳnh Đình Chấn & Tester / Fullstack & Phân quyền RBAC, Tài khoản Manager, Hóa đơn dịch vụ, Platform Analytics, Fast Sales Mobile UI và phối hợp kiểm thử hệ thống. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Kết luận và Hướng phát triển}
+Phiên bản \textbf{HBDT Platform v1.0.0} đã hoàn thành toàn bộ \textbf{14/14 Epic}, đáp ứng trọn vẹn các yêu cầu nghiệp vụ cốt lõi từ bán hàng, quản lý kho, công nợ, trợ lý AI đến hạch toán sổ sách Thông tư 88/2021/TT-BTC và thanh toán tự động SePay.
+
+Trong các giai đoạn mở rộng tiếp theo, hệ thống có thể phát triển thêm: (1) Tích hợp nhận diện giọng nói (Speech-to-Text) cho đặt hàng rảnh tay; (2) Kết nối trực tiếp API Zalo OA cho kênh đặt hàng từ xa; (3) Bổ sung lớp Redis Cache phân tán khi mở rộng quy mô nhiều cụm server; và (4) Kết nối xuất hóa đơn điện tử trực tiếp với cơ quan thuế.
+
+\end{document}
