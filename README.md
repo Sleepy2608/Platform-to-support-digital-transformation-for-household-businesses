@@ -97,6 +97,41 @@
 - **Cách ly dữ liệu (multi-tenant)**: mỗi hộ kinh doanh là một tenant độc lập; `businessId` luôn suy ra từ token, không tin dữ liệu do client gửi lên.
 - **Tuân thủ pháp lý (Compliance)**: tự động hoá 3 mẫu sổ **S1-HKD** (doanh thu), **S2-HKD** (kho hàng) và **S4-HKD** (nghĩa vụ thuế) theo Thông tư 88/2021/TT-BTC kết hợp chính sách thuế Hộ kinh doanh 2026 và đề án chuyển đổi số quản lý thuế theo Quyết định 3389/QĐ-BTC.
 
+### 5. Kiến trúc tổng thể (System Architecture)
+
+```mermaid
+flowchart TB
+    Users["Người dùng: Admin · Manager · Owner · Employee"]
+
+    subgraph Client["Frontend Web / PWA (Next.js 16 · Port 3000)"]
+        UI["App Router UI · Fast Sales POS · Error Boundary & PWA Manifest"]
+    end
+
+    subgraph Backend["Backend Modular Monolith (Spring Boot 3.3 / Java 21 · Port 8080)"]
+        API["REST API + JWT RBAC 4 tầng + Tenant Isolation"]
+        Core["POS · Kho · Công nợ · Kế toán TT88 · Tax Engine 2026 · SePay Webhook"]
+        Obs["OpenAPI 3.0 Swagger UI · Actuator Healthcheck"]
+    end
+
+    subgraph AI["AI Order Service (FastAPI / Python · Port 8000)"]
+        Router["/api/v1/ai/parse-order (X-API-Secret)"]
+        LLM["Primary: B.ai LLM (qwen3.8-flash)"]
+        Fallback["Fallback: Heuristic Regex Parser (Offline)"]
+    end
+
+    DB[("MySQL 8.0+ (40+ JPA Entities)")]
+    SePay["SePay Gateway & VietQR Động"]
+
+    Users -->|HTTPS / PWA| UI
+    UI -->|REST + JWT Bearer| API
+    API --> Core
+    Core --> DB
+    Core -->|Internal Secret| Router
+    Router -->|Online| LLM
+    Router -->|Offline / Quota| Fallback
+    SePay -->|Webhook IPN| Core
+```
+
 ---
 
 ## Các tính năng chính (Key Features)
