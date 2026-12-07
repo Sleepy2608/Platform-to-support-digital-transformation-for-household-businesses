@@ -21,7 +21,7 @@
 - [ ] `[TEST]` / `test(scope)`: Thêm mới hoặc cập nhật bộ kiểm thử (Unit / Integration Test)
 - [ ] `[REFACTOR]` / `refactor(scope)`: Tái cấu trúc mã nguồn (không thay đổi nghiệp vụ)
 - [ ] `[CHORE]` / `chore(scope)`: Cấu hình dự án, cập nhật dependencies hoặc dữ liệu seed
-- [ ] `[GRAPHIFY]` / `graphify(scope)`: Cập nhật đồ thị tri thức kiến trúc mã nguồn
+- [ ] `[GRAPH]` / `[DIAGRAM]` / `graph(scope)` / `diagram(scope)`: Cập nhật đồ thị tri thức kiến trúc hoặc sơ đồ hệ thống (Graphify / Archify / Mermaid)
 
 ---
 
