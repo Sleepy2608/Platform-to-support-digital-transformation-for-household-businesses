@@ -81,87 +81,13 @@ Kiến trúc hướng tới đáp ứng các yêu cầu phi chức năng: thời
 
 ### 2.1. Mô hình kiến trúc tổng quan (System Context — C4 Level 1)
 
-```mermaid
-flowchart TB
-    subgraph Actors["Người dùng / Actors"]
-        Owner["Owner (Chủ hộ)"]
-        Employee["Employee (Nhân viên)"]
-        Manager["Manager (Quản lý sàn)"]
-        Admin["Admin (Quản trị hệ thống)"]
-        Customer["Khách hàng (Tại quầy / Zalo / Điện thoại)"]
-    end
-
-    subgraph System["Nền tảng Hỗ trợ Chuyển đổi số cho Hộ Kinh doanh (HBDT)"]
-        Core["Presentation Tier → Application Tier (Modular Monolith) → AI Order Service → Data & Infrastructure"]
-    end
-
-    subgraph External["Hệ thống bên ngoài"]
-        Bank["Payment / SePay Gateway (VietQR & Webhook)"]
-        Channel["Messaging / Voice Channel (Zalo OA, Điện thoại)"]
-        AIProvider["AI / Speech Provider (B.ai LLM, STT/NLP)"]
-    end
-
-    Owner --> Core
-    Employee --> Core
-    Manager --> Core
-    Admin --> Core
-    Customer -.->|Tương tác gián tiếp| Employee
-    Customer -.->|Nhắn tin / Gọi| Channel
-
-    Core <--> Bank
-    Core <--> Channel
-    Core <--> AIProvider
-```
+![HBDT Platform - System Context](../../docs/diagrams/hbdt-system-architecture.svg)
 
 **Chú thích:** Khách hàng không phải actor có tài khoản trong hệ thống — họ tương tác gián tiếp qua kênh Zalo/điện thoại, được Employee/Owner đại diện thao tác hoặc được AI Order Service tiếp nhận hộ. Quyền hạn nội bộ được phân định theo 4 cấp vai trò: Administrator (quản trị hệ thống) → Manager (quản lý vận hành nền tảng) → Owner (chủ hộ kinh doanh) → Employee (nhân viên cửa hàng).
 
 ### 2.2. Kiến trúc Container (C4 Level 2)
 
-```mermaid
-flowchart TB
-    subgraph HBDT["Hệ thống HBDT Platform"]
-        subgraph Presentation["Presentation Tier (Next.js 16 / PWA)"]
-            P1["Public Portal (Landing, Đăng ký)"]
-            P2["Owner Web/App (Cửa hàng, Sổ sách, Báo cáo)"]
-            P3["Employee App/POS (Bán nhanh, Đơn nháp, Công nợ)"]
-            P4["Manager & Admin Portal"]
-        end
-
-        subgraph Entry["API & Security Entry Layer"]
-            Sec["Backend API · JWT Auth · RBAC 4 tầng · Tenant Context · Subscription Entitlement · Rate Limiting"]
-        end
-
-        subgraph AppTier["Application Tier — Backend Modular Monolith (Spring Boot 3.3)"]
-            M1["Onboarding & Identity · Subscription & Billing · SePay Webhook"]
-            M2["Product/Pricing · Inventory · Customer & Debt · Order & Checkout"]
-            M3["Accounting TT88 & Tax Engine 2026 · Reporting & Analytics · Audit Log"]
-        end
-
-        subgraph Support["Supporting Services & Data"]
-            AI["AI Order Service (FastAPI độc lập + Heuristic Fallback)"]
-            Noti["Notification Service (SSE / Realtime Push)"]
-            Data[("Data & Infra (MySQL 8 · Storage · Audit)")]
-        end
-    end
-
-    subgraph Ext["Hệ thống bên ngoài"]
-        ExtChannel["Messaging / Voice Channel (Zalo OA, Ghi âm)"]
-        ExtBank["SePay / Ngân hàng VietinBank (VietQR)"]
-        ExtMail["Email / SMTP Provider (OTP, Cảnh báo)"]
-        ExtAI["AI / Speech Provider (B.ai Qwen)"]
-    end
-
-    Presentation -->|HTTPS / SSE| Entry
-    Entry --> AppTier
-    AppTier --> AI
-    AppTier --> Noti
-    AppTier --> Data
-
-    AI <--> ExtAI
-    ExtChannel -.->|Thiết kế mở rộng| AI
-    AppTier <--> ExtBank
-    AppTier --> ExtMail
-```
+![HBDT C4 Level 2 - Container Architecture](../../docs/diagrams/hbdt-c4-container.svg)
 
 > So với bản kiến trúc trước, hai thay đổi chính: (1) bổ sung **Messaging/Voice Channel** làm cổng tiếp nhận tin nhắn/cuộc gọi trước khi vào AI Order Service; (2) tách **Notification Service** ra khỏi Security Entry Layer thành một cross-cutting service riêng.
 
@@ -751,26 +677,7 @@ Khi cần thử nghiệm hoặc kích hoạt gói đặc biệt mà không qua g
 
 ## 9. Kiến trúc triển khai (Deployment Architecture)
 
-```mermaid
-flowchart TB
-    subgraph Cloud["Hạ tầng Cloud / Docker Compose (hbdt-network)"]
-        Proxy["Reverse Proxy / Cloudflare Tunnel (HTTPS / TLS)"]
-        FE["hbdt-frontend (Next.js 16 · Port 3000)"]
-        BE["hbdt-backend (Spring Boot 3.3 Modular Monolith · Port 8080)"]
-        AI["hbdt-ai-service (FastAPI / Uvicorn · Port 8000)"]
-        DB[("hbdt-mysql (MySQL 8.0 · Port 3306 · Persistent Volume)")]
-    end
-
-    Ext["External Providers: SePay Gateway · B.ai LLM · SMTP Mail"]
-
-    Proxy -->|Web Traffic| FE
-    Proxy -->|API & SePay Webhook| BE
-    FE -->|REST API + JWT| BE
-    BE -->|X-API-Secret| AI
-    BE --> DB
-    AI -.->|HTTPS| Ext
-    Ext -.->|Webhook IPN| Proxy
-```
+![HBDT Docker & Cloud Deployment Architecture](../../docs/diagrams/hbdt-deployment.svg)
 
 ### 9.1. Môi trường triển khai
 

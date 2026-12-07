@@ -22,19 +22,7 @@
 
 ## 2. Cơ Chế Chịu Lỗi & Phân Tách Luồng Phân Tích (Resilience & Fallback Architecture)
 
-```mermaid
-flowchart TD
-    Req["POST /api/v1/ai/parse-order"] --> Auth["Xác thực header X-API-Secret"]
-    Auth --> Check{"B.ai API đã cấu hình?"}
-    Check -->|Có| LLM["Gọi B.ai LLM API (qwen3.8-flash online)"]
-    Check -->|Không / Offline| Heuristic["Heuristic Parser (services/heuristic_parser.py)"]
-    LLM --> Ok{"Thành công?"}
-    Ok -->|Có| OutLLM["ExtractedOrder JSON (LLM)"]
-    Ok -->|Lỗi / Timeout / Quota| Heuristic
-    Heuristic --> OutHeu["ExtractedOrder JSON (Fallback)"]
-    OutLLM --> BE["Spring Boot Backend (Port 8080)"]
-    OutHeu --> BE
-```
+![AI Service Resilience & Heuristic Fallback](../../docs/diagrams/hbdt-ai-fallback-workflow.svg)
 
 1. **Luồng chính (Primary LLM Path):** Sử dụng mô hình `qwen3.8-flash` qua B.ai API để bóc tách các câu đặt hàng phức tạp, phát hiện từ đồng nghĩa và biến thể sản phẩm.
 2. **Luồng dự phòng ngoại tuyến (Offline Regex Fallback):** Khi chưa cấu hình `BAI_API_KEY`, server mất kết nối mạng hoặc nhà cung cấp LLM hết quota/bị nghẽn, bộ phân tích `heuristic_parser.py` sẽ lập tức kích hoạt nếu `AI_ENABLE_HEURISTIC_FALLBACK=true`. Hệ thống tự động bóc tách số lượng (cả số `2` và chữ `hai`), đơn vị tính (thùng, lon, gói, kg, bao...), tên sản phẩm và đơn giá, đảm bảo demo bán hàng POS 100% không bị ngắt quãng.

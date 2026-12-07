@@ -41,17 +41,7 @@
 
 ## 3. KIẾN TRÚC KỸ THUẬT TỔNG THỂ
 
-```mermaid
-flowchart TB
-    FE["FRONTEND (Next.js 16 · Port 3000) — React 19, TypeScript, Tailwind CSS v4, PWA"]
-    BE["BACKEND (Spring Boot 3.3 · Port 8080) — Java 21, Spring Data JPA, OpenAPI 3, Actuator"]
-    DB[("DATABASE (MySQL 8 · Port 3306) — User, Subscription, Order, Product, Ledger")]
-    AI["AI SERVICE (Python / FastAPI · Port 8000) — B.ai LLM & Heuristic Regex Fallback"]
-
-    FE -->|HTTP REST + JWT Bearer| BE
-    BE --> DB
-    BE -->|X-API-Secret| AI
-```
+![HBDT Platform - Kiến trúc Tổng thể](../docs/diagrams/hbdt-system-architecture.svg)
 
 ### Các tập lệnh & tệp cấu hình cốt lõi tại thư mục gốc:
 - `run-backend.bat`: Khởi động Spring Boot Server (`mvn spring-boot:run` hoặc `./mvnw`).

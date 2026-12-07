@@ -99,38 +99,9 @@
 
 ### 5. Kiến trúc tổng thể (System Architecture)
 
-```mermaid
-flowchart TB
-    Users["Người dùng: Admin · Manager · Owner · Employee"]
+![HBDT Platform - Kiến trúc Tổng thể](docs/diagrams/hbdt-system-architecture.svg)
 
-    subgraph Client["Frontend Web / PWA (Next.js 16 · Port 3000)"]
-        UI["App Router UI · Fast Sales POS · Error Boundary & PWA Manifest"]
-    end
-
-    subgraph Backend["Backend Modular Monolith (Spring Boot 3.3 / Java 21 · Port 8080)"]
-        API["REST API + JWT RBAC 4 tầng + Tenant Isolation"]
-        Core["POS · Kho · Công nợ · Kế toán TT88 · Tax Engine 2026 · SePay Webhook"]
-        Obs["OpenAPI 3.0 Swagger UI · Actuator Healthcheck"]
-    end
-
-    subgraph AI["AI Order Service (FastAPI / Python · Port 8000)"]
-        Router["/api/v1/ai/parse-order (X-API-Secret)"]
-        LLM["Primary: B.ai LLM (qwen3.8-flash)"]
-        Fallback["Fallback: Heuristic Regex Parser (Offline)"]
-    end
-
-    DB[("MySQL 8.0+ (40+ JPA Entities)")]
-    SePay["SePay Gateway & VietQR Động"]
-
-    Users -->|HTTPS / PWA| UI
-    UI -->|REST + JWT Bearer| API
-    API --> Core
-    Core --> DB
-    Core -->|Internal Secret| Router
-    Router -->|Online| LLM
-    Router -->|Offline / Quota| Fallback
-    SePay -->|Webhook IPN| Core
-```
+> *Sơ đồ kiến trúc được sinh và kiểm chứng tự động bằng **Archify** từ mã nguồn thực tế (`Next.js 16` ↔ `Spring Boot 3.3` ↔ `FastAPI AI` + `MySQL 8.0` + `SePay Webhook`).*
 
 ---
 

@@ -51,6 +51,7 @@ nbproject/
 .env.jira
 !.env.example
 !.env.jira.example
+.archify/
 
 *.local
 
