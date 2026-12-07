@@ -97,6 +97,12 @@
 - **Cách ly dữ liệu (multi-tenant)**: mỗi hộ kinh doanh là một tenant độc lập; `businessId` luôn suy ra từ token, không tin dữ liệu do client gửi lên.
 - **Tuân thủ pháp lý (Compliance)**: tự động hoá 3 mẫu sổ **S1-HKD** (doanh thu), **S2-HKD** (kho hàng) và **S4-HKD** (nghĩa vụ thuế) theo Thông tư 88/2021/TT-BTC kết hợp chính sách thuế Hộ kinh doanh 2026 và đề án chuyển đổi số quản lý thuế theo Quyết định 3389/QĐ-BTC.
 
+### 5. Kiến trúc tổng thể (System Architecture)
+
+![HBDT Platform - Kiến trúc Tổng thể](docs/diagrams/hbdt-system-architecture.svg)
+
+> *Sơ đồ kiến trúc được sinh và kiểm chứng tự động bằng **Archify** từ mã nguồn thực tế (`Next.js 16` ↔ `Spring Boot 3.3` ↔ `FastAPI AI` + `MySQL 8.0` + `SePay Webhook`).*
+
 ---
 
 ## Các tính năng chính (Key Features)

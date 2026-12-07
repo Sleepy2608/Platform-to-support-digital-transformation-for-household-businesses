@@ -41,30 +41,7 @@
 
 ## 3. KIẾN TRÚC KỸ THUẬT TỔNG THỂ
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                   FRONTEND (Next.js 16)                     │
-│  - Port: 3000                                               │
-│  - React 19, TypeScript, Tailwind CSS v4, Framer Motion     │
-│  - Đường dẫn: Code/Client/src/frontend                      │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ HTTP REST (JWT Bearer Token)
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                 BACKEND (Spring Boot 3.3)                   │
-│  - Port: 8080                                               │
-│  - Java 21, Maven 3.9+, Spring Data JPA, MySQL 8            │
-│  - Đường dẫn: Code/Server (package com.hbdt)                │
-└──────────────┬──────────────────────────────┬───────────────┘
-               │                              │ Internal API Secret
-               ▼                              ▼
-┌─────────────────────────────┐  ┌────────────────────────────┐
-│      DATABASE (MySQL 8)     │  │   AI SERVICE (Python/FastAPI)
-│  - Port: 3306               │  │  - Port: 8000              │
-│  - Bảng User, Subscription, │  │  - OCR, Dự báo nhu cầu     │
-│    Order, Product, Ledger   │  │  - Đường dẫn: Code/AI      │
-└─────────────────────────────┘  └────────────────────────────┘
-```
+![HBDT Platform - Kiến trúc Tổng thể](../docs/diagrams/hbdt-system-architecture.svg)
 
 ### Các tập lệnh & tệp cấu hình cốt lõi tại thư mục gốc:
 - `run-backend.bat`: Khởi động Spring Boot Server (`mvn spring-boot:run` hoặc `./mvnw`).

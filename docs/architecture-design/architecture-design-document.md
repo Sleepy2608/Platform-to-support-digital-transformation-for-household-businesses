@@ -81,88 +81,13 @@ Kiến trúc hướng tới đáp ứng các yêu cầu phi chức năng: thời
 
 ### 2.1. Mô hình kiến trúc tổng quan (System Context — C4 Level 1)
 
-```
-                                    HỆ THỐNG BÊN NGOÀI
-                    ┌─────────────────────────────────────────────────────────────────┐
-                    │                      NGƯỜI DÙNG / ACTORS                        │
-                    │                                                                 │
-                    │   ┌───────┐   ┌──────────┐     ┌───────────┐    ┌───────────┐   │
-                    │   │ OWNER │   │ EMPLOYEE │     │  MANAGER  │    │   ADMIN   │   │
-                    │   └───┬───┘   └────┬─────┘     └─────┬─────┘    └─────┬─────┘   │
-                    │       │            │                 │                │         │
-                    │       │      ┌─────┴──────┐          │                │         │
-                    │       │      │ KHÁCH HÀNG │          │                │         │
-                    │       │      │ (phone/Zalo│          │                │         │
-                    │       │      │  /tại quầy)│          │                │         │
-                    │       │      └─────┬──────┘          │                │         │
-                    └───────┼────────────┼─────────────────┼────────────────┼─────────┘
-                            ▼            ▼                 ▼                ▼
-        ┌───────────────────────────────────────────────────────────────────────────────┐
-        │        NỀN TẢNG HỖ TRỢ CHUYỂN ĐỔI SỐ CHO HỘ KINH DOANH                        │
-        │                                                                               │
-        │   Presentation Tier → Application Tier (Modular Monolith)                     │
-        │   → AI Order Service → Data & Infrastructure                                  │
-        └───────────────────────────────┬───────────────────────────────────────────────┘
-                                        │
-                    ┌───────────────────┼───────────────────┐
-                    ▼                   ▼                   ▼
-          ┌──────────────────┐ ┌─────────────────┐ ┌──────────────────┐
-          │  PAYMENT / BANK  │ │ MESSAGING/VOICE │ │  AI / SPEECH     │
-          │  (Subscription)  │ │ CHANNEL (Zalo,  │ │  PROVIDER (STT,  │
-          │                  │ │  điện thoại)    │ │  NLP model)      │
-          └──────────────────┘ └─────────────────┘ └──────────────────┘
-```
+![HBDT Platform - System Context](../../docs/diagrams/hbdt-system-architecture.svg)
 
 **Chú thích:** Khách hàng không phải actor có tài khoản trong hệ thống — họ tương tác gián tiếp qua kênh Zalo/điện thoại, được Employee/Owner đại diện thao tác hoặc được AI Order Service tiếp nhận hộ. Quyền hạn nội bộ được phân định theo 4 cấp vai trò: Administrator (quản trị hệ thống) → Manager (quản lý vận hành nền tảng) → Owner (chủ hộ kinh doanh) → Employee (nhân viên cửa hàng).
 
 ### 2.2. Kiến trúc Container (C4 Level 2)
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              HỆ THỐNG                                       │
-│                                                                             │
-│  ┌───────────────────────── PRESENTATION TIER ────────────────────────┐     │
-│  │  Public Portal │ Owner Web/App    │ Employee App/POS │ Manager &   │     │
-│  │  (Landing,     │ (Quản lý cửa     │ (Bán hàng, xác   │ Admin       │     │
-│  │  Đăng ký)      │  hàng, báo cáo)  │  nhận, công nợ)  │ Portal      │     │
-│  └───────────────────────────────┬────────────────────────────────────┘     │
-│                                  │ HTTPS / WebSocket                        │
-│  ┌────────────────────── API & SECURITY ENTRY LAYER ────────────────┐       │
-│  │  Backend API │ Authentication │ RBAC │ Tenant Context │          │       │
-│  │  Subscription Entitlement │ Request Validation │ Rate Limiting   │       │
-│  └───────────────────────────────┬──────────────────────────────────┘       │
-│                                   │                                         │
-│  ┌────────────── APPLICATION TIER — BACKEND MODULAR MONOLITH ─────────┐     │
-│  │  Onboarding & Identity │ Subscription & Billing │ Product/Pricing  │     │
-│  │  Inventory │ Customer & Debt │ Order & Checkout                    │     │
-│  │  Accounting, Bookkeeping & Compliance │ Reporting & Analytics      │     │
-│  │  Administration │  Cross-cutting: Audit Log, Transaction Mgmt,     │     │
-│  │  Tenant Isolation                                                  │     │
-│  └───────┬────────────────────────────────────────────────┬───────────┘     │
-│          │                                                │                 │
-│  ┌───────┴───────────┐  ┌──────────────────────┐  ┌───────┴──────────┐      │
-│  │  AI ORDER SERVICE │  │ NOTIFICATION SERVICE │  │ DATA &           │      │
-│  │  (độc lập triển   │  │ (cross-cutting,      │  │ INFRASTRUCTURE   │      │
-│  │  khai)            │  │  WebSocket/Push)     │  │ DB/Cache/Storage/│      │
-│  │                   │  │                      │  │ Queue/Audit      │      │
-│  └───────┬───────────┘  └──────────────────────┘  └──────────────────┘      │
-└──────────┼──────────────────────────────────────────────────────────────────┘
-           │
-┌──────────┼─────────────────────── HỆ THỐNG BÊN NGOÀI ───────────────────────┐
-│          ▼                                                                  │
-│  ┌───────────────────┐  ┌──────────────────┐  ┌──────────────────────┐      │
-│  │ MESSAGING/VOICE   │  │ BANK / QR TĨNH   │  │ EMAIL/SMS/PUSH       │      │
-│  │ CHANNEL (Zalo OA, │  │ (Subscription    │  │ PROVIDER (OTP,       │      │
-│  │ ghi âm cuộc gọi)  │  │ transfer)        │  │ thông báo)           │      │
-│  └────────┬──────────┘  └──────────────────┘  └──────────────────────┘      │
-│           ▼                                                                 │
-│  ┌──────────────────┐                                                       │
-│  │ AI / SPEECH      │                                                       │
-│  │ PROVIDER (STT,   │                                                       │
-│  │ NLP model)       │                                                       │
-│  └──────────────────┘                                                       │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+![HBDT C4 Level 2 - Container Architecture](../../docs/diagrams/hbdt-c4-container.svg)
 
 > So với bản kiến trúc trước, hai thay đổi chính: (1) bổ sung **Messaging/Voice Channel** làm cổng tiếp nhận tin nhắn/cuộc gọi trước khi vào AI Order Service; (2) tách **Notification Service** ra khỏi Security Entry Layer thành một cross-cutting service riêng.
 
@@ -752,36 +677,7 @@ Khi cần thử nghiệm hoặc kích hoạt gói đặc biệt mà không qua g
 
 ## 9. Kiến trúc triển khai (Deployment Architecture)
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                         HẠ TẦNG CLOUD                           │
-│                                                                 │
-│  ┌───────────────────────┐                                      │
-│  │ Reverse Proxy / CDN   │                                      │
-│  └───────────┬───────────┘                                      │
-│              │                                                  │
-│   ┌──────────┴───────────┐                                      │
-│   │ Frontend (Web/Admin) │  ← Static hosting / CDN              │
-│   └──────────┬───────────┘                                      │
-│              │                                                  │
-│   ┌──────────┴─────────────────┐                                │
-│   │ Backend Modular Monolith   │  ← có thể scale N instances    │
-│   │ (containerized)            │                                │
-│   └───────┬────────────┬───────┘                                │
-│           │            │                                        │
-│   ┌───────┴──────┐ ┌───┴─────────────┐                          │
-│   │ AI Order     │ │ Data & Infra    │                          │
-│   │ Service      │ │ DB / Redis /    │                          │
-│   │ (deploy riêng│ │ Queue / Storage │                          │
-│   │ scale riêng) │ │                 │                          │
-│   └──────┬───────┘ └─────────────────┘                          │
-│          │                                                      │
-│   ┌──────┴──────────────────────────┐                           │
-│   │ External: Messaging/Voice       │                           │
-│   │ Channel, AI/Speech Provider     │                           │
-│   └─────────────────────────────────┘                           │
-└─────────────────────────────────────────────────────────────────┘
-```
+![HBDT Docker & Cloud Deployment Architecture](../../docs/diagrams/hbdt-deployment.svg)
 
 ### 9.1. Môi trường triển khai
 
