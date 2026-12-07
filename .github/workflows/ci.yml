@@ -34,6 +34,15 @@ jobs:
           chmod +x mvnw
           ./mvnw clean test -B --no-transfer-progress
 
+      - name: Upload Backend test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire-reports
+          path: Code/Server/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
   frontend-ci:
     name: Frontend (Next.js 16 / TypeScript / Node 22)
     runs-on: ubuntu-latest
@@ -52,11 +61,13 @@ jobs:
         working-directory: Code/Client/src/frontend
         run: npm ci
 
-      - name: Run unit tests
+      - name: Run all unit tests
         working-directory: Code/Client/src/frontend
-        run: |
-          npm run test:inventory
-          npm run test:debt
+        run: npm test
+
+      - name: TypeScript type check
+        working-directory: Code/Client/src/frontend
+        run: npx tsc --noEmit
 
       - name: Build Next.js application
         working-directory: Code/Client/src/frontend
@@ -91,3 +102,13 @@ jobs:
       - name: Run AI unit tests
         working-directory: Code/AI
         run: python -m unittest discover -s tests -p "test_*.py"
+
+  docker-compose-ci:
+    name: Docker Compose Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml syntax
+        run: docker compose config -q
