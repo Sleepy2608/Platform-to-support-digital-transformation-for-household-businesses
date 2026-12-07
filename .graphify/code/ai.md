@@ -22,30 +22,18 @@
 
 ## 2. Cơ Chế Chịu Lỗi & Phân Tách Luồng Phân Tích (Resilience & Fallback Architecture)
 
-```
-                       POST /api/v1/ai/parse-order
-                                    │
-                                    ▼
-                          Xác thực X-API-Secret
-                                    │
-                         ┌──────────┴──────────┐
-                         │ B.ai đã cấu hình?   │
-                         └──────────┬──────────┘
-                               Có   │   Không / Lỗi
-                        ┌───────────┘          └───────────┐
-                        ▼                                  ▼
-             Gọi B.ai LLM API                     Heuristic Parser
-           (qwen3.8-flash online)             (services/heuristic_parser.py)
-                        │                                  │
-                   Thành công?                             │
-                  ┌─────┴─────┐                            │
-               Có │           │ Không (Timeout/Quota)      │
-                  ▼           └───────────────────────────►│
-          ExtractedOrder JSON                     ExtractedOrder JSON (Fallback)
-                  │                                        │
-                  └─────────────────┬──────────────────────┘
-                                    ▼
-                      Spring Boot Backend (Port 8080)
+```mermaid
+flowchart TD
+    Req["POST /api/v1/ai/parse-order"] --> Auth["Xác thực header X-API-Secret"]
+    Auth --> Check{"B.ai API đã cấu hình?"}
+    Check -->|Có| LLM["Gọi B.ai LLM API (qwen3.8-flash online)"]
+    Check -->|Không / Offline| Heuristic["Heuristic Parser (services/heuristic_parser.py)"]
+    LLM --> Ok{"Thành công?"}
+    Ok -->|Có| OutLLM["ExtractedOrder JSON (LLM)"]
+    Ok -->|Lỗi / Timeout / Quota| Heuristic
+    Heuristic --> OutHeu["ExtractedOrder JSON (Fallback)"]
+    OutLLM --> BE["Spring Boot Backend (Port 8080)"]
+    OutHeu --> BE
 ```
 
 1. **Luồng chính (Primary LLM Path):** Sử dụng mô hình `qwen3.8-flash` qua B.ai API để bóc tách các câu đặt hàng phức tạp, phát hiện từ đồng nghĩa và biến thể sản phẩm.
