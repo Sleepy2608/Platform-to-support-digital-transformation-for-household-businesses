@@ -1,37 +1,37 @@
 ---
-name: "🐛 Báo Cáo Lỗi (Bug Report)"
-about: "Thông báo lỗi kỹ thuật, sự cố giao diện hoặc sai sót tính toán nghiệp vụ"
+name: "Báo cáo lỗi (Bug Report)"
+about: "Báo cáo lỗi kỹ thuật, giao diện hoặc sai sót nghiệp vụ"
 title: "[BUG] "
 labels: ["bug"]
 assignees: []
 ---
 
-### 1. Mô tả sự cố (Bug Description)
-<!-- Mô tả ngắn gọn, rõ ràng về lỗi bạn đang gặp phải -->
+### 1. Mô tả lỗi
+<!-- Mô tả ngắn gọn lỗi đang gặp -->
 
-### 2. Các bước tái hiện (Steps to Reproduce)
-1. Đăng nhập tài khoản với vai trò: (Chủ hộ / Quản lý / Nhân viên / Admin)
-2. Truy cập vào trang: `...`
-3. Thao tác thực hiện: `...`
-4. Quan sát lỗi phát sinh: `...`
+### 2. Các bước tái hiện
+1. Đăng nhập với vai trò: (Chủ hộ / Quản lý / Nhân viên / Admin)
+2. Mở trang: `...`
+3. Thao tác: `...`
+4. Kết quả thấy được: `...`
 
-### 3. Hành vi kỳ vọng vs Hành vi thực tế (Expected vs Actual)
-* **Kỳ vọng:** Hệ thống nên phản hồi như thế nào?
-* **Thực tế:** Hệ thống hiển thị gì hoặc báo lỗi ra sao?
+### 3. Kết quả mong đợi và thực tế
+- Mong đợi:
+- Thực tế:
 
-### 4. Phân hệ bị ảnh hưởng (Affected Module)
+### 4. Phân hệ bị ảnh hưởng
 - [ ] Bán hàng nhanh (POS tại quầy)
-- [ ] Quản lý Kho & Nhập hàng
-- [ ] Kế toán Thông tư 88 (Sổ S1, S2, S4)
-- [ ] Trợ lý AI đọc đơn tự động
+- [ ] Quản lý kho và nhập hàng
+- [ ] Kế toán Thông tư 88 (sổ S1, S2, S4)
+- [ ] Trợ lý AI tạo đơn nháp
 - [ ] Cổng thanh toán SePay / VietQR
-- [ ] Quản lý Nhân viên & Khách hàng
-- [ ] Cổng Quản trị hệ thống (Admin)
+- [ ] Quản lý nhân viên và khách hàng
+- [ ] Cổng quản trị (Admin)
 
-### 5. Môi trường phát sinh (Environment)
-* **Trình duyệt & Phiên bản:** (Chrome / Edge / Safari / Firefox)
-* **Thiết bị:** (Desktop / Laptop / Mobile / Tablet)
-* **Hệ điều hành:** (Windows 11 / macOS / Ubuntu)
+### 5. Môi trường
+- Trình duyệt và phiên bản:
+- Thiết bị: (Desktop / Laptop / Mobile / Tablet)
+- Hệ điều hành:
 
-### 6. Ảnh chụp màn hình hoặc Log (Screenshots / Logs)
-<!-- Kéo thả ảnh chụp màn hình hoặc dán log console/server vào đây nếu có -->
+### 6. Ảnh chụp màn hình hoặc log
+<!-- Kéo thả ảnh hoặc dán log console/server nếu có -->
