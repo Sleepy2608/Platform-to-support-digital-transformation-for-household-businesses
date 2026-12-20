@@ -1,44 +1,32 @@
-# Quy Tắc Ứng Xử (Code of Conduct)
+# Quy tắc ứng xử
 
-> **Dự án:** Nền tảng Hỗ trợ Chuyển đổi Số cho Hộ Kinh Doanh (HBDT Platform)  
-> **Phạm vi áp dụng:** Toàn bộ thành viên nhóm phát triển, người đóng góp mã nguồn và người tham gia thảo luận trên repository.
+Áp dụng cho thành viên nhóm phát triển, người đóng góp mã nguồn và người tham gia thảo luận trên repository HBDT Platform.
 
----
+## 1. Cam kết chung
 
-## 1. Cam Kết Chung (Our Pledge)
+Nhóm giữ môi trường làm việc tôn trọng và tập trung vào kỹ thuật, không phân biệt trình độ, giới tính, tôn giáo hay hoàn cảnh cá nhân.
 
-Nhóm phát triển dự án HBDT Platform cam kết xây dựng một môi trường làm việc cởi mở, chuyên nghiệp, an toàn và tôn trọng lẫn nhau cho tất cả mọi người, không phân biệt trình độ, giới tính, tôn giáo hay hoàn cảnh cá nhân.
+## 2. Hành vi mong đợi
 
-Mục tiêu chung của chúng tôi là hợp tác học thuật hiệu quả, nâng cao chất lượng kỹ thuật của nền tảng và mang lại giá trị thiết thực cho các hộ kinh doanh cá thể tại Việt Nam.
+- Dùng ngôn từ lịch sự khi thảo luận, review Pull Request hoặc trao đổi trong Issue.
+- Khi góp ý code hoặc báo lỗi, tập trung vào logic, hiệu năng và cấu trúc mã nguồn thay vì công kích cá nhân.
+- Cập nhật tiến độ đúng lúc, tự kiểm tra code và chạy test trước khi mở Pull Request.
+- Hỗ trợ nhau khi gặp phần kỹ thuật khó như sổ sách Thông tư 88, webhook SePay hoặc AI service.
 
----
+## 3. Hành vi không chấp nhận
 
-## 2. Tiêu Chuẩn Hành Vi (Expected Behavior)
+- Xúc phạm, miệt thị, chửi thề hoặc khiêu khích người khác.
+- Quấy rối dưới mọi hình thức, công khai lẫn riêng tư.
+- Tiết lộ thông tin cá nhân, khóa bảo mật (API key, secret token) hoặc dữ liệu nhạy cảm của người khác khi chưa được phép.
+- Cố ý đưa mã độc, phá hoại repository hoặc cản trở công việc của nhóm.
 
-Tất cả các thành viên tham gia dự án được khuyến khích thực hiện các hành vi sau:
+## 4. Xử lý vi phạm và liên hệ
 
-* **Tôn trọng và đồng cảm:** Sử dụng ngôn từ nhã nhặn, tôn trọng quan điểm và nỗ lực của các thành viên khác trong các buổi thảo luận, PR review hoặc Issue.
-* **Góp ý mang tính xây dựng:** Khi review code hoặc phản hồi lỗi, tập trung vào giải pháp kỹ thuật, hiệu năng và kiến trúc thay vì chỉ trích cá nhân.
-* **Tinh thần trách nhiệm:** Chủ động cập nhật tiến độ công việc, kiểm tra kỹ lưỡng mã nguồn và chạy test trước khi gửi Pull Request.
-* **Chia sẻ kiến thức:** Sẵn sàng hỗ trợ và giải thích cho đồng đội khi phát sinh vấn đề kỹ thuật phức tạp (như kế toán Thông tư 88, Webhook SePay hay AI microservice).
+Leader và Co-Leader có quyền chỉnh sửa hoặc gỡ bỏ bình luận, Issue, Pull Request vi phạm quy tắc này.
 
----
+Nếu gặp hành vi không phù hợp, gửi email báo cáo cho trưởng nhóm:
 
-## 3. Hành Vi Không Được Chấp Nhận (Unacceptable Behavior)
+- Email: `huytamnguyenle2608@gmail.com`
+- Tiêu đề: `[CODE OF CONDUCT] - Báo cáo sự việc`
 
-Các hành vi sau đây bị nghiêm cấm trong mọi hoạt động liên quan đến dự án:
-
-* Sử dụng ngôn từ xúc phạm, miệt thị, thô tục hoặc khiêu khích cá nhân.
-* Hành vi quấy rối dưới mọi hình thức, cả công khai lẫn riêng tư.
-* Tiết lộ thông tin cá nhân, khóa bảo mật bí mật (API keys, secret tokens) hoặc dữ liệu nhạy cảm của người khác mà không có sự cho phép.
-* Cố ý đưa mã độc, phá hoại kho mã nguồn hoặc cản trở tiến độ chung của nhóm.
-
----
-
-## 4. Xử Lý Vi Phạm & Liên Hệ (Enforcement & Reporting)
-
-* **Quyền hạn quản trị:** Ban điều phối dự án (Team Leader & Co-Leader) có trách nhiệm giám sát và quyền hạn chỉnh sửa hoặc gỡ bỏ các bình luận, Issue, Pull Request vi phạm quy tắc này.
-* **Báo cáo vi phạm:** Nếu bạn nhận thấy bất kỳ hành vi nào không phù hợp với quy tắc ứng xử này, vui lòng gửi thông báo trực tiếp đến địa chỉ email của Trưởng nhóm:
-  * **Email:** `huytamnguyenle2608@gmail.com`
-  * **Tiêu đề:** `[CODE OF CONDUCT] - Báo cáo sự việc`
-* Mọi phản ánh sẽ được tiếp nhận và xử lý bảo mật trong vòng 48 giờ làm việc.
+Nhóm tiếp nhận và xử lý kín trong vòng 48 giờ làm việc.
