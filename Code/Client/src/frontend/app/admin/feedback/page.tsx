@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getAccessToken } from '@/app/lib/apiClient';
+import { getStoredLocale, useI18n } from '@/app/lib/i18n';
 
 interface Feedback {
   id: number;
@@ -49,18 +50,18 @@ interface FeedbackHistory {
 type FeedbackStatus = 'NEW' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
 type FeedbackType = 'SUGGESTION' | 'BUG_REPORT' | 'SUPPORT_REQUEST' | 'COMPLAINT';
 
-const statusConfig: Record<FeedbackStatus, { label: string; className: string }> = {
-  NEW: { label: 'Mới', className: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
-  IN_PROGRESS: { label: 'Đang xử lý', className: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' },
-  RESOLVED: { label: 'Đã giải quyết', className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
-  CLOSED: { label: 'Đã đóng', className: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20' },
+const statusConfig: Record<FeedbackStatus, { vi: string; en: string; className: string }> = {
+  NEW: { vi: 'Mới', en: 'New', className: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
+  IN_PROGRESS: { vi: 'Đang xử lý', en: 'In Progress', className: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' },
+  RESOLVED: { vi: 'Đã giải quyết', en: 'Resolved', className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
+  CLOSED: { vi: 'Đã đóng', en: 'Closed', className: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20' },
 };
 
-const typeConfig: Record<FeedbackType, { label: string; className: string }> = {
-  SUGGESTION: { label: 'Góp ý', className: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20' },
-  BUG_REPORT: { label: 'Báo lỗi', className: 'bg-red-500/10 text-red-400 border-red-500/20' },
-  SUPPORT_REQUEST: { label: 'Yêu cầu hỗ trợ', className: 'bg-purple-500/10 text-purple-400 border-purple-500/20' },
-  COMPLAINT: { label: 'Khiếu nại', className: 'bg-orange-500/10 text-orange-400 border-orange-500/20' },
+const typeConfig: Record<FeedbackType, { vi: string; en: string; className: string }> = {
+  SUGGESTION: { vi: 'Góp ý', en: 'Suggestion', className: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20' },
+  BUG_REPORT: { vi: 'Báo lỗi', en: 'Bug Report', className: 'bg-red-500/10 text-red-400 border-red-500/20' },
+  SUPPORT_REQUEST: { vi: 'Yêu cầu hỗ trợ', en: 'Support Request', className: 'bg-purple-500/10 text-purple-400 border-purple-500/20' },
+  COMPLAINT: { vi: 'Khiếu nại', en: 'Complaint', className: 'bg-orange-500/10 text-orange-400 border-orange-500/20' },
 };
 
 const nextStatus: Partial<Record<FeedbackStatus, FeedbackStatus>> = {
@@ -74,6 +75,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 export default function AdminFeedbackPage() {
+  const { locale, tx, intlLocale } = useI18n();
   const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -121,14 +123,14 @@ export default function AdminFeedbackPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || 'Không thể lấy danh sách hỗ trợ');
+        throw new Error(data.message || (getStoredLocale() === 'en' ? 'Failed to fetch support requests' : 'Không thể lấy danh sách hỗ trợ'));
       }
       const pageData = data.data;
       setFeedbacks(Array.isArray(pageData?.content) ? pageData.content : []);
       setTotalPages(pageData?.totalPages ?? 0);
       setTotalElements(pageData?.totalElements ?? 0);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Lỗi kết nối máy chủ'));
+      setError(getErrorMessage(err, getStoredLocale() === 'en' ? 'Server connection error' : 'Lỗi kết nối máy chủ'));
     } finally {
       setLoading(false);
     }
@@ -197,16 +199,16 @@ export default function AdminFeedbackPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || 'Lỗi cập nhật trạng thái');
+        throw new Error(data.message || tx('Lỗi cập nhật trạng thái', 'Failed to update status'));
       }
-      showSuccess('Cập nhật trạng thái thành công');
+      showSuccess(tx('Cập nhật trạng thái thành công', 'Status updated successfully'));
       fetchFeedbacks();
       // Update selected feedback
       if (selectedFeedback) {
         setSelectedFeedback({ ...selectedFeedback, status: newStatus });
       }
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Lỗi xử lý yêu cầu'));
+      setError(getErrorMessage(err, tx('Lỗi xử lý yêu cầu', 'Request failed')));
     } finally {
       setActionLoading(false);
     }
@@ -228,18 +230,29 @@ export default function AdminFeedbackPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || 'Lỗi gửi hỗ trợ');
+        throw new Error(data.message || tx('Lỗi gửi hỗ trợ', 'Failed to send response'));
       }
-      showSuccess('Gửi hỗ trợ thành công');
+      showSuccess(tx('Gửi hỗ trợ thành công', 'Response sent successfully'));
       setResponseContent('');
       // Refresh feedback details
       await openDetail(selectedFeedback);
       fetchFeedbacks();
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Lỗi xử lý yêu cầu'));
+      setError(getErrorMessage(err, tx('Lỗi xử lý yêu cầu', 'Request failed')));
     } finally {
       setActionLoading(false);
     }
+  };
+
+  const getStatusLabel = (st: FeedbackStatus) => {
+    const cfg = statusConfig[st];
+    return cfg ? (locale === 'en' ? cfg.en : cfg.vi) : st;
+  };
+
+  const getTypeLabel = (type: FeedbackType, fallback?: string) => {
+    const cfg = typeConfig[type];
+    if (locale === 'en') return cfg?.en || type;
+    return fallback || cfg?.vi || type;
   };
 
   const paginatedFeedbacks = feedbacks;
@@ -267,16 +280,16 @@ export default function AdminFeedbackPage() {
       {/* Header section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">Quản lý hỗ trợ</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{tx('Quản lý hỗ trợ', 'Support Management')}</h1>
           <p className="text-zinc-400 text-sm mt-1">
-            Xem và quản lý các yêu cầu hỗ trợ từ người dùng.
+            {tx('Xem và quản lý các yêu cầu hỗ trợ từ người dùng.', 'View and manage user feedback and support requests.')}
           </p>
         </div>
         <button
           onClick={fetchFeedbacks}
           className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold px-5 py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95 border border-zinc-700"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Làm mới
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> {tx('Làm mới', 'Refresh')}
         </button>
       </div>
 
@@ -289,7 +302,7 @@ export default function AdminFeedbackPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-            placeholder="Tìm kiếm theo tiêu đề, nội dung, người gửi..."
+            placeholder={tx('Tìm kiếm theo tiêu đề, nội dung, người gửi...', 'Search by subject, content, or sender...')}
             className="bg-transparent border-none outline-none w-full text-sm text-white placeholder-zinc-500 py-2.5 px-2"
           />
           {searchQuery && (
@@ -308,11 +321,11 @@ export default function AdminFeedbackPage() {
           onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
           className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 cursor-pointer min-w-[160px]"
         >
-          <option value="ALL">Tất cả trạng thái</option>
-          <option value="NEW">Mới</option>
-          <option value="IN_PROGRESS">Đang xử lý</option>
-          <option value="RESOLVED">Đã giải quyết</option>
-          <option value="CLOSED">Đã đóng</option>
+          <option value="ALL">{tx('Tất cả trạng thái', 'All statuses')}</option>
+          <option value="NEW">{tx('Mới', 'New')}</option>
+          <option value="IN_PROGRESS">{tx('Đang xử lý', 'In Progress')}</option>
+          <option value="RESOLVED">{tx('Đã giải quyết', 'Resolved')}</option>
+          <option value="CLOSED">{tx('Đã đóng', 'Closed')}</option>
         </select>
 
         {/* Type Filter */}
@@ -321,11 +334,11 @@ export default function AdminFeedbackPage() {
           onChange={(e) => { setTypeFilter(e.target.value); setCurrentPage(1); }}
           className="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 cursor-pointer min-w-[180px]"
         >
-          <option value="ALL">Tất cả loại</option>
-          <option value="SUGGESTION">Góp ý</option>
-          <option value="BUG_REPORT">Báo lỗi</option>
-          <option value="SUPPORT_REQUEST">Yêu cầu hỗ trợ</option>
-          <option value="COMPLAINT">Khiếu nại</option>
+          <option value="ALL">{tx('Tất cả loại', 'All types')}</option>
+          <option value="SUGGESTION">{tx('Góp ý', 'Suggestion')}</option>
+          <option value="BUG_REPORT">{tx('Báo lỗi', 'Bug Report')}</option>
+          <option value="SUPPORT_REQUEST">{tx('Yêu cầu hỗ trợ', 'Support Request')}</option>
+          <option value="COMPLAINT">{tx('Khiếu nại', 'Complaint')}</option>
         </select>
       </div>
 
@@ -334,7 +347,7 @@ export default function AdminFeedbackPage() {
         {loading ? (
           <div className="py-20 flex flex-col items-center gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-zinc-400" />
-            <span className="text-zinc-400 text-sm">Đang tải dữ liệu...</span>
+            <span className="text-zinc-400 text-sm">{tx('Đang tải dữ liệu...', 'Loading support requests...')}</span>
           </div>
         ) : error ? (
           <div className="py-16 text-center space-y-4">
@@ -343,14 +356,14 @@ export default function AdminFeedbackPage() {
               onClick={fetchFeedbacks}
               className="px-4 py-2 border border-zinc-700 rounded-xl hover:bg-zinc-800 text-xs"
             >
-              Thử lại
+              {tx('Thử lại', 'Retry')}
             </button>
           </div>
         ) : feedbacks.length === 0 ? (
           <div className="py-20 text-center text-zinc-500 text-sm">
             {searchQuery || statusFilter !== 'ALL' || typeFilter !== 'ALL'
-              ? 'Không tìm thấy hỗ trợ nào khớp với bộ lọc'
-              : 'Chưa có hỗ trợ nào được gửi'}
+              ? tx('Không tìm thấy hỗ trợ nào khớp với bộ lọc', 'No support requests match your filters')
+              : tx('Chưa có hỗ trợ nào được gửi', 'No support requests submitted yet')}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -358,12 +371,12 @@ export default function AdminFeedbackPage() {
               <thead>
                 <tr className="border-b border-zinc-800 text-zinc-400 font-semibold bg-zinc-800/20">
                   <th className="p-4 pl-6">ID</th>
-                  <th className="p-4">Người gửi</th>
-                  <th className="p-4">Loại</th>
-                  <th className="p-4">Tiêu đề</th>
-                  <th className="p-4 text-center">Trạng thái</th>
-                  <th className="p-4">Ngày tạo</th>
-                  <th className="p-4 pr-6 text-right">Thao tác</th>
+                  <th className="p-4">{tx('Người gửi', 'Sender')}</th>
+                  <th className="p-4">{tx('Loại', 'Type')}</th>
+                  <th className="p-4">{tx('Tiêu đề', 'Subject')}</th>
+                  <th className="p-4 text-center">{tx('Trạng thái', 'Status')}</th>
+                  <th className="p-4">{tx('Ngày tạo', 'Created')}</th>
+                  <th className="p-4 pr-6 text-right">{tx('Thao tác', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60">
@@ -383,7 +396,7 @@ export default function AdminFeedbackPage() {
                     </td>
                     <td className="p-4">
                       <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium border ${typeConfig[fb.feedbackType]?.className || typeConfig.SUGGESTION.className}`}>
-                        {fb.feedbackTypeLabel || fb.feedbackType}
+                        {getTypeLabel(fb.feedbackType, fb.feedbackTypeLabel)}
                       </span>
                     </td>
                     <td className="p-4">
@@ -393,11 +406,11 @@ export default function AdminFeedbackPage() {
                     </td>
                     <td className="p-4 text-center">
                       <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-bold border ${statusConfig[fb.status]?.className || statusConfig.NEW.className}`}>
-                        {statusConfig[fb.status]?.label || fb.status}
+                        {getStatusLabel(fb.status)}
                       </span>
                     </td>
                     <td className="p-4 text-zinc-400 text-xs">
-                      {fb.createdAt ? new Date(fb.createdAt).toLocaleDateString('vi-VN', {
+                      {fb.createdAt ? new Date(fb.createdAt).toLocaleDateString(intlLocale, {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric',
@@ -409,7 +422,7 @@ export default function AdminFeedbackPage() {
                       <button
                         onClick={() => openDetail(fb)}
                         className="p-2 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-lg transition-colors cursor-pointer"
-                        title="Xem chi tiết"
+                        title={tx('Xem chi tiết', 'View details')}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -425,7 +438,10 @@ export default function AdminFeedbackPage() {
         {!loading && !error && feedbacks.length > 0 && (
           <div className="flex items-center justify-between px-6 py-4 border-t border-zinc-800 bg-zinc-800/20">
             <div className="text-zinc-400 text-xs">
-              Hiển thị {startIndex + 1}-{Math.min(startIndex + feedbacks.length, totalElements)} trong {totalElements} hỗ trợ
+              {tx(
+                `Hiển thị ${startIndex + 1}-${Math.min(startIndex + feedbacks.length, totalElements)} trong ${totalElements} hỗ trợ`,
+                `Showing ${startIndex + 1}-${Math.min(startIndex + feedbacks.length, totalElements)} of ${totalElements} requests`
+              )}
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -497,11 +513,11 @@ export default function AdminFeedbackPage() {
                     <MessageSquare className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">Chi tiết hỗ trợ</h2>
+                    <h2 className="text-xl font-bold">{tx('Chi tiết hỗ trợ', 'Support Request Details')}</h2>
                     <div className="flex items-center gap-2 mt-0.5">
                       <span className="text-zinc-500 text-xs font-mono">#{selectedFeedback.id}</span>
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${statusConfig[selectedFeedback.status]?.className || statusConfig.NEW.className}`}>
-                        {statusConfig[selectedFeedback.status]?.label || selectedFeedback.status}
+                        {getStatusLabel(selectedFeedback.status)}
                       </span>
                     </div>
                   </div>
@@ -524,7 +540,7 @@ export default function AdminFeedbackPage() {
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  <FileText className="w-4 h-4" /> Chi tiết
+                  <FileText className="w-4 h-4" /> {tx('Chi tiết', 'Details')}
                 </button>
                 <button
                   onClick={() => setActiveTab('history')}
@@ -534,7 +550,7 @@ export default function AdminFeedbackPage() {
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  <History className="w-4 h-4" /> Lịch sử
+                  <History className="w-4 h-4" /> {tx('Lịch sử', 'History')}
                 </button>
               </div>
 
@@ -547,7 +563,7 @@ export default function AdminFeedbackPage() {
                       <div className="flex items-center gap-3 p-4 bg-zinc-800/50 rounded-xl border border-zinc-800">
                         <User className="w-5 h-5 text-zinc-500" />
                         <div>
-                          <div className="text-zinc-400 text-xs">Người gửi</div>
+                          <div className="text-zinc-400 text-xs">{tx('Người gửi', 'Sender')}</div>
                           <div className="text-white font-medium">{selectedFeedback.submittedByName || 'N/A'}</div>
                           <div className="text-zinc-500 text-xs">{selectedFeedback.submittedByEmail}</div>
                         </div>
@@ -555,10 +571,10 @@ export default function AdminFeedbackPage() {
                       <div className="flex items-center gap-3 p-4 bg-zinc-800/50 rounded-xl border border-zinc-800">
                         <Tag className="w-5 h-5 text-zinc-500" />
                         <div>
-                          <div className="text-zinc-400 text-xs">Loại hỗ trợ</div>
+                          <div className="text-zinc-400 text-xs">{tx('Loại hỗ trợ', 'Request Type')}</div>
                           <div className="mt-1">
                             <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium border ${typeConfig[selectedFeedback.feedbackType]?.className || typeConfig.SUGGESTION.className}`}>
-                              {selectedFeedback.feedbackTypeLabel || selectedFeedback.feedbackType}
+                              {getTypeLabel(selectedFeedback.feedbackType, selectedFeedback.feedbackTypeLabel)}
                             </span>
                           </div>
                         </div>
@@ -566,9 +582,9 @@ export default function AdminFeedbackPage() {
                       <div className="flex items-center gap-3 p-4 bg-zinc-800/50 rounded-xl border border-zinc-800">
                         <Calendar className="w-5 h-5 text-zinc-500" />
                         <div>
-                          <div className="text-zinc-400 text-xs">Ngày tạo</div>
+                          <div className="text-zinc-400 text-xs">{tx('Ngày tạo', 'Created At')}</div>
                           <div className="text-white font-medium text-sm">
-                            {selectedFeedback.createdAt ? new Date(selectedFeedback.createdAt).toLocaleDateString('vi-VN', {
+                            {selectedFeedback.createdAt ? new Date(selectedFeedback.createdAt).toLocaleDateString(intlLocale, {
                               year: 'numeric',
                               month: 'long',
                               day: 'numeric',
@@ -581,9 +597,9 @@ export default function AdminFeedbackPage() {
                       <div className="flex items-center gap-3 p-4 bg-zinc-800/50 rounded-xl border border-zinc-800">
                         <Clock className="w-5 h-5 text-zinc-500" />
                         <div>
-                          <div className="text-zinc-400 text-xs">Cập nhật lần cuối</div>
+                          <div className="text-zinc-400 text-xs">{tx('Cập nhật lần cuối', 'Last Updated')}</div>
                           <div className="text-white font-medium text-sm">
-                            {selectedFeedback.updatedAt ? new Date(selectedFeedback.updatedAt).toLocaleDateString('vi-VN', {
+                            {selectedFeedback.updatedAt ? new Date(selectedFeedback.updatedAt).toLocaleDateString(intlLocale, {
                               year: 'numeric',
                               month: 'long',
                               day: 'numeric',
@@ -598,13 +614,13 @@ export default function AdminFeedbackPage() {
                     {/* Subject and Content */}
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Tiêu đề</label>
+                        <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{tx('Tiêu đề', 'Subject')}</label>
                         <div className="p-4 bg-zinc-800/50 rounded-xl border border-zinc-800 text-white font-medium">
                           {selectedFeedback.subject || 'N/A'}
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Nội dung</label>
+                        <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{tx('Nội dung', 'Content')}</label>
                         <div className="p-4 bg-zinc-800/50 rounded-xl border border-zinc-800 text-zinc-300 text-sm whitespace-pre-wrap">
                           {selectedFeedback.content || 'N/A'}
                         </div>
@@ -615,7 +631,7 @@ export default function AdminFeedbackPage() {
                     {selectedFeedback.responses && selectedFeedback.responses.length > 0 && (
                       <div>
                         <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">
-                          Phản hồi ({selectedFeedback.responses.length})
+                          {tx(`Phản hồi (${selectedFeedback.responses.length})`, `Responses (${selectedFeedback.responses.length})`)}
                         </label>
                         <div className="space-y-3">
                           {selectedFeedback.responses.map((resp) => (
@@ -630,7 +646,7 @@ export default function AdminFeedbackPage() {
                                   <span className="text-white text-sm font-medium">{resp.performedByName || 'Admin'}</span>
                                 </div>
                                 <span className="text-zinc-500 text-xs">
-                                  {resp.createdAt ? new Date(resp.createdAt).toLocaleDateString('vi-VN', {
+                                  {resp.createdAt ? new Date(resp.createdAt).toLocaleDateString(intlLocale, {
                                     month: 'short',
                                     day: 'numeric',
                                     hour: '2-digit',
@@ -660,9 +676,9 @@ export default function AdminFeedbackPage() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-white text-sm font-medium">{item.performedByName || 'Người dùng'}</span>
+                              <span className="text-white text-sm font-medium">{item.performedByName || tx('Người dùng', 'User')}</span>
                               <span className="text-zinc-500 text-xs">
-                                {item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN', {
+                                {item.createdAt ? new Date(item.createdAt).toLocaleDateString(intlLocale, {
                                   month: 'short',
                                   day: 'numeric',
                                   hour: '2-digit',
@@ -693,7 +709,7 @@ export default function AdminFeedbackPage() {
                       ))
                     ) : (
                       <div className="py-12 text-center text-zinc-500 text-sm">
-                        Chưa có lịch sử xử lý
+                        {tx('Chưa có lịch sử xử lý', 'No history records yet')}
                       </div>
                     )}
                   </div>
@@ -705,16 +721,16 @@ export default function AdminFeedbackPage() {
                 {/* Status Update */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                   <div className="flex items-center gap-2 flex-1">
-                    <label className="text-zinc-400 text-sm whitespace-nowrap">Cập nhật trạng thái:</label>
+                    <label className="text-zinc-400 text-sm whitespace-nowrap">{tx('Cập nhật trạng thái:', 'Update status:')}</label>
                     <select
                       value={newStatus}
                       onChange={(e) => setNewStatus(e.target.value as FeedbackStatus)}
                       className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-zinc-500 cursor-pointer"
                     >
-                      <option value={selectedFeedback.status}>{statusConfig[selectedFeedback.status].label}</option>
+                      <option value={selectedFeedback.status}>{getStatusLabel(selectedFeedback.status)}</option>
                       {nextStatus[selectedFeedback.status] && (
                         <option value={nextStatus[selectedFeedback.status]}>
-                          {statusConfig[nextStatus[selectedFeedback.status]!].label}
+                          {getStatusLabel(nextStatus[selectedFeedback.status]!)}
                         </option>
                       )}
                     </select>
@@ -725,18 +741,18 @@ export default function AdminFeedbackPage() {
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Check className="w-4 h-4" />
-                    Cập nhật
+                    {tx('Cập nhật', 'Update')}
                   </button>
                 </div>
 
                 {/* Response Form */}
                 <div className="space-y-2">
-                  <label className="text-zinc-400 text-sm">Thêm phản hồi:</label>
+                  <label className="text-zinc-400 text-sm">{tx('Thêm phản hồi:', 'Add response:')}</label>
                   <div className="flex gap-2">
                     <textarea
                       value={responseContent}
                       onChange={(e) => setResponseContent(e.target.value)}
-                      placeholder="Nhập nội dung phản hồi..."
+                      placeholder={tx('Nhập nội dung phản hồi...', 'Enter your response...')}
                       rows={2}
                       className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-500 resize-none"
                     />
@@ -746,7 +762,7 @@ export default function AdminFeedbackPage() {
                       className="px-4 py-2 bg-white hover:bg-zinc-200 text-zinc-950 font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed self-end"
                     >
                       <Send className="w-4 h-4" />
-                      Gửi
+                      {tx('Gửi', 'Send')}
                     </button>
                   </div>
                 </div>

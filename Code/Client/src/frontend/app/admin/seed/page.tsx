@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/app/lib/apiClient';
+import { getStoredLocale, useI18n } from '@/app/lib/i18n';
 import { Database, Camera, RefreshCw, Trash2, Loader2, Layers } from 'lucide-react';
 
 interface SeedConfig {
@@ -17,6 +18,7 @@ interface SeedConfig {
 
 export default function SeedPage() {
   const router = useRouter();
+  const { tx } = useI18n();
   const [allowed, setAllowed] = useState(false);
   const [tables, setTables] = useState<string[]>([]);
   const [configs, setConfigs] = useState<SeedConfig[]>([]);
@@ -34,7 +36,7 @@ export default function SeedPage() {
       setTables(t);
       setConfigs(c);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Lỗi tải dữ liệu');
+      setMessage(e instanceof Error ? e.message : (getStoredLocale() === 'en' ? 'Failed to load data' : 'Lỗi tải dữ liệu'));
     }
   }, []);
 
@@ -66,10 +68,10 @@ export default function SeedPage() {
     setBusy(true);
     try {
       await apiClient.post(`/api/seed/snapshot?table=${selectedTable}`);
-      notify(`Đã snapshot bảng ${selectedTable}`);
+      notify(tx(`Đã snapshot bảng ${selectedTable}`, `Snapshotted table ${selectedTable}`));
       await load();
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Lỗi snapshot');
+      notify(e instanceof Error ? e.message : tx('Lỗi snapshot', 'Snapshot failed'));
     } finally {
       setBusy(false);
     }
@@ -79,10 +81,10 @@ export default function SeedPage() {
     setBusy(true);
     try {
       const list = await apiClient.post<SeedConfig[]>('/api/seed/snapshot-all');
-      notify(`Đã snapshot ${list.length} bảng có dữ liệu`);
+      notify(tx(`Đã snapshot ${list.length} bảng có dữ liệu`, `Snapshotted ${list.length} populated tables`));
       await load();
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Lỗi snapshot');
+      notify(e instanceof Error ? e.message : tx('Lỗi snapshot', 'Snapshot failed'));
     } finally {
       setBusy(false);
     }
@@ -92,10 +94,10 @@ export default function SeedPage() {
     setBusy(true);
     try {
       const n = await apiClient.post<number>('/api/seed/restore');
-      notify(`Đã seek ${n} cấu hình`);
+      notify(tx(`Đã seek ${n} cấu hình`, `Restored ${n} seed configs`));
       await load();
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Lỗi seek');
+      notify(e instanceof Error ? e.message : tx('Lỗi seek', 'Restore failed'));
     } finally {
       setBusy(false);
     }
@@ -106,18 +108,18 @@ export default function SeedPage() {
       await apiClient.patch(`/api/seed/configs/${c.id}/enabled?value=${!c.enabled}`);
       await load();
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Lỗi cập nhật');
+      notify(e instanceof Error ? e.message : tx('Lỗi cập nhật', 'Update failed'));
     }
   };
 
   const handleDelete = async (c: SeedConfig) => {
-    if (!confirm(`Xóa cấu hình seek cho bảng ${c.tableName}?`)) return;
+    if (!confirm(tx(`Xóa cấu hình seek cho bảng ${c.tableName}?`, `Delete seed config for table ${c.tableName}?`))) return;
     try {
       await apiClient.delete(`/api/seed/configs/${c.id}`);
-      notify(`Đã xóa cấu hình ${c.tableName}`);
+      notify(tx(`Đã xóa cấu hình ${c.tableName}`, `Deleted config for ${c.tableName}`));
       await load();
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Lỗi xóa');
+      notify(e instanceof Error ? e.message : tx('Lỗi xóa', 'Delete failed'));
     }
   };
 
@@ -135,10 +137,10 @@ export default function SeedPage() {
         <div className="p-2 bg-white/10 rounded-xl border border-zinc-700">
           <Database className="w-5 h-5 text-white" />
         </div>
-        <h1 className="text-2xl font-bold">Seek Data</h1>
+        <h1 className="text-2xl font-bold">{tx('Seek Data', 'Seed Data')}</h1>
       </div>
       <p className="text-zinc-400 text-sm mb-8">
-        Chọn bảng để lưu dữ liệu mẫu. Khi máy khác kéo code về và chạy, hệ thống tự nạp lại đủ dữ liệu.
+        {tx('Chọn bảng để lưu dữ liệu mẫu. Khi máy khác kéo code về và chạy, hệ thống tự nạp lại đủ dữ liệu.', 'Select tables to snapshot seed data. When another machine pulls and runs the app, the system automatically restores the data.')}
       </p>
 
       {message && (
@@ -148,14 +150,14 @@ export default function SeedPage() {
       )}
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-8">
-        <label className="block text-sm text-zinc-400 mb-2">Chọn bảng</label>
+        <label className="block text-sm text-zinc-400 mb-2">{tx('Chọn bảng', 'Select table')}</label>
         <div className="flex flex-col sm:flex-row gap-3">
           <select
             value={selectedTable}
             onChange={(e) => setSelectedTable(e.target.value)}
             className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-zinc-500"
           >
-            <option value="">-- Chọn bảng --</option>
+            <option value="">{tx('-- Chọn bảng --', '-- Select table --')}</option>
             {tables.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
@@ -172,19 +174,19 @@ export default function SeedPage() {
             disabled={busy}
             className="flex items-center justify-center gap-2 border border-zinc-700 text-zinc-200 font-semibold px-5 py-3 rounded-xl text-sm disabled:opacity-40 hover:bg-zinc-800 transition-colors"
           >
-            <Layers className="w-4 h-4" /> Snapshot tất cả
+            <Layers className="w-4 h-4" /> {tx('Snapshot tất cả', 'Snapshot All')}
           </button>
         </div>
       </div>
 
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold">Danh sách seek ({configs.length})</h2>
+        <h2 className="text-lg font-semibold">{tx(`Danh sách seek (${configs.length})`, `Seed configs (${configs.length})`)}</h2>
         <button
           onClick={handleRestore}
           disabled={busy}
           className="flex items-center gap-2 border border-zinc-700 text-zinc-200 px-4 py-2 rounded-xl text-sm hover:bg-zinc-800 disabled:opacity-40 transition-colors"
         >
-          <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} /> Seek lại
+          <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} /> {tx('Seek lại', 'Restore All')}
         </button>
       </div>
 
@@ -193,18 +195,18 @@ export default function SeedPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-zinc-400 border-b border-zinc-800">
-                <th className="px-4 py-3 font-medium">Bảng</th>
-                <th className="px-4 py-3 font-medium">Số dòng</th>
-                <th className="px-4 py-3 font-medium">File</th>
-                <th className="px-4 py-3 font-medium">Bật</th>
-                <th className="px-4 py-3 font-medium text-right">Thao tác</th>
+                <th className="px-4 py-3 font-medium">{tx('Bảng', 'Table')}</th>
+                <th className="px-4 py-3 font-medium">{tx('Số dòng', 'Rows')}</th>
+                <th className="px-4 py-3 font-medium">{tx('File', 'File')}</th>
+                <th className="px-4 py-3 font-medium">{tx('Bật', 'Enabled')}</th>
+                <th className="px-4 py-3 font-medium text-right">{tx('Thao tác', 'Actions')}</th>
               </tr>
             </thead>
             <tbody>
               {configs.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-zinc-500">
-                    Chưa có cấu hình seek nào
+                    {tx('Chưa có cấu hình seek nào', 'No seed configs yet')}
                   </td>
                 </tr>
               ) : (
@@ -222,12 +224,13 @@ export default function SeedPage() {
                             : 'bg-zinc-700/40 text-zinc-400 border border-zinc-600/40'
                         }`}
                       >
-                        {c.enabled ? 'Bật' : 'Tắt'}
+                        {c.enabled ? tx('Bật', 'On') : tx('Tắt', 'Off')}
                       </button>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => handleDelete(c)}
+                        title={tx('Xóa cấu hình', 'Delete config')}
                         className="p-2 text-red-400 hover:text-red-300 hover:bg-red-950/20 rounded-lg transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
