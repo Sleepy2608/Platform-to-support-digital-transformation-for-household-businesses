@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiClient, getAccessToken } from '../lib/apiClient';
+import { useI18n, type Locale } from '@/app/lib/i18n';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const MAX_VISIBLE_NOTIFICATIONS = 30;
@@ -32,18 +33,18 @@ interface NotificationBellProps {
   className?: string;
 }
 
-function formatRelativeTime(value: string) {
+function formatRelativeTime(value: string, locale: Locale, intlLocale: string) {
   const timestamp = new Date(value).getTime();
-  if (!Number.isFinite(timestamp)) return 'Vừa xong';
+  if (!Number.isFinite(timestamp)) return locale === 'en' ? 'Just now' : 'Vừa xong';
   const seconds = Math.max(0, Math.round((Date.now() - timestamp) / 1000));
-  if (seconds < 60) return 'Vừa xong';
+  if (seconds < 60) return locale === 'en' ? 'Just now' : 'Vừa xong';
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} phút trước`;
+  if (minutes < 60) return locale === 'en' ? `${minutes}m ago` : `${minutes} phút trước`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} giờ trước`;
+  if (hours < 24) return locale === 'en' ? `${hours}h ago` : `${hours} giờ trước`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} ngày trước`;
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(value));
+  if (days < 7) return locale === 'en' ? `${days}d ago` : `${days} ngày trước`;
+  return new Intl.DateTimeFormat(intlLocale, { dateStyle: 'short' }).format(new Date(value));
 }
 
 function notificationTone(type: string) {
@@ -76,6 +77,7 @@ function notificationTone(type: string) {
 }
 
 export default function NotificationBell({ className = '' }: NotificationBellProps) {
+  const { locale, tx, intlLocale } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -97,12 +99,16 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
       setUnreadCount(count.count);
       setError('');
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Không thể tải thông báo');
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : tx('Không thể tải thông báo', 'Unable to load notifications'),
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [tx]);
 
   useEffect(() => {
     const initialLoad = window.setTimeout(() => void loadNotifications(), 0);
@@ -201,7 +207,11 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
       )));
       setUnreadCount((current) => Math.max(0, current - 1));
     } catch (markError) {
-      setError(markError instanceof Error ? markError.message : 'Không thể đánh dấu thông báo');
+      setError(
+        markError instanceof Error
+          ? markError.message
+          : tx('Không thể đánh dấu thông báo', 'Unable to mark notification as read'),
+      );
     } finally {
       setMarkingIds((current) => {
         const next = new Set(current);
@@ -227,14 +237,20 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
     )));
     setUnreadCount((current) => Math.max(0, current - succeeded.size));
     setMarkingIds(new Set());
-    if (succeeded.size !== ids.length) setError('Một số thông báo chưa thể cập nhật.');
+    if (succeeded.size !== ids.length) {
+      setError(tx('Một số thông báo chưa thể cập nhật.', 'Some notifications could not be updated.'));
+    }
   };
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <button
         type="button"
-        aria-label={`Thông báo${unreadCount > 0 ? `, ${unreadCount} chưa đọc` : ''}`}
+        aria-label={
+          unreadCount > 0
+            ? tx(`Thông báo, ${unreadCount} chưa đọc`, `Notifications, ${unreadCount} unread`)
+            : tx('Thông báo', 'Notifications')
+        }
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
         className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
@@ -251,15 +267,17 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
         <div className="absolute left-0 top-full z-[80] mt-2 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
             <div>
-              <p className="font-black text-slate-950">Thông báo</p>
+              <p className="font-black text-slate-950">{tx('Thông báo', 'Notifications')}</p>
               <p className="mt-0.5 text-xs text-slate-500">
-                {unreadCount > 0 ? `${unreadCount} thông báo chưa đọc` : 'Bạn đã xem tất cả thông báo'}
+                {unreadCount > 0
+                  ? tx(`${unreadCount} thông báo chưa đọc`, `${unreadCount} unread`)
+                  : tx('Bạn đã xem tất cả thông báo', 'All caught up')}
               </p>
             </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                aria-label="Làm mới thông báo"
+                aria-label={tx('Làm mới thông báo', 'Refresh notifications')}
                 onClick={() => void loadNotifications(true)}
                 disabled={refreshing}
                 className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
@@ -268,7 +286,7 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
               </button>
               <button
                 type="button"
-                aria-label="Đóng thông báo"
+                aria-label={tx('Đóng thông báo', 'Close notifications')}
                 onClick={() => setOpen(false)}
                 className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
               >
@@ -284,7 +302,8 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
                 onClick={() => void markAllAsRead()}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900"
               >
-                <CheckCheck className="h-3.5 w-3.5" /> Đánh dấu tất cả đã đọc
+                <CheckCheck className="h-3.5 w-3.5" />{' '}
+                {tx('Đánh dấu tất cả đã đọc', 'Mark all as read')}
               </button>
             </div>
           )}
@@ -292,19 +311,29 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
           <div className="max-h-[26rem] overflow-y-auto">
             {loading ? (
               <div className="flex items-center justify-center gap-2 px-4 py-12 text-sm text-slate-500">
-                <LoaderCircle className="h-5 w-5 animate-spin" /> Đang tải thông báo...
+                <LoaderCircle className="h-5 w-5 animate-spin" />{' '}
+                {tx('Đang tải thông báo...', 'Loading notifications...')}
               </div>
             ) : error && notifications.length === 0 ? (
               <div className="px-5 py-10 text-center">
                 <AlertTriangle className="mx-auto h-7 w-7 text-red-500" />
                 <p className="mt-2 text-sm font-semibold text-red-700">{error}</p>
-                <button type="button" onClick={() => void loadNotifications()} className="mt-3 text-xs font-bold text-slate-700 underline">Thử lại</button>
+                <button type="button" onClick={() => void loadNotifications()} className="mt-3 text-xs font-bold text-slate-700 underline">
+                  {tx('Thử lại', 'Retry')}
+                </button>
               </div>
             ) : notifications.length === 0 ? (
               <div className="px-5 py-12 text-center">
                 <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-500"><Bell className="h-5 w-5" /></div>
-                <p className="mt-3 font-bold text-slate-800">Chưa có thông báo</p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">Cảnh báo tồn kho mới sẽ xuất hiện tại đây.</p>
+                <p className="mt-3 font-bold text-slate-800">
+                  {tx('Chưa có thông báo', 'No notifications yet')}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">
+                  {tx(
+                    'Cảnh báo tồn kho mới sẽ xuất hiện tại đây.',
+                    'New stock alerts and updates will appear here.',
+                  )}
+                </p>
               </div>
             ) : notifications.map((notification) => {
               const tone = notificationTone(notification.type);
@@ -321,7 +350,9 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
                       </div>
                       <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-600">{notification.content}</p>
                       <div className="mt-2 flex items-center justify-between gap-2">
-                        <time className="text-[11px] font-medium text-slate-400">{formatRelativeTime(notification.createdAt)}</time>
+                        <time className="text-[11px] font-medium text-slate-400">
+                          {formatRelativeTime(notification.createdAt, locale, intlLocale)}
+                        </time>
                         {!notification.read && (
                           <button
                             type="button"
@@ -330,7 +361,7 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
                             className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:text-blue-900 disabled:opacity-50"
                           >
                             {marking ? <LoaderCircle className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
-                            Đã đọc
+                            {tx('Đã đọc', 'Mark read')}
                           </button>
                         )}
                       </div>
