@@ -6,10 +6,12 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, Download, Receipt, Loader2, AlertCircle } from 'lucide-react';
 import { apiClient } from '../../../lib/apiClient';
 import { ServiceInvoiceResponse } from '../../../lib/invoice-types';
+import { useI18n, getStoredLocale } from '@/app/lib/i18n';
 import LanguageToggle from '../../../components/LanguageToggle';
 
 export default function ManagerInvoiceDetailPage() {
   const { id } = useParams();
+  const { tx, intlLocale } = useI18n();
   const [invoice, setInvoice] = useState<ServiceInvoiceResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,9 +22,9 @@ export default function ManagerInvoiceDetailPage() {
       .then(setInvoice)
       .catch((err) => {
         if (err instanceof Error && err.message.includes('404')) {
-          setError('Không tìm thấy hóa đơn.');
+          setError(getStoredLocale() === 'en' ? 'Invoice not found.' : 'Không tìm thấy hóa đơn.');
         } else {
-          setError(err instanceof Error ? err.message : 'Có lỗi xảy ra.');
+          setError(err instanceof Error ? err.message : getStoredLocale() === 'en' ? 'An error occurred.' : 'Có lỗi xảy ra.');
         }
       })
       .finally(() => setLoading(false));
@@ -42,7 +44,7 @@ export default function ManagerInvoiceDetailPage() {
       link.parentNode?.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải hóa đơn. Vui lòng thử lại.');
+      setError(err instanceof Error ? err.message : tx('Không thể tải hóa đơn. Vui lòng thử lại.', 'Unable to download invoice. Please try again.'));
     }
   };
 
@@ -50,7 +52,7 @@ export default function ManagerInvoiceDetailPage() {
     return (
       <div className="min-h-screen bg-slate-100/70 p-4 sm:p-8 lg:p-10 flex flex-col items-center justify-center">
         <Loader2 className="w-8 h-8 text-slate-800 animate-spin mb-3" />
-        <span className="text-slate-500 text-sm font-medium">Đang tải thông tin hóa đơn...</span>
+        <span className="text-slate-500 text-sm font-medium">{tx('Đang tải thông tin hóa đơn...', 'Loading invoice details...')}</span>
       </div>
     );
   }
@@ -64,7 +66,7 @@ export default function ManagerInvoiceDetailPage() {
             <span>{error}</span>
           </div>
           <Link href="/manager/invoices" className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:underline">
-            <ArrowLeft className="w-4 h-4" /> Quay lại danh sách hóa đơn
+            <ArrowLeft className="w-4 h-4" /> {tx('Quay lại danh sách hóa đơn', 'Back to invoice list')}
           </Link>
         </div>
       </div>
@@ -75,9 +77,9 @@ export default function ManagerInvoiceDetailPage() {
     return (
       <div className="min-h-screen bg-slate-100/70 p-4 sm:p-8 lg:p-10">
         <div className="max-w-4xl mx-auto space-y-6 text-center py-20">
-          <p className="text-slate-500">Không tìm thấy hóa đơn.</p>
+          <p className="text-slate-500">{tx('Không tìm thấy hóa đơn.', 'Invoice not found.')}</p>
           <Link href="/manager/invoices" className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:underline">
-            <ArrowLeft className="w-4 h-4" /> Quay lại danh sách hóa đơn
+            <ArrowLeft className="w-4 h-4" /> {tx('Quay lại danh sách hóa đơn', 'Back to invoice list')}
           </Link>
         </div>
       </div>
@@ -93,29 +95,30 @@ export default function ManagerInvoiceDetailPage() {
             <Link
               href="/manager/invoices"
               className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 hover:bg-slate-50 transition cursor-pointer shadow-2xs"
-              title="Quay lại danh sách"
+              title={tx('Quay lại danh sách', 'Back to list')}
+              aria-label={tx('Quay lại danh sách', 'Back to list')}
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>
-                Hóa đơn {invoice.invoiceCode}
+                {tx('Hóa đơn', 'Invoice')} {invoice.invoiceCode}
               </h1>
               <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-                Chi tiết thanh toán dịch vụ và tải về hóa đơn
+                {tx('Chi tiết thanh toán dịch vụ và tải về hóa đơn', 'View service payment details and download the invoice')}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-3 self-start sm:self-auto">
             <LanguageToggle variant="light" size="sm" />
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
-              Hóa đơn
+              {tx('Hóa đơn', 'Invoice')}
             </span>
             <button
               onClick={handleDownload}
               className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-slate-800 transition cursor-pointer"
             >
-              <Download className="w-4 h-4" /> Tải hóa đơn PDF
+              <Download className="w-4 h-4" /> {tx('Tải hóa đơn PDF', 'Download PDF')}
             </button>
           </div>
         </div>
@@ -129,41 +132,47 @@ export default function ManagerInvoiceDetailPage() {
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900 select-none" style={{ userSelect: 'none' }}>
-                Thông tin thanh toán
+                {tx('Thông tin thanh toán', 'Payment Information')}
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-0.5 select-none" style={{ userSelect: 'none' }}>
-                Giao dịch ngày {new Date(invoice.createdAt).toLocaleDateString('vi-VN')}
+                {tx('Giao dịch ngày', 'Transaction date')} {new Date(invoice.createdAt).toLocaleDateString(intlLocale)}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-200/80">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Chủ hộ</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{tx('Chủ hộ', 'Owner')}</p>
               <p className="text-base font-bold text-slate-900 mt-1">{invoice.ownerFullName || '—'}</p>
               <p className="font-mono text-xs text-slate-500 mt-0.5">@{invoice.ownerUsername || '—'}</p>
             </div>
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-200/80">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Gói dịch vụ</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{tx('Gói dịch vụ', 'Service Plan')}</p>
               <p className="text-base font-bold text-slate-900 mt-1">{invoice.planName}</p>
             </div>
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-200/80">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Thời hạn sử dụng</p>
-              <p className="text-base font-bold text-slate-900 mt-1">{invoice.duration} tháng</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{tx('Thời hạn sử dụng', 'Duration')}</p>
+              <p className="text-base font-bold text-slate-900 mt-1">{invoice.duration} {tx('tháng', invoice.duration === 1 ? 'month' : 'months')}</p>
             </div>
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-200/80">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Đơn giá</p>
-              <p className="text-base font-bold text-slate-900 mt-1">{invoice.unitPrice.toLocaleString('vi-VN')} đ</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{tx('Đơn giá', 'Unit Price')}</p>
+              <p className="text-base font-bold text-slate-900 mt-1">{invoice.unitPrice.toLocaleString(intlLocale)} {tx('đ', 'VND')}</p>
             </div>
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-200/80">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Trạng thái thanh toán</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{tx('Trạng thái thanh toán', 'Payment Status')}</p>
               <div className="mt-1">
                 <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
                   invoice.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' :
                   invoice.status === 'PENDING' ? 'bg-amber-100 text-amber-700' :
                   'bg-rose-100 text-rose-700'
                 }`}>
-                  {invoice.status}
+                  {invoice.status === 'PAID'
+                    ? tx('Đã thanh toán', 'Paid')
+                    : invoice.status === 'PENDING'
+                    ? tx('Chờ thanh toán', 'Pending')
+                    : invoice.status === 'FAILED'
+                    ? tx('Thất bại', 'Failed')
+                    : invoice.status}
                 </span>
               </div>
             </div>
@@ -172,11 +181,11 @@ export default function ManagerInvoiceDetailPage() {
           {/* Total Amount Box */}
           <div className="p-5 bg-slate-900 text-white rounded-2xl flex items-center justify-between shadow-2xs">
             <div>
-              <p className="text-xs uppercase tracking-wider text-slate-400 font-bold">Tổng tiền thanh toán</p>
-              <p className="text-xs text-slate-300 mt-0.5">Đã bao gồm VAT nếu có</p>
+              <p className="text-xs uppercase tracking-wider text-slate-400 font-bold">{tx('Tổng tiền thanh toán', 'Total Payment')}</p>
+              <p className="text-xs text-slate-300 mt-0.5">{tx('Đã bao gồm VAT nếu có', 'VAT included if applicable')}</p>
             </div>
             <p className="text-2xl sm:text-3xl font-black text-white">
-              {invoice.totalAmount.toLocaleString('vi-VN')} đ
+              {invoice.totalAmount.toLocaleString(intlLocale)} {tx('đ', 'VND')}
             </p>
           </div>
         </div>
