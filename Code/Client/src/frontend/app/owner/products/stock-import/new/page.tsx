@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@/app/lib/apiClient';
+import { useI18n } from '@/app/lib/i18n';
 import { ProductSearchPicker, SearchProduct } from '@/app/components/ProductSearchPicker';
 
 interface CartUnit {
@@ -39,6 +40,7 @@ interface StockImportResponse {
 }
 
 export default function StockImportCreatePage() {
+  const { tx, intlLocale } = useI18n();
   const router = useRouter();
   const nextKey = useRef(1);
   const [items, setItems] = useState<ImportItem[]>([]);
@@ -55,13 +57,18 @@ export default function StockImportCreatePage() {
     setError('');
     const existing = items.find((i) => i.productId === product.id);
     if (existing) {
-      setError(`Sản phẩm "${product.productName}" đã có trong danh sách`);
+      setError(
+        tx(
+          `Sản phẩm "${product.productName}" đã có trong danh sách`,
+          `Product "${product.productName}" is already in the list`,
+        ),
+      );
       return;
     }
     try {
       const units = await apiClient.get<CartUnit[]>(`/api/products/${product.id}/units`);
       const preferred = units.find((u) => u.baseUnit) || units[0];
-      if (!preferred) throw new Error('SP chưa cấu hình ĐVT');
+      if (!preferred) throw new Error(tx('SP chưa cấu hình ĐVT', 'Product has no unit configured'));
       const key = nextKey.current++;
       setItems((c) => [...c, {
         key,
@@ -76,7 +83,7 @@ export default function StockImportCreatePage() {
         conversionRate: preferred.conversionRate,
       }]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể thêm sản phẩm');
+      setError(err instanceof Error ? err.message : tx('Không thể thêm sản phẩm', 'Failed to add product'));
     }
   };
 
@@ -90,7 +97,7 @@ export default function StockImportCreatePage() {
   const removeItem = (key: number) => setItems((c) => c.filter((i) => i.key !== key));
 
   const parseNum = (s: string) => { const n = Number(s.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
-  const fmt = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 0 });
+  const fmt = (n: number) => n.toLocaleString(intlLocale, { maximumFractionDigits: 0 });
 
   const totalAmount = items.reduce((sum, i) => sum + parseNum(i.quantity) * parseNum(i.purchasePrice), 0);
   const totalItems = items.reduce((sum, i) => sum + parseNum(i.quantity), 0);
@@ -118,13 +125,23 @@ export default function StockImportCreatePage() {
 
       if (confirmImmediately) {
         await apiClient.post(`/api/stock-imports/${result.id}/confirm`);
-        setSuccess(`Phiếu ${result.importCode} đã tạo và xác nhận thành công! Tồn kho đã cập nhật.`);
+        setSuccess(
+          tx(
+            `Phiếu ${result.importCode} đã tạo và xác nhận thành công! Tồn kho đã cập nhật.`,
+            `Receipt ${result.importCode} created and confirmed! Inventory has been updated.`,
+          ),
+        );
       } else {
-        setSuccess(`Phiếu ${result.importCode} đã lưu nháp. Bạn có thể xác nhận sau.`);
+        setSuccess(
+          tx(
+            `Phiếu ${result.importCode} đã lưu nháp. Bạn có thể xác nhận sau.`,
+            `Receipt ${result.importCode} saved as draft. You can confirm it later.`,
+          ),
+        );
       }
       setTimeout(() => router.push(`/owner/products/stock-import/${result.id}`), 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra');
+      setError(err instanceof Error ? err.message : tx('Có lỗi xảy ra', 'An error occurred'));
     } finally {
       setSubmitting(false);
     }
@@ -137,21 +154,22 @@ export default function StockImportCreatePage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center gap-4">
             <Link href="/owner/products/stock-import"
+              aria-label={tx('Quay lại danh sách phiếu nhập', 'Back to stock imports')}
               className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 hover:bg-slate-50 transition cursor-pointer shadow-2xs">
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>
-                Tạo phiếu nhập kho
+                {tx('Tạo phiếu nhập kho', 'Create Stock Import')}
               </h1>
               <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-                Tìm kiếm sản phẩm, nhập số lượng và giá nhập để tạo phiếu nhập kho
+                {tx('Tìm kiếm sản phẩm, nhập số lượng và giá nhập để tạo phiếu nhập kho', 'Search products, enter quantities and purchase prices to create a stock import')}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
-              Nhập kho
+              {tx('Nhập kho', 'Stock Import')}
             </span>
           </div>
         </div>
@@ -160,7 +178,7 @@ export default function StockImportCreatePage() {
         {error && (
           <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
             <X className="h-4 w-4 shrink-0" /> {error}
-            <button onClick={() => setError('')} className="ml-auto cursor-pointer"><X className="h-4 w-4" /></button>
+            <button onClick={() => setError('')} aria-label={tx('Đóng thông báo', 'Dismiss alert')} className="ml-auto cursor-pointer"><X className="h-4 w-4" /></button>
           </div>
         )}
         {success && (
@@ -171,7 +189,7 @@ export default function StockImportCreatePage() {
 
         {/* Product Search */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
-          <h2 className="mb-3 text-sm font-bold text-slate-800">Tìm sản phẩm để thêm vào phiếu nhập</h2>
+          <h2 className="mb-3 text-sm font-bold text-slate-800">{tx('Tìm sản phẩm để thêm vào phiếu nhập', 'Search products to add to stock import')}</h2>
           <ProductSearchPicker
             onSelectProduct={(p) => void addProduct(p)}
             selectedIds={items.map((i) => i.productId)}
@@ -185,11 +203,11 @@ export default function StockImportCreatePage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-3">Sản phẩm</th>
-                    <th className="px-4 py-3 w-36">Đơn vị tính</th>
-                    <th className="px-4 py-3 w-28">Số lượng</th>
-                    <th className="px-4 py-3 w-36">Giá nhập (đ)</th>
-                    <th className="px-4 py-3 w-32 text-right">Thành tiền</th>
+                    <th className="px-4 py-3">{tx('Sản phẩm', 'Product')}</th>
+                    <th className="px-4 py-3 w-36">{tx('Đơn vị tính', 'Unit')}</th>
+                    <th className="px-4 py-3 w-28">{tx('Số lượng', 'Quantity')}</th>
+                    <th className="px-4 py-3 w-36">{tx('Giá nhập (đ)', 'Purchase Price (VND)')}</th>
+                    <th className="px-4 py-3 w-32 text-right">{tx('Thành tiền', 'Subtotal')}</th>
                     <th className="px-4 py-3 w-16" />
                   </tr>
                 </thead>
@@ -220,13 +238,14 @@ export default function StockImportCreatePage() {
                             className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-slate-400"
                           >
                             {item.units.map((u) => (
-                              <option key={u.unitId} value={u.unitId}>{u.unitName}{u.baseUnit ? ' (gốc)' : ''}</option>
+                              <option key={u.unitId} value={u.unitId}>{u.unitName}{u.baseUnit ? tx(' (gốc)', ' (base)') : ''}</option>
                             ))}
                           </select>
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1">
                             <button onClick={() => patchItem(item.key, { quantity: String(Math.max(1, parseNum(item.quantity) - 1)) })}
+                              aria-label={tx('Giảm số lượng', 'Decrease quantity')}
                               className="rounded-md bg-slate-100 p-1 text-slate-500 hover:bg-slate-200 cursor-pointer">
                               <Minus className="h-3.5 w-3.5" />
                             </button>
@@ -234,6 +253,7 @@ export default function StockImportCreatePage() {
                               onChange={(e) => patchItem(item.key, { quantity: e.target.value })}
                               className="w-16 rounded-lg border border-slate-200 px-2 py-1.5 text-center text-sm font-bold outline-none focus:border-slate-400" />
                             <button onClick={() => patchItem(item.key, { quantity: String(parseNum(item.quantity) + 1) })}
+                              aria-label={tx('Tăng số lượng', 'Increase quantity')}
                               className="rounded-md bg-slate-100 p-1 text-slate-500 hover:bg-slate-200 cursor-pointer">
                               <Plus className="h-3.5 w-3.5" />
                             </button>
@@ -245,9 +265,10 @@ export default function StockImportCreatePage() {
                             placeholder="0"
                             className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm text-right font-bold outline-none focus:border-slate-400" />
                         </td>
-                        <td className="px-4 py-3 text-right font-bold text-slate-900">{fmt(lineTotal)} đ</td>
+                        <td className="px-4 py-3 text-right font-bold text-slate-900">{fmt(lineTotal)} {tx('đ', 'VND')}</td>
                         <td className="px-4 py-3 text-center">
                           <button onClick={() => removeItem(item.key)}
+                            title={tx('Xóa sản phẩm', 'Remove item')}
                             className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500 transition cursor-pointer">
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -262,11 +283,11 @@ export default function StockImportCreatePage() {
             {/* Summary */}
             <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/40 px-5 py-4">
               <div className="text-sm text-slate-500">
-                <span className="font-bold text-slate-700">{items.length}</span> sản phẩm · <span className="font-bold text-slate-700">{fmt(totalItems)}</span> đơn vị
+                <span className="font-bold text-slate-700">{items.length}</span> {tx('sản phẩm', 'products')} · <span className="font-bold text-slate-700">{fmt(totalItems)}</span> {tx('đơn vị', 'units')}
               </div>
               <div className="text-right">
-                <p className="text-xs text-slate-500">Tổng tiền nhập</p>
-                <p className="text-xl font-black text-slate-950">{fmt(totalAmount)} đ</p>
+                <p className="text-xs text-slate-500">{tx('Tổng tiền nhập', 'Total Import Value')}</p>
+                <p className="text-xl font-black text-slate-950">{fmt(totalAmount)} {tx('đ', 'VND')}</p>
               </div>
             </div>
           </div>
@@ -274,10 +295,10 @@ export default function StockImportCreatePage() {
 
         {/* Note */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <label className="block text-xs font-bold text-slate-500 mb-2">Ghi chú (tùy chọn)</label>
+          <label className="block text-xs font-bold text-slate-500 mb-2">{tx('Ghi chú (tùy chọn)', 'Note (optional)')}</label>
           <textarea
             value={note} onChange={(e) => setNote(e.target.value)} rows={2}
-            placeholder="VD: Nhập hàng từ nhà cung cấp ABC..."
+            placeholder={tx('VD: Nhập hàng từ nhà cung cấp ABC...', 'e.g. Stock received from supplier ABC...')}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-slate-400 focus:bg-white transition resize-none"
           />
         </div>
@@ -288,12 +309,12 @@ export default function StockImportCreatePage() {
             <button onClick={() => void submit(false)} disabled={!canSubmit || submitting}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50">
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Lưu nháp
+              {tx('Lưu nháp', 'Save Draft')}
             </button>
             <button onClick={() => void submit(true)} disabled={!canSubmit || submitting}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-500 transition cursor-pointer disabled:opacity-50 shadow-sm">
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-              Xác nhận nhập kho ngay
+              {tx('Xác nhận nhập kho ngay', 'Confirm Stock Import Now')}
             </button>
           </div>
         )}

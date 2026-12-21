@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-  ArrowLeft, Check, CheckCircle2, Clock, Loader2, Package, X,
+  ArrowLeft, Check, CheckCircle2, Clock, Loader2, X,
 } from 'lucide-react';
 import { apiClient } from '@/app/lib/apiClient';
+import { getStoredLocale, useI18n } from '@/app/lib/i18n';
 
 interface StockImportItem {
   id: number;
@@ -36,8 +37,8 @@ interface StockImportDetail {
 }
 
 export default function StockImportDetailPage() {
+  const { tx, intlLocale } = useI18n();
   const params = useParams();
-  const router = useRouter();
   const importId = params.id as string;
   const [data, setData] = useState<StockImportDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,7 +53,13 @@ export default function StockImportDetailPage() {
       const result = await apiClient.get<StockImportDetail>(`/api/stock-imports/${importId}`);
       setData(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải phiếu nhập kho');
+      setError(
+        err instanceof Error
+          ? err.message
+          : getStoredLocale() === 'en'
+            ? 'Failed to load stock import receipt'
+            : 'Không thể tải phiếu nhập kho',
+      );
     } finally {
       setLoading(false);
     }
@@ -67,22 +74,27 @@ export default function StockImportDetailPage() {
     setSuccess('');
     try {
       await apiClient.post(`/api/stock-imports/${importId}/confirm`);
-      setSuccess('Xác nhận nhập kho thành công! Tồn kho đã được cập nhật.');
+      setSuccess(
+        tx(
+          'Xác nhận nhập kho thành công! Tồn kho đã được cập nhật.',
+          'Stock import confirmed! Inventory has been updated.',
+        ),
+      );
       setData((d) => d ? { ...d, status: 'CONFIRMED' } : d);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra');
+      setError(err instanceof Error ? err.message : tx('Có lỗi xảy ra', 'An error occurred'));
     } finally {
       setConfirming(false);
     }
   };
 
-  const fmt = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 0 });
-  const fmtQty = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+  const fmt = (n: number) => n.toLocaleString(intlLocale, { maximumFractionDigits: 0 });
+  const fmtQty = (n: number) => n.toLocaleString(intlLocale, { maximumFractionDigits: 3 });
   const fmtDate = (s: string) => {
     if (!s) return '—';
     const d = new Date(s);
-    return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-      + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString(intlLocale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+      + ' ' + d.toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit' });
   };
 
   const isDraft = data?.status === 'DRAFT';
@@ -94,27 +106,30 @@ export default function StockImportDetailPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center gap-4">
             <Link href="/owner/products/stock-import"
+              aria-label={tx('Quay lại danh sách phiếu nhập', 'Back to stock imports')}
               className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 hover:bg-slate-50 transition cursor-pointer shadow-2xs">
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>
-                {data ? `Phiếu ${data.importCode}` : 'Chi tiết phiếu nhập kho'}
+                {data
+                  ? tx(`Phiếu ${data.importCode}`, `Receipt ${data.importCode}`)
+                  : tx('Chi tiết phiếu nhập kho', 'Stock Import Details')}
               </h1>
               <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-                Xem thông tin chi tiết phiếu nhập và sản phẩm
+                {tx('Xem thông tin chi tiết phiếu nhập và sản phẩm', 'View stock import receipt details and items')}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-3 self-start sm:self-auto">
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
-              Nhập kho
+              {tx('Nhập kho', 'Stock Import')}
             </span>
             {isDraft && (
               <button onClick={handleConfirm} disabled={confirming}
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-emerald-500 transition cursor-pointer disabled:opacity-50 shadow-xs">
                 {confirming ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                Xác nhận nhập kho
+                {tx('Xác nhận nhập kho', 'Confirm Stock Import')}
               </button>
             )}
           </div>
@@ -134,7 +149,7 @@ export default function StockImportDetailPage() {
 
         {loading ? (
           <div className="flex items-center justify-center py-20 text-sm text-slate-400">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Đang tải...
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {tx('Đang tải...', 'Loading...')}
           </div>
         ) : data ? (
           <>
@@ -142,29 +157,29 @@ export default function StockImportDetailPage() {
             <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div>
-                  <p className="text-xs font-bold text-slate-400">Mã phiếu</p>
+                  <p className="text-xs font-bold text-slate-400">{tx('Mã phiếu', 'Import Code')}</p>
                   <p className="mt-1 font-mono font-bold text-slate-900">{data.importCode}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-400">Ngày nhập</p>
+                  <p className="text-xs font-bold text-slate-400">{tx('Ngày nhập', 'Import Date')}</p>
                   <p className="mt-1 text-sm text-slate-700">{fmtDate(data.importDate || data.createdAt)}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-400">Trạng thái</p>
+                  <p className="text-xs font-bold text-slate-400">{tx('Trạng thái', 'Status')}</p>
                   <span className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     isDraft ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
                     {isDraft ? <Clock className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
-                    {isDraft ? 'Nháp' : 'Đã nhập kho'}
+                    {isDraft ? tx('Nháp', 'Draft') : tx('Đã nhập kho', 'Confirmed')}
                   </span>
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-400">Người tạo</p>
+                  <p className="text-xs font-bold text-slate-400">{tx('Người tạo', 'Created By')}</p>
                   <p className="mt-1 text-sm text-slate-700">{data.createdByName}</p>
                 </div>
               </div>
               {data.note && (
                 <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
-                  <p className="text-xs font-bold text-slate-400 mb-1">Ghi chú</p>
+                  <p className="text-xs font-bold text-slate-400 mb-1">{tx('Ghi chú', 'Note')}</p>
                   <p className="text-sm text-slate-600">{data.note}</p>
                 </div>
               )}
@@ -176,12 +191,12 @@ export default function StockImportDetailPage() {
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <th className="px-5 py-3">#</th>
-                    <th className="px-5 py-3">Sản phẩm</th>
-                    <th className="px-5 py-3">ĐVT</th>
-                    <th className="px-5 py-3 text-right">Số lượng</th>
-                    <th className="px-5 py-3 text-right">Quy đổi (gốc)</th>
-                    <th className="px-5 py-3 text-right">Giá nhập</th>
-                    <th className="px-5 py-3 text-right">Thành tiền</th>
+                    <th className="px-5 py-3">{tx('Sản phẩm', 'Product')}</th>
+                    <th className="px-5 py-3">{tx('ĐVT', 'Unit')}</th>
+                    <th className="px-5 py-3 text-right">{tx('Số lượng', 'Quantity')}</th>
+                    <th className="px-5 py-3 text-right">{tx('Quy đổi (gốc)', 'Base Qty')}</th>
+                    <th className="px-5 py-3 text-right">{tx('Giá nhập', 'Purchase Price')}</th>
+                    <th className="px-5 py-3 text-right">{tx('Thành tiền', 'Subtotal')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -195,19 +210,19 @@ export default function StockImportDetailPage() {
                       <td className="px-5 py-3 text-slate-600">{item.unitName}</td>
                       <td className="px-5 py-3 text-right font-bold text-slate-900">{fmtQty(item.quantity)}</td>
                       <td className="px-5 py-3 text-right text-slate-500">{fmtQty(item.baseQuantity)}</td>
-                      <td className="px-5 py-3 text-right text-slate-600">{fmt(item.purchasePrice)} đ</td>
-                      <td className="px-5 py-3 text-right font-bold text-slate-900">{fmt(item.lineTotal)} đ</td>
+                      <td className="px-5 py-3 text-right text-slate-600">{fmt(item.purchasePrice)} {tx('đ', 'VND')}</td>
+                      <td className="px-5 py-3 text-right font-bold text-slate-900">{fmt(item.lineTotal)} {tx('đ', 'VND')}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/40 px-5 py-4">
                 <p className="text-sm text-slate-500">
-                  <span className="font-bold text-slate-700">{data.items.length}</span> sản phẩm
+                  <span className="font-bold text-slate-700">{data.items.length}</span> {tx('sản phẩm', 'products')}
                 </p>
                 <div className="text-right">
-                  <p className="text-xs text-slate-500">Tổng tiền nhập</p>
-                  <p className="text-xl font-black text-slate-950">{fmt(data.totalAmount)} đ</p>
+                  <p className="text-xs text-slate-500">{tx('Tổng tiền nhập', 'Total Import Value')}</p>
+                  <p className="text-xl font-black text-slate-950">{fmt(data.totalAmount)} {tx('đ', 'VND')}</p>
                 </div>
               </div>
             </div>

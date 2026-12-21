@@ -8,6 +8,7 @@ import {
   Trash2, Upload, X,
 } from 'lucide-react';
 import { apiClient } from '@/app/lib/apiClient';
+import { getStoredLocale, useI18n } from '@/app/lib/i18n';
 import { FeatureGate } from '@/app/components/FeatureGate';
 import {
   CartItem,
@@ -103,6 +104,7 @@ const EMPTY_PRODUCT = {
 };
 
 export default function ProductManagementPage() {
+  const { locale, tx, intlLocale } = useI18n();
   const nextCartKey = useRef(1);
   const cartResolveTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const [tab, setTab] = useState<'products' | 'categories'>('products');
@@ -181,7 +183,13 @@ export default function ProductManagementPage() {
     try {
       await Promise.all([loadProducts(), loadCategories(), loadReferences()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu');
+      setError(
+        err instanceof Error
+          ? err.message
+          : getStoredLocale() === 'en'
+            ? 'Failed to load data'
+            : 'Không thể tải dữ liệu',
+      );
     } finally {
       setLoading(false);
     }
@@ -235,7 +243,12 @@ export default function ProductManagementPage() {
   const refreshProductsAfterImport = async (successCount: number) => {
     await loadProducts();
     notifyProductUpdated();
-    showNotice(`Đã cập nhật danh sách với ${successCount} sản phẩm vừa nhập`);
+    showNotice(
+      tx(
+        `Đã cập nhật danh sách với ${successCount} sản phẩm vừa nhập`,
+        `Updated list with ${successCount} imported products`,
+      ),
+    );
   };
 
   const openCategory = (category?: Category) => {
@@ -274,12 +287,22 @@ export default function ProductManagementPage() {
 
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!validTypes.includes(file.type)) {
-      setImageError('Chỉ hỗ trợ tệp ảnh định dạng PNG, JPG, JPEG, WEBP hoặc GIF');
+      setImageError(
+        tx(
+          'Chỉ hỗ trợ tệp ảnh định dạng PNG, JPG, JPEG, WEBP hoặc GIF',
+          'Only PNG, JPG, JPEG, WEBP, or GIF image files are supported',
+        ),
+      );
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setImageError('Dung lượng tệp ảnh không được vượt quá 5MB');
+      setImageError(
+        tx(
+          'Dung lượng tệp ảnh không được vượt quá 5MB',
+          'Image file size must not exceed 5MB',
+        ),
+      );
       return;
     }
 
@@ -321,11 +344,15 @@ export default function ProductManagementPage() {
         await apiClient.post('/api/categories', categoryForm);
       }
       setCategoryModal(false);
-      showNotice(editingCategory ? 'Đã cập nhật danh mục' : 'Đã tạo danh mục');
+      showNotice(
+        editingCategory
+          ? tx('Đã cập nhật danh mục', 'Category updated')
+          : tx('Đã tạo danh mục', 'Category created'),
+      );
       notifyProductUpdated();
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể lưu danh mục');
+      setError(err instanceof Error ? err.message : tx('Không thể lưu danh mục', 'Failed to save category'));
     } finally {
       setSaving(false);
     }
@@ -373,11 +400,15 @@ export default function ProductManagementPage() {
       setProductModal(false);
       setSelectedImageFile(null);
       setImagePreview('');
-      showNotice(editingProduct ? 'Đã cập nhật sản phẩm' : 'Đã tạo sản phẩm thành công');
+      showNotice(
+        editingProduct
+          ? tx('Đã cập nhật sản phẩm', 'Product updated')
+          : tx('Đã tạo sản phẩm thành công', 'Product created successfully'),
+      );
       notifyProductUpdated();
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể lưu sản phẩm');
+      setError(err instanceof Error ? err.message : tx('Không thể lưu sản phẩm', 'Failed to save product'));
     } finally {
       setSaving(false);
     }
@@ -396,7 +427,7 @@ export default function ProductManagementPage() {
     try {
       await loadProductUnits(product.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải đơn vị tính');
+      setError(err instanceof Error ? err.message : tx('Không thể tải đơn vị tính', 'Failed to load units'));
     }
   };
 
@@ -410,7 +441,7 @@ export default function ProductManagementPage() {
     if (!unitProduct) return;
     const conversionRate = Number(unitForm.conversionRate.replace(',', '.'));
     if (!Number.isFinite(conversionRate) || conversionRate <= 0) {
-      setError('Tỷ lệ quy đổi phải là số lớn hơn 0');
+      setError(tx('Tỷ lệ quy đổi phải là số lớn hơn 0', 'Conversion rate must be a number greater than 0'));
       return;
     }
     setSaving(true);
@@ -429,24 +460,36 @@ export default function ProductManagementPage() {
       setEditingProductUnit(null);
       setUnitForm({ unitId: '', conversionRate: '1' });
       await loadProductUnits(unitProduct.id);
-      showNotice(editingProductUnit ? 'Đã cập nhật tỷ lệ quy đổi' : 'Đã thêm đơn vị tính');
+      showNotice(
+        editingProductUnit
+          ? tx('Đã cập nhật tỷ lệ quy đổi', 'Conversion rate updated')
+          : tx('Đã thêm đơn vị tính', 'Unit added'),
+      );
       notifyProductUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể lưu đơn vị tính');
+      setError(err instanceof Error ? err.message : tx('Không thể lưu đơn vị tính', 'Failed to save unit'));
     } finally {
       setSaving(false);
     }
   };
 
   const deactivateUnit = async (productUnitId: number) => {
-    if (!unitProduct || !window.confirm('Bạn chắc chắn muốn xóa đơn vị quy đổi này?')) return;
+    if (
+      !unitProduct ||
+      !window.confirm(
+        tx(
+          'Bạn chắc chắn muốn xóa đơn vị quy đổi này?',
+          'Are you sure you want to delete this conversion unit?',
+        ),
+      )
+    ) return;
     try {
       await apiClient.delete(`/api/products/${unitProduct.id}/units/${productUnitId}`);
       await loadProductUnits(unitProduct.id);
-      showNotice('Đã xóa đơn vị quy đổi');
+      showNotice(tx('Đã xóa đơn vị quy đổi', 'Conversion unit deleted'));
       notifyProductUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xóa đơn vị tính');
+      setError(err instanceof Error ? err.message : tx('Không thể xóa đơn vị tính', 'Failed to delete unit'));
     }
   };
 
@@ -470,7 +513,7 @@ export default function ProductManagementPage() {
     try {
       await loadPrices(product.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải bảng giá');
+      setError(err instanceof Error ? err.message : tx('Không thể tải bảng giá', 'Failed to load price list'));
     }
   };
 
@@ -488,7 +531,7 @@ export default function ProductManagementPage() {
     if (!priceProduct) return;
     const salePrice = Number(priceForm.salePrice.replace(',', '.'));
     if (!Number.isFinite(salePrice) || salePrice < 0) {
-      setError('Đơn giá phải là số hợp lệ, không được âm');
+      setError(tx('Đơn giá phải là số hợp lệ, không được âm', 'Unit price must be a valid non-negative number'));
       return;
     }
     setSaving(true);
@@ -510,25 +553,37 @@ export default function ProductManagementPage() {
       setPriceForm({ productUnitId: '', salePrice: '', ruleName: '' });
       setPriceHistory([]);
       await loadPrices(priceProduct.id);
-      showNotice(editingPrice ? 'Đã cập nhật và lưu lịch sử giá' : 'Đã thêm mức giá');
+      showNotice(
+        editingPrice
+          ? tx('Đã cập nhật và lưu lịch sử giá', 'Price updated and history recorded')
+          : tx('Đã thêm mức giá', 'Price added'),
+      );
       notifyProductUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể lưu mức giá');
+      setError(err instanceof Error ? err.message : tx('Không thể lưu mức giá', 'Failed to save price'));
     } finally {
       setSaving(false);
     }
   };
 
   const deactivatePrice = async (priceId: number) => {
-    if (!priceProduct || !window.confirm('Bạn chắc chắn muốn ngừng áp dụng mức giá này?')) return;
+    if (
+      !priceProduct ||
+      !window.confirm(
+        tx(
+          'Bạn chắc chắn muốn ngừng áp dụng mức giá này?',
+          'Are you sure you want to deactivate this price?',
+        ),
+      )
+    ) return;
     try {
       await apiClient.delete(`/api/products/${priceProduct.id}/prices/${priceId}`);
       setPriceHistory([]);
       await loadPrices(priceProduct.id);
-      showNotice('Đã ngừng áp dụng mức giá');
+      showNotice(tx('Đã ngừng áp dụng mức giá', 'Price deactivated'));
       notifyProductUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể ngừng áp dụng mức giá');
+      setError(err instanceof Error ? err.message : tx('Không thể ngừng áp dụng mức giá', 'Failed to deactivate price'));
     }
   };
 
@@ -540,20 +595,23 @@ export default function ProductManagementPage() {
       try {
         setPriceHistory(await apiClient.get<ProductPrice[]>(`/api/products/${priceProduct.id}/prices/history`));
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Không thể tải lịch sử giá');
+        setError(err instanceof Error ? err.message : tx('Không thể tải lịch sử giá', 'Failed to load price history'));
       }
     }
   };
 
   const deactivate = async (kind: 'product' | 'category', id: number) => {
-    if (!window.confirm(`Bạn chắc chắn muốn vô hiệu hóa ${kind === 'product' ? 'sản phẩm' : 'danh mục'} này?`)) return;
+    const confirmMsg = kind === 'product'
+      ? tx('Bạn chắc chắn muốn vô hiệu hóa sản phẩm này?', 'Are you sure you want to deactivate this product?')
+      : tx('Bạn chắc chắn muốn vô hiệu hóa danh mục này?', 'Are you sure you want to deactivate this category?');
+    if (!window.confirm(confirmMsg)) return;
     try {
       await apiClient.delete(`/api/${kind === 'product' ? 'products' : 'categories'}/${id}`);
-      showNotice('Đã vô hiệu hóa thành công');
+      showNotice(tx('Đã vô hiệu hóa thành công', 'Deactivated successfully'));
       notifyProductUpdated();
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể vô hiệu hóa');
+      setError(err instanceof Error ? err.message : tx('Không thể vô hiệu hóa', 'Failed to deactivate'));
     }
   };
 
@@ -569,7 +627,7 @@ export default function ProductManagementPage() {
   ) => {
     const parsedQuantity = parseQuantity(quantity);
     if (!parsedQuantity) {
-      patchCartItem(key, { resolving: false, resolved: undefined, error: 'Số lượng phải lớn hơn 0' });
+      patchCartItem(key, { resolving: false, resolved: undefined, error: tx('Số lượng phải lớn hơn 0', 'Quantity must be greater than 0') });
       return;
     }
 
@@ -597,7 +655,7 @@ export default function ProductManagementPage() {
           ...item,
           resolving: false,
           resolved: undefined,
-          error: err instanceof Error ? err.message : 'Không thể tính giá',
+          error: err instanceof Error ? err.message : tx('Không thể tính giá', 'Failed to resolve price'),
         } : item;
       }));
     }
@@ -645,9 +703,12 @@ export default function ProductManagementPage() {
     if (normalizedQuantity === null) return;
     const maximum = maximumCartQuantity(item, item.unitId);
     if (parseQuantity(normalizedQuantity) > maximum) {
-      const unitName = item.units.find((unit) => unit.unitId === item.unitId)?.unitName || 'đơn vị';
+      const unitName = item.units.find((unit) => unit.unitId === item.unitId)?.unitName || tx('đơn vị', 'unit');
       patchCartItem(key, {
-        stockWarning: `Chỉ còn tối đa ${formatQuantity(maximum)} ${unitName} trong kho`,
+        stockWarning: tx(
+          `Chỉ còn tối đa ${formatQuantity(maximum, intlLocale)} ${unitName} trong kho`,
+          `Only up to ${formatQuantity(maximum, intlLocale)} ${unitName} remaining in stock`,
+        ),
       });
       return;
     }
@@ -659,7 +720,7 @@ export default function ProductManagementPage() {
     if (product.status !== 'ACTIVE') return;
     setError('');
     if (Number(product.quantityOnHand || 0) < 0.001) {
-      setError(`Sản phẩm ${product.productName} đã hết tồn kho`);
+      setError(tx(`Sản phẩm ${product.productName} đã hết tồn kho`, `Product ${product.productName} is out of stock`));
       return;
     }
     setCartOpen(true);
@@ -678,14 +739,19 @@ export default function ProductManagementPage() {
       const preferredUnit = configuredUnits.find((unit) => unit.unitId === product.baseUnitId)
         || configuredUnits.find((unit) => unit.baseUnit)
         || configuredUnits[0];
-      if (!preferredUnit) throw new Error('Sản phẩm chưa được cấu hình đơn vị tính');
+      if (!preferredUnit) throw new Error(tx('Sản phẩm chưa được cấu hình đơn vị tính', 'Product has no units configured'));
 
       const key = nextCartKey.current++;
       const availableInPreferredUnit = Number(product.quantityOnHand || 0)
         / Number(preferredUnit.conversionRate || 1);
       const preferredAllowsFraction = allowsFractionalQuantity(preferredUnit.unitCode);
       if (!preferredAllowsFraction && Math.floor(availableInPreferredUnit) < 1) {
-        throw new Error(`Sản phẩm ${product.productName} không đủ 1 ${preferredUnit.unitName}`);
+        throw new Error(
+          tx(
+            `Sản phẩm ${product.productName} không đủ 1 ${preferredUnit.unitName}`,
+            `Product ${product.productName} does not have at least 1 ${preferredUnit.unitName} in stock`,
+          ),
+        );
       }
       const initialQuantity = preferredAllowsFraction
         ? formatQuantityInput(Math.min(1, availableInPreferredUnit))
@@ -707,7 +773,7 @@ export default function ProductManagementPage() {
       void resolveCartItem(key, product.id, preferredUnit.unitId, initialQuantity);
     } catch (err) {
       setCartOpen(false);
-      setError(err instanceof Error ? err.message : 'Không thể thêm sản phẩm vào đơn');
+      setError(err instanceof Error ? err.message : tx('Không thể thêm sản phẩm vào đơn', 'Failed to add product to order'));
     }
   };
 
@@ -722,14 +788,14 @@ export default function ProductManagementPage() {
     const nextQuantity = normalizedCurrent > maximum
       ? formatQuantityInput(maximum)
       : String(normalizedCurrent);
-    const unitName = selectedUnit?.unitName || 'đơn vị';
+    const unitName = selectedUnit?.unitName || tx('đơn vị', 'unit');
     if (maximum <= 0) {
       patchCartItem(key, {
         unitId,
         quantity: '',
         resolving: false,
         resolved: undefined,
-        error: 'Không đủ tồn kho cho đơn vị đã chọn',
+        error: tx('Không đủ tồn kho cho đơn vị đã chọn', 'Insufficient stock for the selected unit'),
         stockWarning: undefined,
       });
       return;
@@ -741,7 +807,10 @@ export default function ProductManagementPage() {
       resolved: undefined,
       error: undefined,
       stockWarning: currentQuantity > maximum
-        ? `Số lượng đã được điều chỉnh còn ${formatQuantity(maximum)} ${unitName}`
+        ? tx(
+            `Số lượng đã được điều chỉnh còn ${formatQuantity(maximum, intlLocale)} ${unitName}`,
+            `Quantity adjusted to ${formatQuantity(maximum, intlLocale)} ${unitName}`,
+          )
         : undefined,
     });
     scheduleCartResolve(key, item.productId, unitId, nextQuantity);
@@ -788,26 +857,26 @@ export default function ProductManagementPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>
-              Sản phẩm & Danh mục
+              {tx('Sản phẩm & Danh mục', 'Products & Categories')}
             </h1>
             <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-              Quản lý danh mục hàng hóa riêng của hộ kinh doanh
+              {tx('Quản lý danh mục hàng hóa riêng của hộ kinh doanh', 'Manage your household business product catalog')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
-              Sản phẩm
+              {tx('Sản phẩm', 'Products')}
             </span>
             <button
               type="button"
               onClick={() => setCartOpen(true)}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-800 shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer"
-              title="Xem đơn hàng đang tạo"
+              title={tx('Xem đơn hàng đang tạo', 'View current order')}
             >
               <ShoppingCart className="h-4 w-4 text-emerald-600" />
-              <span>Đơn hàng</span>
+              <span>{tx('Đơn hàng', 'Order')}</span>
               <span className="inline-flex items-center justify-center min-w-5 h-5 rounded-full bg-emerald-600 px-1.5 text-center text-xs font-bold text-white">
-                {formatQuantity(cartQuantity)}
+                {formatQuantity(cartQuantity, intlLocale)}
               </span>
             </button>
             {tab === 'products' && (
@@ -817,7 +886,7 @@ export default function ProductManagementPage() {
               onClick={() => tab === 'products' ? openProduct() : openCategory()}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-slate-800 transition cursor-pointer"
             >
-              <Plus className="h-4 w-4" /> Thêm {tab === 'products' ? 'sản phẩm' : 'danh mục'}
+              <Plus className="h-4 w-4" /> {tab === 'products' ? tx('Thêm sản phẩm', 'Add Product') : tx('Thêm danh mục', 'Add Category')}
             </button>
           </div>
         </div>
@@ -830,29 +899,29 @@ export default function ProductManagementPage() {
 
         <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
           <div className="flex border-b border-slate-200 bg-slate-50/70 p-2">
-            <TabButton active={tab === 'products'} onClick={() => setTab('products')} icon={<Boxes className="h-4 w-4" />} label="Sản phẩm" />
-            <TabButton active={tab === 'categories'} onClick={() => setTab('categories')} icon={<FolderTree className="h-4 w-4" />} label="Danh mục" />
+            <TabButton active={tab === 'products'} onClick={() => setTab('products')} icon={<Boxes className="h-4 w-4" />} label={tx('Sản phẩm', 'Products')} />
+            <TabButton active={tab === 'categories'} onClick={() => setTab('categories')} icon={<FolderTree className="h-4 w-4" />} label={tx('Danh mục', 'Categories')} />
           </div>
 
           <div className="grid gap-3 border-b border-slate-200 p-4 md:grid-cols-[1fr_180px_220px_auto]">
             <label className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-              <input value={keyword} onChange={(e) => { setKeyword(e.target.value); setPage(0); }} placeholder="Tìm theo mã hoặc tên..." className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-slate-500" />
+              <input value={keyword} onChange={(e) => { setKeyword(e.target.value); setPage(0); }} placeholder={tx('Tìm theo mã hoặc tên...', 'Search by code or name...')} className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-slate-500" />
             </label>
             <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none">
-              <option value="">Tất cả trạng thái</option><option value="ACTIVE">Đang hoạt động</option><option value="INACTIVE">Ngừng sử dụng</option>
+              <option value="">{tx('Tất cả trạng thái', 'All statuses')}</option><option value="ACTIVE">{tx('Đang hoạt động', 'Active')}</option><option value="INACTIVE">{tx('Ngừng sử dụng', 'Inactive')}</option>
             </select>
             {tab === 'products' ? (
               <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(0); }} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none">
-                <option value="">Tất cả danh mục</option>
+                <option value="">{tx('Tất cả danh mục', 'All categories')}</option>
                 {categories.map((item) => <option key={item.id} value={item.id}>{item.categoryName}</option>)}
               </select>
             ) : <div />}
-            <button onClick={() => void reload()} className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50" title="Tải lại"><RefreshCw className="h-4 w-4" /></button>
+            <button onClick={() => void reload()} className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50" title={tx('Tải lại', 'Refresh')}><RefreshCw className="h-4 w-4" /></button>
           </div>
 
           {loading ? (
-            <div className="flex h-64 items-center justify-center text-sm text-slate-500"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Đang tải...</div>
+            <div className="flex h-64 items-center justify-center text-sm text-slate-500"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> {tx('Đang tải...', 'Loading...')}</div>
           ) : tab === 'products' ? (
             <ProductTable items={products?.content || []} onAddToOrder={(item) => void addProductToCart(item)} onEdit={openProduct} onUnits={(item) => void openUnits(item)} onPrices={(item) => void openPrices(item)} onDeactivate={(id) => void deactivate('product', id)} />
           ) : (
@@ -861,11 +930,11 @@ export default function ProductManagementPage() {
 
           {tab === 'products' && products && products.totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-slate-200 px-5 py-4 text-sm text-slate-500">
-              <span>{products.totalElements} sản phẩm</span>
+              <span>{products.totalElements} {tx('sản phẩm', 'products')}</span>
               <div className="flex items-center gap-2">
-                <button disabled={products.first} onClick={() => setPage((value) => Math.max(0, value - 1))} className="rounded-lg border p-2 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
-                <span>Trang {products.page + 1}/{products.totalPages}</span>
-                <button disabled={products.last} onClick={() => setPage((value) => value + 1)} className="rounded-lg border p-2 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+                <button disabled={products.first} onClick={() => setPage((value) => Math.max(0, value - 1))} aria-label={tx('Trang trước', 'Previous page')} className="rounded-lg border p-2 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+                <span>{tx(`Trang ${products.page + 1}/${products.totalPages}`, `Page ${products.page + 1}/${products.totalPages}`)}</span>
+                <button disabled={products.last} onClick={() => setPage((value) => value + 1)} aria-label={tx('Trang sau', 'Next page')} className="rounded-lg border p-2 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
               </div>
             </div>
           )}
@@ -873,32 +942,32 @@ export default function ProductManagementPage() {
       </div>
 
       {categoryModal && (
-        <Modal title={editingCategory ? 'Cập nhật danh mục' : 'Thêm danh mục'} onClose={() => setCategoryModal(false)}>
+        <Modal title={editingCategory ? tx('Cập nhật danh mục', 'Update Category') : tx('Thêm danh mục', 'Add Category')} onClose={() => setCategoryModal(false)}>
           <form onSubmit={saveCategory} className="space-y-4">
-            <FormField label="Mã danh mục"><input required maxLength={30} value={categoryForm.categoryCode} onChange={(e) => setCategoryForm({ ...categoryForm, categoryCode: e.target.value })} className="form-input" /></FormField>
-            <FormField label="Tên danh mục"><input required maxLength={150} value={categoryForm.categoryName} onChange={(e) => setCategoryForm({ ...categoryForm, categoryName: e.target.value })} className="form-input" /></FormField>
-            <FormField label="Mô tả"><textarea maxLength={500} rows={3} value={categoryForm.description} onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })} className="form-input" /></FormField>
-            <FormField label="Trạng thái"><StatusSelect value={categoryForm.status} onChange={(value) => setCategoryForm({ ...categoryForm, status: value })} /></FormField>
+            <FormField label={tx('Mã danh mục', 'Category Code')}><input required maxLength={30} value={categoryForm.categoryCode} onChange={(e) => setCategoryForm({ ...categoryForm, categoryCode: e.target.value })} className="form-input" /></FormField>
+            <FormField label={tx('Tên danh mục', 'Category Name')}><input required maxLength={150} value={categoryForm.categoryName} onChange={(e) => setCategoryForm({ ...categoryForm, categoryName: e.target.value })} className="form-input" /></FormField>
+            <FormField label={tx('Mô tả', 'Description')}><textarea maxLength={500} rows={3} value={categoryForm.description} onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })} className="form-input" /></FormField>
+            <FormField label={tx('Trạng thái', 'Status')}><StatusSelect value={categoryForm.status} onChange={(value) => setCategoryForm({ ...categoryForm, status: value })} /></FormField>
             <SubmitButton saving={saving} />
           </form>
         </Modal>
       )}
 
       {productModal && (
-        <Modal title={editingProduct ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm'} onClose={() => setProductModal(false)}>
+        <Modal title={editingProduct ? tx('Cập nhật sản phẩm', 'Update Product') : tx('Thêm sản phẩm', 'Add Product')} onClose={() => setProductModal(false)}>
           <form onSubmit={saveProduct} className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
-            <FormField label="Mã sản phẩm"><input required maxLength={50} value={productForm.productCode} onChange={(e) => setProductForm({ ...productForm, productCode: e.target.value })} className="form-input" /></FormField>
-            <FormField label="Tên sản phẩm"><input required maxLength={255} value={productForm.productName} onChange={(e) => setProductForm({ ...productForm, productName: e.target.value })} className="form-input" /></FormField>
-            <FormField label="Danh mục"><SelectControl value={productForm.categoryId} onChange={(value) => setProductForm({ ...productForm, categoryId: value })}><option value="">Chưa phân loại</option>{categories.filter((c) => c.status === 'ACTIVE').map((c) => <option key={c.id} value={c.id}>{c.categoryName}</option>)}</SelectControl></FormField>
-            <FormField label={editingProduct ? 'Số lượng tồn kho' : 'Số lượng ban đầu'} hint="Chỉ nhập số nguyên, tối đa 15 chữ số"><div className="relative"><input required inputMode="numeric" type="text" pattern="\d+" maxLength={15} value={productForm.quantityOnHand} onChange={(e) => { if (/^\d{0,15}$/.test(e.target.value)) setProductForm({ ...productForm, quantityOnHand: e.target.value }); }} className="form-input pr-24" /><span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-semibold text-slate-400">{editingProduct?.baseUnitName || 'Sản phẩm'}</span></div></FormField>
-            <FormField label="Nhóm hoạt động tính thuế"><SelectControl value={productForm.defaultTaxActivityGroupId} onChange={(value) => setProductForm({ ...productForm, defaultTaxActivityGroupId: value })}><option value="">Không chọn</option>{taxGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectControl></FormField>
-            <FormField label="Trạng thái"><StatusSelect value={productForm.status} onChange={(value) => setProductForm({ ...productForm, status: value })} /></FormField>
+            <FormField label={tx('Mã sản phẩm', 'Product Code')}><input required maxLength={50} value={productForm.productCode} onChange={(e) => setProductForm({ ...productForm, productCode: e.target.value })} className="form-input" /></FormField>
+            <FormField label={tx('Tên sản phẩm', 'Product Name')}><input required maxLength={255} value={productForm.productName} onChange={(e) => setProductForm({ ...productForm, productName: e.target.value })} className="form-input" /></FormField>
+            <FormField label={tx('Danh mục', 'Category')}><SelectControl value={productForm.categoryId} onChange={(value) => setProductForm({ ...productForm, categoryId: value })}><option value="">{tx('Chưa phân loại', 'Uncategorized')}</option>{categories.filter((c) => c.status === 'ACTIVE').map((c) => <option key={c.id} value={c.id}>{c.categoryName}</option>)}</SelectControl></FormField>
+            <FormField label={editingProduct ? tx('Số lượng tồn kho', 'Stock On Hand') : tx('Số lượng ban đầu', 'Initial Quantity')} hint={tx('Chỉ nhập số nguyên, tối đa 15 chữ số', 'Whole numbers only, up to 15 digits')}><div className="relative"><input required inputMode="numeric" type="text" pattern="\d+" maxLength={15} value={productForm.quantityOnHand} onChange={(e) => { if (/^\d{0,15}$/.test(e.target.value)) setProductForm({ ...productForm, quantityOnHand: e.target.value }); }} className="form-input pr-24" /><span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-semibold text-slate-400">{editingProduct?.baseUnitName || tx('Sản phẩm', 'Items')}</span></div></FormField>
+            <FormField label={tx('Nhóm hoạt động tính thuế', 'Tax Activity Group')}><SelectControl value={productForm.defaultTaxActivityGroupId} onChange={(value) => setProductForm({ ...productForm, defaultTaxActivityGroupId: value })}><option value="">{tx('Không chọn', 'None')}</option>{taxGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectControl></FormField>
+            <FormField label={tx('Trạng thái', 'Status')}><StatusSelect value={productForm.status} onChange={(value) => setProductForm({ ...productForm, status: value })} /></FormField>
 
             {/* PRODUCT IMAGE SECTION */}
             <div className="sm:col-span-2 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Hình ảnh sản phẩm
+                  {tx('Hình ảnh sản phẩm', 'Product Image')}
                 </span>
                 {/* Switcher Tab */}
                 <div className="flex items-center rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
@@ -912,7 +981,7 @@ export default function ProductManagementPage() {
                     }`}
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    Tải tệp ảnh
+                    {tx('Tải tệp ảnh', 'Upload Image')}
                   </button>
                   <button
                     type="button"
@@ -924,7 +993,7 @@ export default function ProductManagementPage() {
                     }`}
                   >
                     <Link className="h-3.5 w-3.5" />
-                    Dán URL ảnh
+                    {tx('Dán URL ảnh', 'Paste Image URL')}
                   </button>
                 </div>
               </div>
@@ -951,17 +1020,22 @@ export default function ProductManagementPage() {
                   <div className="relative group">
                     <img
                       src={imagePreview}
-                      alt="Xem trước ảnh sản phẩm"
+                      alt={tx('Xem trước ảnh sản phẩm', 'Product image preview')}
                       className="h-28 w-28 rounded-xl border border-slate-200 bg-white object-cover shadow-xs"
                       onError={() => {
-                        setImageError('Không thể tải hình ảnh từ đường dẫn này. Vui lòng kiểm tra lại URL.');
+                        setImageError(
+                          tx(
+                            'Không thể tải hình ảnh từ đường dẫn này. Vui lòng kiểm tra lại URL.',
+                            'Unable to load image from this URL. Please check the link.',
+                          ),
+                        );
                       }}
                     />
                     <button
                       type="button"
                       onClick={handleRemoveImage}
                       className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-rose-600 text-white shadow-md hover:bg-rose-700 hover:scale-110 active:scale-95 transition-transform"
-                      title="Xóa ảnh này"
+                      title={tx('Xóa ảnh này', 'Remove this image')}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -971,7 +1045,9 @@ export default function ProductManagementPage() {
                     <div className="flex items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200/60">
                         <Check className="h-3 w-3" />
-                        {selectedImageFile ? 'Tệp ảnh sẵn sàng tải lên' : 'Đường dẫn ảnh trực tuyến'}
+                        {selectedImageFile
+                          ? tx('Tệp ảnh sẵn sàng tải lên', 'Image file ready to upload')
+                          : tx('Đường dẫn ảnh trực tuyến', 'Online image URL')}
                       </span>
                     </div>
                     {selectedImageFile ? (
@@ -984,7 +1060,10 @@ export default function ProductManagementPage() {
                       </p>
                     )}
                     <p className="text-xs text-slate-400">
-                      Hình ảnh sẽ hiển thị làm ảnh đại diện trên danh mục và hóa đơn bán hàng.
+                      {tx(
+                        'Hình ảnh sẽ hiển thị làm ảnh đại diện trên danh mục và hóa đơn bán hàng.',
+                        'This image will be displayed as the thumbnail in the catalog and sales invoices.',
+                      )}
                     </p>
 
                     <div className="pt-1 flex items-center gap-2">
@@ -1001,7 +1080,7 @@ export default function ProductManagementPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
                       >
                         <Upload className="h-3.5 w-3.5 text-slate-500" />
-                        Đổi ảnh khác
+                        {tx('Đổi ảnh khác', 'Change Image')}
                       </button>
                       <button
                         type="button"
@@ -1009,7 +1088,7 @@ export default function ProductManagementPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 transition"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        Gỡ ảnh
+                        {tx('Gỡ ảnh', 'Remove')}
                       </button>
                     </div>
                   </div>
@@ -1042,10 +1121,13 @@ export default function ProductManagementPage() {
                     <ImageIcon className="h-6 w-6 text-slate-500 group-hover:text-slate-900 transition-colors" />
                   </div>
                   <p className="mt-3 text-xs sm:text-sm font-bold text-slate-800">
-                    Kéo & thả ảnh vào đây, hoặc <span className="text-slate-950 underline underline-offset-2">chọn tệp từ máy tính</span>
+                    {tx('Kéo & thả ảnh vào đây, hoặc', 'Drag & drop an image here, or')}{' '}
+                    <span className="text-slate-950 underline underline-offset-2">
+                      {tx('chọn tệp từ máy tính', 'browse from computer')}
+                    </span>
                   </p>
                   <p className="mt-1 text-xs text-slate-400">
-                    PNG, JPG, JPEG, WEBP hoặc GIF (Dung lượng tối đa 5MB)
+                    {tx('PNG, JPG, JPEG, WEBP hoặc GIF (Dung lượng tối đa 5MB)', 'PNG, JPG, JPEG, WEBP, or GIF (Max 5MB)')}
                   </p>
                 </div>
               ) : (
@@ -1056,20 +1138,23 @@ export default function ProductManagementPage() {
                     <input
                       maxLength={500}
                       type="url"
-                      placeholder="https://example.com/hinh-anh-san-pham.jpg"
+                      placeholder={tx('https://example.com/hinh-anh-san-pham.jpg', 'https://example.com/product-image.jpg')}
                       value={productForm.imageUrl}
                       onChange={(e) => handleUrlChange(e.target.value)}
                       className="form-input pl-10"
                     />
                   </div>
                   <p className="text-xs text-slate-400">
-                    Dán đường dẫn trực tiếp đến ảnh sản phẩm (bắt đầu bằng https:// hoặc http://).
+                    {tx(
+                      'Dán đường dẫn trực tiếp đến ảnh sản phẩm (bắt đầu bằng https:// hoặc http://).',
+                      'Paste a direct link to the product image (starting with https:// or http://).',
+                    )}
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="sm:col-span-2"><FormField label="Mô tả"><textarea rows={3} value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} className="form-input" /></FormField></div>
+            <div className="sm:col-span-2"><FormField label={tx('Mô tả', 'Description')}><textarea rows={3} value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} className="form-input" /></FormField></div>
             <div className="sm:col-span-2">
               <button
                 disabled={saving}
@@ -1077,7 +1162,7 @@ export default function ProductManagementPage() {
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50 transition"
               >
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                {saving ? 'Đang lưu sản phẩm & ảnh...' : 'Lưu thay đổi'}
+                {saving ? tx('Đang lưu sản phẩm & ảnh...', 'Saving product & image...') : tx('Lưu thay đổi', 'Save Changes')}
               </button>
             </div>
           </form>
@@ -1085,54 +1170,55 @@ export default function ProductManagementPage() {
       )}
 
       {unitModal && unitProduct && (
-        <Modal title={`Đơn vị tính — ${unitProduct.productName}`} onClose={() => setUnitModal(false)}>
+        <Modal title={tx(`Đơn vị tính — ${unitProduct.productName}`, `Units — ${unitProduct.productName}`)} onClose={() => setUnitModal(false)}>
           <div className="space-y-5">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-              Đơn vị chuẩn: <strong>{unitProduct.baseUnitName}</strong>. Mọi tồn kho đều được tự động quy đổi về đơn vị này.
+              {tx('Đơn vị chuẩn:', 'Base unit:')} <strong>{unitProduct.baseUnitName}</strong>.{' '}
+              {tx('Mọi tồn kho đều được tự động quy đổi về đơn vị này.', 'All inventory quantities are automatically converted to this unit.')}
             </div>
 
             <div className="overflow-hidden rounded-xl border border-slate-200">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-400"><tr><th className="px-4 py-3">Đơn vị</th><th className="px-4 py-3">Quy đổi</th><th className="px-4 py-3 text-right">Thao tác</th></tr></thead>
+                <thead className="bg-slate-50 text-xs uppercase text-slate-400"><tr><th className="px-4 py-3">{tx('Đơn vị', 'Unit')}</th><th className="px-4 py-3">{tx('Quy đổi', 'Conversion')}</th><th className="px-4 py-3 text-right">{tx('Thao tác', 'Actions')}</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
-                  {productUnits.map((item) => <tr key={item.id}><td className="px-4 py-3 font-semibold">{item.unitName} {item.baseUnit && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">Chuẩn</span>}</td><td className="px-4 py-3 text-slate-600">1 {item.unitName} = {Number(item.conversionRate).toLocaleString('vi-VN')} {unitProduct.baseUnitName}</td><td className="px-4 py-3"><div className="flex justify-end gap-2"><button type="button" disabled={item.baseUnit} onClick={() => editUnit(item)} className="rounded-lg border p-2 text-slate-600 disabled:opacity-30" title="Sửa tỷ lệ"><Pencil className="h-4 w-4" /></button><button type="button" disabled={item.baseUnit} onClick={() => void deactivateUnit(item.id)} className="rounded-lg border p-2 text-red-600 disabled:opacity-30" title="Xóa đơn vị"><Archive className="h-4 w-4" /></button></div></td></tr>)}
+                  {productUnits.map((item) => <tr key={item.id}><td className="px-4 py-3 font-semibold">{item.unitName} {item.baseUnit && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">{tx('Chuẩn', 'Base')}</span>}</td><td className="px-4 py-3 text-slate-600">1 {item.unitName} = {Number(item.conversionRate).toLocaleString(intlLocale)} {unitProduct.baseUnitName}</td><td className="px-4 py-3"><div className="flex justify-end gap-2"><button type="button" disabled={item.baseUnit} onClick={() => editUnit(item)} className="rounded-lg border p-2 text-slate-600 disabled:opacity-30" title={tx('Sửa tỷ lệ', 'Edit rate')}><Pencil className="h-4 w-4" /></button><button type="button" disabled={item.baseUnit} onClick={() => void deactivateUnit(item.id)} className="rounded-lg border p-2 text-red-600 disabled:opacity-30" title={tx('Xóa đơn vị', 'Delete unit')}><Archive className="h-4 w-4" /></button></div></td></tr>)}
                 </tbody>
               </table>
             </div>
 
             <form onSubmit={saveUnit} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-              <FormField label="Đơn vị quy đổi"><select required disabled={Boolean(editingProductUnit)} value={unitForm.unitId} onChange={(e) => setUnitForm({ ...unitForm, unitId: e.target.value })} className="form-input"><option value="">Chọn đơn vị</option>{units.filter((unit) => unit.id !== unitProduct.baseUnitId && !productUnits.some((configured) => configured.unitId === unit.id && configured.id !== editingProductUnit?.id)).map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></FormField>
-              <FormField label={`1 đơn vị bằng bao nhiêu ${unitProduct.baseUnitName}`}><input required type="text" inputMode="decimal" pattern="^(?:0|[1-9]\d*)(?:[.,]\d{0,6})?$" title="Nhập số lớn hơn 0, tối đa 6 chữ số thập phân" value={unitForm.conversionRate} onChange={(e) => { const value = e.target.value; if (/^\d*(?:[.,]\d{0,6})?$/.test(value)) setUnitForm({ ...unitForm, conversionRate: value }); }} className="form-input" placeholder="Ví dụ: 10" /></FormField>
-              <div className="flex gap-2"><button disabled={saving} type="submit" className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{editingProductUnit ? 'Cập nhật' : 'Thêm'}</button>{editingProductUnit && <button type="button" onClick={() => { setEditingProductUnit(null); setUnitForm({ unitId: '', conversionRate: '1' }); }} className="rounded-xl border px-4 py-3 text-sm font-bold">Hủy</button>}</div>
+              <FormField label={tx('Đơn vị quy đổi', 'Conversion Unit')}><select required disabled={Boolean(editingProductUnit)} value={unitForm.unitId} onChange={(e) => setUnitForm({ ...unitForm, unitId: e.target.value })} className="form-input"><option value="">{tx('Chọn đơn vị', 'Select unit')}</option>{units.filter((unit) => unit.id !== unitProduct.baseUnitId && !productUnits.some((configured) => configured.unitId === unit.id && configured.id !== editingProductUnit?.id)).map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></FormField>
+              <FormField label={tx(`1 đơn vị bằng bao nhiêu ${unitProduct.baseUnitName}`, `1 unit equals how many ${unitProduct.baseUnitName}`)}><input required type="text" inputMode="decimal" pattern="^(?:0|[1-9]\d*)(?:[.,]\d{0,6})?$" title={tx('Nhập số lớn hơn 0, tối đa 6 chữ số thập phân', 'Enter a number greater than 0, up to 6 decimal places')} value={unitForm.conversionRate} onChange={(e) => { const value = e.target.value; if (/^\d*(?:[.,]\d{0,6})?$/.test(value)) setUnitForm({ ...unitForm, conversionRate: value }); }} className="form-input" placeholder={tx('Ví dụ: 10', 'e.g. 10')} /></FormField>
+              <div className="flex gap-2"><button disabled={saving} type="submit" className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{editingProductUnit ? tx('Cập nhật', 'Update') : tx('Thêm', 'Add')}</button>{editingProductUnit && <button type="button" onClick={() => { setEditingProductUnit(null); setUnitForm({ unitId: '', conversionRate: '1' }); }} className="rounded-xl border px-4 py-3 text-sm font-bold">{tx('Hủy', 'Cancel')}</button>}</div>
             </form>
           </div>
         </Modal>
       )}
 
       {priceModal && priceProduct && (
-        <Modal title={`Bảng giá — ${priceProduct.productName}`} onClose={() => setPriceModal(false)} wide>
+        <Modal title={tx(`Bảng giá — ${priceProduct.productName}`, `Price List — ${priceProduct.productName}`)} onClose={() => setPriceModal(false)} wide>
           <div className="space-y-5">
             <div className="flex justify-end">
-              <button type="button" onClick={() => void togglePriceHistory()} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-950 hover:bg-slate-100"><History className="h-4 w-4" /> {showPriceHistory ? 'Giá hiện hành' : 'Lịch sử giá'}</button>
+              <button type="button" onClick={() => void togglePriceHistory()} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-950 hover:bg-slate-100"><History className="h-4 w-4" /> {showPriceHistory ? tx('Giá hiện hành', 'Current Prices') : tx('Lịch sử giá', 'Price History')}</button>
             </div>
 
             {showPriceHistory ? (
               <div className="overflow-hidden rounded-xl border border-slate-200">
-                <table className="w-full table-fixed text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-400"><tr><th className="px-3 py-3">Đơn vị</th><th className="px-3 py-3">Giá bán</th><th className="px-3 py-3">Số lượng</th><th className="px-3 py-3">Đơn giá</th><th className="w-56 px-3 py-3">Hiệu lực</th><th className="w-36 px-3 py-3">Trạng thái</th></tr></thead><tbody className="divide-y divide-slate-100">{priceHistory.map((item) => <tr key={`${item.id}-${item.effectiveFrom}`}><td className="break-words px-3 py-3 font-semibold">{item.unitName}</td><td className="break-words px-3 py-3 font-medium text-slate-700">{item.ruleName}</td><td className="px-3 py-3 text-slate-600">1 {item.unitName}</td><td className="px-3 py-3 font-bold">{formatVnd(item.salePrice)}</td><td className="px-3 py-3 text-xs text-slate-500">{formatDateTime(item.effectiveFrom)}{item.effectiveTo ? ` → ${formatDateTime(item.effectiveTo)}` : ' → hiện tại'}</td><td className="px-3 py-3"><StatusBadge status={item.status} /></td></tr>)}</tbody></table>
-                {!priceHistory.length && <div className="p-6 text-center text-sm text-slate-400">Chưa có lịch sử thay đổi giá</div>}
+                <table className="w-full table-fixed text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-400"><tr><th className="px-3 py-3">{tx('Đơn vị', 'Unit')}</th><th className="px-3 py-3">{tx('Giá bán', 'Price Rule')}</th><th className="px-3 py-3">{tx('Số lượng', 'Quantity')}</th><th className="px-3 py-3">{tx('Đơn giá', 'Unit Price')}</th><th className="w-56 px-3 py-3">{tx('Hiệu lực', 'Effective Period')}</th><th className="w-36 px-3 py-3">{tx('Trạng thái', 'Status')}</th></tr></thead><tbody className="divide-y divide-slate-100">{priceHistory.map((item) => <tr key={`${item.id}-${item.effectiveFrom}`}><td className="break-words px-3 py-3 font-semibold">{item.unitName}</td><td className="break-words px-3 py-3 font-medium text-slate-700">{item.ruleName}</td><td className="px-3 py-3 text-slate-600">1 {item.unitName}</td><td className="px-3 py-3 font-bold">{formatVnd(item.salePrice, intlLocale, locale)}</td><td className="px-3 py-3 text-xs text-slate-500">{formatDateTime(item.effectiveFrom, intlLocale)}{item.effectiveTo ? ` → ${formatDateTime(item.effectiveTo, intlLocale)}` : tx(' → hiện tại', ' → present')}</td><td className="px-3 py-3"><StatusBadge status={item.status} /></td></tr>)}</tbody></table>
+                {!priceHistory.length && <div className="p-6 text-center text-sm text-slate-400">{tx('Chưa có lịch sử thay đổi giá', 'No price change history yet')}</div>}
               </div>
             ) : (
               <>
                 <div className="overflow-hidden rounded-xl border border-slate-200">
-                  <table className="w-full table-fixed text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-400"><tr><th className="px-3 py-3">Đơn vị</th><th className="px-3 py-3">Giá bán</th><th className="px-3 py-3">Số lượng</th><th className="px-3 py-3">Đơn giá</th><th className="w-28 px-3 py-3 text-right">Thao tác</th></tr></thead><tbody className="divide-y divide-slate-100">{prices.map((item) => <tr key={item.id}><td className="break-words px-3 py-3 font-semibold">{item.unitName}</td><td className="break-words px-3 py-3 font-medium text-slate-700">{item.ruleName}</td><td className="px-3 py-3 text-slate-600">1 {item.unitName}</td><td className="px-3 py-3 font-black text-slate-900">{formatVnd(item.salePrice)}</td><td className="px-3 py-3"><div className="flex justify-end gap-2"><button type="button" onClick={() => editPrice(item)} className="rounded-lg border p-2 text-slate-600" title="Sửa giá"><Pencil className="h-4 w-4" /></button><button type="button" onClick={() => void deactivatePrice(item.id)} className="rounded-lg border p-2 text-red-600" title="Ngừng áp dụng"><Archive className="h-4 w-4" /></button></div></td></tr>)}</tbody></table>
-                  {!prices.length && <div className="p-6 text-center text-sm text-slate-400">Chưa thiết lập giá bán cho sản phẩm</div>}
+                  <table className="w-full table-fixed text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-400"><tr><th className="px-3 py-3">{tx('Đơn vị', 'Unit')}</th><th className="px-3 py-3">{tx('Giá bán', 'Price Rule')}</th><th className="px-3 py-3">{tx('Số lượng', 'Quantity')}</th><th className="px-3 py-3">{tx('Đơn giá', 'Unit Price')}</th><th className="w-28 px-3 py-3 text-right">{tx('Thao tác', 'Actions')}</th></tr></thead><tbody className="divide-y divide-slate-100">{prices.map((item) => <tr key={item.id}><td className="break-words px-3 py-3 font-semibold">{item.unitName}</td><td className="break-words px-3 py-3 font-medium text-slate-700">{item.ruleName}</td><td className="px-3 py-3 text-slate-600">1 {item.unitName}</td><td className="px-3 py-3 font-black text-slate-900">{formatVnd(item.salePrice, intlLocale, locale)}</td><td className="px-3 py-3"><div className="flex justify-end gap-2"><button type="button" onClick={() => editPrice(item)} className="rounded-lg border p-2 text-slate-600" title={tx('Sửa giá', 'Edit price')}><Pencil className="h-4 w-4" /></button><button type="button" onClick={() => void deactivatePrice(item.id)} className="rounded-lg border p-2 text-red-600" title={tx('Ngừng áp dụng', 'Deactivate')}><Archive className="h-4 w-4" /></button></div></td></tr>)}</tbody></table>
+                  {!prices.length && <div className="p-6 text-center text-sm text-slate-400">{tx('Chưa thiết lập giá bán cho sản phẩm', 'No sale prices configured for this product')}</div>}
                 </div>
 
                 <form onSubmit={savePrice} className="grid gap-4 sm:grid-cols-2">
-                  <FormField label="Đơn vị bán"><select required disabled={Boolean(editingPrice)} value={priceForm.productUnitId} onChange={(e) => setPriceForm({ ...priceForm, productUnitId: e.target.value })} className="form-input"><option value="">Chọn đơn vị</option>{productUnits.map((unit) => <option key={unit.id} value={unit.id}>{unit.unitName}{unit.baseUnit ? ' (chuẩn)' : ''}</option>)}</select></FormField>
-                  <FormField label="Giá bán" hint="Ví dụ: Giá mặc định, giá sỉ"><input maxLength={150} value={priceForm.ruleName} onChange={(e) => setPriceForm({ ...priceForm, ruleName: e.target.value })} className="form-input" placeholder="Tự đặt tên hoặc để trống" /></FormField>
-                  <FormField label="Đơn giá"><input required type="text" inputMode="decimal" value={priceForm.salePrice} onChange={(e) => { const value = e.target.value; if (/^\d*(?:[.,]\d{0,2})?$/.test(value)) setPriceForm({ ...priceForm, salePrice: value }); }} className="form-input" placeholder="Ví dụ: 150000" /></FormField>
-                  <div className="flex gap-2 sm:col-span-2"><button disabled={saving} type="submit" className="flex-1 rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{editingPrice ? 'Cập nhật giá' : 'Thêm giá bán'}</button>{editingPrice && <button type="button" onClick={() => { setEditingPrice(null); setPriceForm({ productUnitId: '', salePrice: '', ruleName: '' }); }} className="rounded-xl border px-5 py-3 text-sm font-bold">Hủy</button>}</div>
+                  <FormField label={tx('Đơn vị bán', 'Sale Unit')}><select required disabled={Boolean(editingPrice)} value={priceForm.productUnitId} onChange={(e) => setPriceForm({ ...priceForm, productUnitId: e.target.value })} className="form-input"><option value="">{tx('Chọn đơn vị', 'Select unit')}</option>{productUnits.map((unit) => <option key={unit.id} value={unit.id}>{unit.unitName}{unit.baseUnit ? tx(' (chuẩn)', ' (base)') : ''}</option>)}</select></FormField>
+                  <FormField label={tx('Giá bán', 'Price Rule')} hint={tx('Ví dụ: Giá mặc định, giá sỉ', 'e.g. Default price, wholesale price')}><input maxLength={150} value={priceForm.ruleName} onChange={(e) => setPriceForm({ ...priceForm, ruleName: e.target.value })} className="form-input" placeholder={tx('Tự đặt tên hoặc để trống', 'Enter a name or leave blank')} /></FormField>
+                  <FormField label={tx('Đơn giá', 'Unit Price')}><input required type="text" inputMode="decimal" value={priceForm.salePrice} onChange={(e) => { const value = e.target.value; if (/^\d*(?:[.,]\d{0,2})?$/.test(value)) setPriceForm({ ...priceForm, salePrice: value }); }} className="form-input" placeholder={tx('Ví dụ: 150000', 'e.g. 150000')} /></FormField>
+                  <div className="flex gap-2 sm:col-span-2"><button disabled={saving} type="submit" className="flex-1 rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{editingPrice ? tx('Cập nhật giá', 'Update Price') : tx('Thêm giá bán', 'Add Price')}</button>{editingPrice && <button type="button" onClick={() => { setEditingPrice(null); setPriceForm({ productUnitId: '', salePrice: '', ruleName: '' }); }} className="rounded-xl border px-5 py-3 text-sm font-bold">{tx('Hủy', 'Cancel')}</button>}</div>
                 </form>
               </>
             )}
@@ -1161,17 +1247,18 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
 }
 
 function ProductTable({ items, onAddToOrder, onEdit, onUnits, onPrices, onDeactivate }: { items: Product[]; onAddToOrder: (item: Product) => void; onEdit: (item: Product) => void; onUnits: (item: Product) => void; onPrices: (item: Product) => void; onDeactivate: (id: number) => void }) {
-  if (!items.length) return <EmptyState label="Chưa có sản phẩm phù hợp" />;
+  const { tx, intlLocale } = useI18n();
+  if (!items.length) return <EmptyState label={tx('Chưa có sản phẩm phù hợp', 'No matching products found')} />;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase text-slate-400">
           <tr>
-            <th className="px-5 py-3">Sản phẩm</th>
-            <th className="px-5 py-3">Danh mục</th>
-            <th className="px-5 py-3">Số lượng</th>
-            <th className="px-5 py-3">Trạng thái</th>
-            <th className="px-5 py-3 text-right">Thao tác</th>
+            <th className="px-5 py-3">{tx('Sản phẩm', 'Product')}</th>
+            <th className="px-5 py-3">{tx('Danh mục', 'Category')}</th>
+            <th className="px-5 py-3">{tx('Số lượng', 'Quantity')}</th>
+            <th className="px-5 py-3">{tx('Trạng thái', 'Status')}</th>
+            <th className="px-5 py-3 text-right">{tx('Thao tác', 'Actions')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -1199,14 +1286,14 @@ function ProductTable({ items, onAddToOrder, onEdit, onUnits, onPrices, onDeacti
                   </div>
                 </div>
               </td>
-              <td className="px-5 py-4 text-slate-600">{item.categoryName || 'Chưa phân loại'}</td>
-              <td className="px-5 py-4 font-semibold text-slate-700">{Number(item.quantityOnHand || 0).toLocaleString('vi-VN')} {item.baseUnitName || 'đơn vị'}</td>
+              <td className="px-5 py-4 text-slate-600">{item.categoryName || tx('Chưa phân loại', 'Uncategorized')}</td>
+              <td className="px-5 py-4 font-semibold text-slate-700">{Number(item.quantityOnHand || 0).toLocaleString(intlLocale)} {item.baseUnitName || tx('đơn vị', 'unit')}</td>
               <td className="px-5 py-4"><StatusBadge status={item.status} /></td>
               <td className="px-5 py-4">
                 <div className="flex justify-end gap-2">
-                  <button disabled={item.status !== 'ACTIVE'} onClick={() => onAddToOrder(item)} className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30" title="Thêm vào đơn hàng"><ShoppingCart className="h-4 w-4" /></button>
-                  <button onClick={() => onPrices(item)} className="rounded-lg border border-slate-200 p-2 text-emerald-600 hover:bg-emerald-50" title="Quản lý giá bán"><CircleDollarSign className="h-4 w-4" /></button>
-                  <button onClick={() => onUnits(item)} className="rounded-lg border border-slate-200 p-2 text-indigo-600 hover:bg-indigo-50" title="Quản lý đơn vị tính"><Ruler className="h-4 w-4" /></button>
+                  <button disabled={item.status !== 'ACTIVE'} onClick={() => onAddToOrder(item)} className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30" title={tx('Thêm vào đơn hàng', 'Add to order')}><ShoppingCart className="h-4 w-4" /></button>
+                  <button onClick={() => onPrices(item)} className="rounded-lg border border-slate-200 p-2 text-emerald-600 hover:bg-emerald-50" title={tx('Quản lý giá bán', 'Manage prices')}><CircleDollarSign className="h-4 w-4" /></button>
+                  <button onClick={() => onUnits(item)} className="rounded-lg border border-slate-200 p-2 text-indigo-600 hover:bg-indigo-50" title={tx('Quản lý đơn vị tính', 'Manage units')}><Ruler className="h-4 w-4" /></button>
                   <RowActions inactive={item.status === 'INACTIVE'} onEdit={() => onEdit(item)} onDeactivate={() => onDeactivate(item.id)} />
                 </div>
               </td>
@@ -1219,16 +1306,19 @@ function ProductTable({ items, onAddToOrder, onEdit, onUnits, onPrices, onDeacti
 }
 
 function CategoryTable({ items, onEdit, onDeactivate }: { items: Category[]; onEdit: (item: Category) => void; onDeactivate: (id: number) => void }) {
-  if (!items.length) return <EmptyState label="Chưa có danh mục phù hợp" />;
-  return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">Mã</th><th className="px-5 py-3">Tên danh mục</th><th className="px-5 py-3">Mô tả</th><th className="px-5 py-3">Trạng thái</th><th className="px-5 py-3 text-right">Thao tác</th></tr></thead><tbody className="divide-y divide-slate-100">{items.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-5 py-4 font-mono text-xs font-bold">{item.categoryCode}</td><td className="px-5 py-4 font-bold text-slate-900">{item.categoryName}</td><td className="max-w-xs truncate px-5 py-4 text-slate-500">{item.description || '—'}</td><td className="px-5 py-4"><StatusBadge status={item.status} /></td><td className="px-5 py-4"><RowActions inactive={item.status === 'INACTIVE'} onEdit={() => onEdit(item)} onDeactivate={() => onDeactivate(item.id)} /></td></tr>)}</tbody></table></div>;
+  const { tx } = useI18n();
+  if (!items.length) return <EmptyState label={tx('Chưa có danh mục phù hợp', 'No matching categories found')} />;
+  return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{tx('Mã', 'Code')}</th><th className="px-5 py-3">{tx('Tên danh mục', 'Category Name')}</th><th className="px-5 py-3">{tx('Mô tả', 'Description')}</th><th className="px-5 py-3">{tx('Trạng thái', 'Status')}</th><th className="px-5 py-3 text-right">{tx('Thao tác', 'Actions')}</th></tr></thead><tbody className="divide-y divide-slate-100">{items.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-5 py-4 font-mono text-xs font-bold">{item.categoryCode}</td><td className="px-5 py-4 font-bold text-slate-900">{item.categoryName}</td><td className="max-w-xs truncate px-5 py-4 text-slate-500">{item.description || '—'}</td><td className="px-5 py-4"><StatusBadge status={item.status} /></td><td className="px-5 py-4"><RowActions inactive={item.status === 'INACTIVE'} onEdit={() => onEdit(item)} onDeactivate={() => onDeactivate(item.id)} /></td></tr>)}</tbody></table></div>;
 }
 
 function RowActions({ inactive, onEdit, onDeactivate }: { inactive: boolean; onEdit: () => void; onDeactivate: () => void }) {
-  return <div className="flex justify-end gap-2"><button onClick={onEdit} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100" title="Chỉnh sửa"><Pencil className="h-4 w-4" /></button><button disabled={inactive} onClick={onDeactivate} className="rounded-lg border border-slate-200 p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30" title="Vô hiệu hóa"><Archive className="h-4 w-4" /></button></div>;
+  const { tx } = useI18n();
+  return <div className="flex justify-end gap-2"><button onClick={onEdit} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100" title={tx('Chỉnh sửa', 'Edit')}><Pencil className="h-4 w-4" /></button><button disabled={inactive} onClick={onDeactivate} className="rounded-lg border border-slate-200 p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30" title={tx('Vô hiệu hóa', 'Deactivate')}><Archive className="h-4 w-4" /></button></div>;
 }
 
 function StatusBadge({ status }: { status: Status }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng sử dụng'}</span>;
+  const { tx } = useI18n();
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{status === 'ACTIVE' ? tx('Đang hoạt động', 'Active') : tx('Ngừng sử dụng', 'Inactive')}</span>;
 }
 
 function EmptyState({ label }: { label: string }) {
@@ -1236,7 +1326,8 @@ function EmptyState({ label }: { label: string }) {
 }
 
 function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
-  return <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"><div className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl ${wide ? 'max-w-5xl' : 'max-w-2xl'}`}><div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4"><h2 className="text-lg font-black text-slate-950">{title}</h2><button onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button></div><div className="p-6">{children}</div></div></div>;
+  const { tx } = useI18n();
+  return <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"><div className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl ${wide ? 'max-w-5xl' : 'max-w-2xl'}`}><div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4"><h2 className="text-lg font-black text-slate-950">{title}</h2><button onClick={onClose} aria-label={tx('Đóng', 'Close')} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button></div><div className="p-6">{children}</div></div></div>;
 }
 
 function FormField({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -1248,19 +1339,21 @@ function SelectControl({ value, onChange, children }: { value: string; onChange:
 }
 
 function StatusSelect({ value, onChange }: { value: Status; onChange: (value: Status) => void }) {
-  return <select value={value} onChange={(e) => onChange(e.target.value as Status)} className="form-input"><option value="ACTIVE">Đang hoạt động</option><option value="INACTIVE">Ngừng sử dụng</option></select>;
+  const { tx } = useI18n();
+  return <select value={value} onChange={(e) => onChange(e.target.value as Status)} className="form-input"><option value="ACTIVE">{tx('Đang hoạt động', 'Active')}</option><option value="INACTIVE">{tx('Ngừng sử dụng', 'Inactive')}</option></select>;
 }
 
 function SubmitButton({ saving }: { saving: boolean }) {
-  return <button disabled={saving} type="submit" className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50">{saving ? 'Đang lưu...' : 'Lưu thay đổi'}</button>;
+  const { tx } = useI18n();
+  return <button disabled={saving} type="submit" className="w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50">{saving ? tx('Đang lưu...', 'Saving...') : tx('Lưu thay đổi', 'Save Changes')}</button>;
 }
 
-function formatVnd(value: number) {
-  return `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
+function formatVnd(value: number, intlLocale: string, locale: string) {
+  return `${Number(value || 0).toLocaleString(intlLocale)} ${locale === 'en' ? 'VND' : '₫'}`;
 }
 
-function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat('vi-VN', {
+function formatDateTime(value: string, intlLocale: string) {
+  return new Intl.DateTimeFormat(intlLocale, {
     dateStyle: 'short',
     timeStyle: 'short',
   }).format(new Date(value));
@@ -1271,8 +1364,8 @@ function parseQuantity(value: string) {
   return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 1000) / 1000 : 0;
 }
 
-function formatQuantity(value: number) {
-  return Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+function formatQuantity(value: number, intlLocale: string) {
+  return Number(value || 0).toLocaleString(intlLocale, { maximumFractionDigits: 3 });
 }
 
 function formatQuantityInput(value: number) {
