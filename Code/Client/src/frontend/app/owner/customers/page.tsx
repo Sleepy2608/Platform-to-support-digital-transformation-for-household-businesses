@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@/app/lib/apiClient';
+import { useI18n, getStoredLocale } from '@/app/lib/i18n';
 
 interface CustomerListItem {
   id: number;
@@ -34,6 +35,7 @@ interface PagedResult {
 }
 
 export default function OwnerCustomerDirectoryPage() {
+  const { tx, intlLocale } = useI18n();
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(0);
@@ -59,7 +61,8 @@ export default function OwnerCustomerDirectoryPage() {
       setTotalElements(data.totalElements);
       setTotalPages(data.totalPages);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách khách hàng');
+      const fallback = getStoredLocale() === 'en' ? 'Unable to load customer list' : 'Không thể tải danh sách khách hàng';
+      setError(err instanceof Error ? err.message : fallback);
     } finally {
       setLoading(false);
     }
@@ -77,7 +80,7 @@ export default function OwnerCustomerDirectoryPage() {
       const detail = await apiClient.get<CustomerDetail>(`/api/customers/${customerId}`);
       setEditingCustomer(detail);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải thông tin khách hàng');
+      setError(err instanceof Error ? err.message : tx('Không thể tải thông tin khách hàng', 'Unable to load customer details'));
     } finally {
       setEditLoadingId(null);
     }
@@ -86,11 +89,18 @@ export default function OwnerCustomerDirectoryPage() {
   const handleToggleStatus = async (customer: CustomerListItem) => {
     const nextStatus = customer.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
     if (nextStatus === 'INACTIVE' && customer.debtBalance > 0) {
-      setError(`Không thể vô hiệu hóa khách hàng "${customer.customerName}" vì còn nợ ${formatVnd(customer.debtBalance)}`);
+      setError(
+        tx(
+          `Không thể vô hiệu hóa khách hàng "${customer.customerName}" vì còn nợ ${formatVnd(customer.debtBalance, intlLocale)}`,
+          `Cannot deactivate "${customer.customerName}" because they still owe ${formatVnd(customer.debtBalance, intlLocale)}`
+        )
+      );
       return;
     }
-    const action = nextStatus === 'INACTIVE' ? 'vô hiệu hóa' : 'kích hoạt lại';
-    if (!window.confirm(`Xác nhận ${action} khách hàng "${customer.customerName}"?`)) return;
+    const confirmMsg = nextStatus === 'INACTIVE'
+      ? tx(`Xác nhận vô hiệu hóa khách hàng "${customer.customerName}"?`, `Deactivate customer "${customer.customerName}"?`)
+      : tx(`Xác nhận kích hoạt lại khách hàng "${customer.customerName}"?`, `Reactivate customer "${customer.customerName}"?`);
+    if (!window.confirm(confirmMsg)) return;
 
     setTogglingId(customer.id);
     setError('');
@@ -100,7 +110,7 @@ export default function OwnerCustomerDirectoryPage() {
       });
       await search(keyword, status, page);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái');
+      setError(err instanceof Error ? err.message : tx('Không thể cập nhật trạng thái', 'Unable to update status'));
     } finally {
       setTogglingId(null);
     }
@@ -118,15 +128,17 @@ export default function OwnerCustomerDirectoryPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>
-              Quản lý Khách hàng
+              {tx('Quản lý Khách hàng', 'Customer Management')}
             </h1>
             <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-              {totalElements ? `${totalElements} khách hàng trong cửa hàng` : 'Tra cứu, thêm mới và chỉnh sửa thông tin khách hàng.'}
+              {totalElements
+                ? tx(`${totalElements} khách hàng trong cửa hàng`, `${totalElements} customers in store`)
+                : tx('Tra cứu, thêm mới và chỉnh sửa thông tin khách hàng.', 'Search, add, and manage customer records.')}
             </p>
           </div>
           <div className="flex items-center gap-3 self-start sm:self-auto">
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
-              Khách hàng
+              {tx('Khách hàng', 'Customers')}
             </span>
             <button
               type="button"
@@ -134,7 +146,7 @@ export default function OwnerCustomerDirectoryPage() {
               className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs sm:text-sm font-bold hover:bg-slate-800 transition-colors shadow-xs cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
-              Thêm khách hàng
+              {tx('Thêm khách hàng', 'Add Customer')}
             </button>
           </div>
         </div>
@@ -147,7 +159,7 @@ export default function OwnerCustomerDirectoryPage() {
               type="text"
               value={keyword}
               onChange={(e) => { setKeyword(e.target.value); setPage(0); }}
-              placeholder="Tìm kiếm theo tên, SĐT hoặc mã KH..."
+              placeholder={tx('Tìm kiếm theo tên, SĐT hoặc mã KH...', 'Search by name, phone, or customer code...')}
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
             />
           </div>
@@ -156,15 +168,16 @@ export default function OwnerCustomerDirectoryPage() {
             onChange={(e) => { setStatus(e.target.value); setPage(0); }}
             className="px-4 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-slate-900/10 cursor-pointer min-w-[170px]"
           >
-            <option value="">Tất cả trạng thái</option>
-            <option value="ACTIVE">Hoạt động</option>
-            <option value="INACTIVE">Vô hiệu hóa</option>
+            <option value="">{tx('Tất cả trạng thái', 'All Statuses')}</option>
+            <option value="ACTIVE">{tx('Hoạt động', 'Active')}</option>
+            <option value="INACTIVE">{tx('Vô hiệu hóa', 'Inactive')}</option>
           </select>
           <button
             type="button"
             onClick={() => void search(keyword, status, page)}
             className="p-2.5 bg-white border border-slate-200 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition cursor-pointer shadow-2xs"
-            title="Tải lại"
+            title={tx('Tải lại', 'Refresh')}
+            aria-label={tx('Tải lại', 'Refresh')}
           >
             <RefreshCw className="w-4 h-4" />
           </button>
@@ -181,13 +194,13 @@ export default function OwnerCustomerDirectoryPage() {
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
           {loading ? (
             <div className="flex h-48 items-center justify-center gap-2 text-sm text-slate-500 font-medium">
-              <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> Đang tải...
+              <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> {tx('Đang tải...', 'Loading...')}
             </div>
           ) : customers.length === 0 ? (
             <div className="flex h-48 flex-col items-center justify-center gap-3 text-slate-400">
               <UserCircle className="h-10 w-10 opacity-40" />
               <p className="font-semibold text-sm">
-                {keyword || status ? 'Không tìm thấy khách hàng phù hợp' : 'Chưa có khách hàng nào'}
+                {keyword || status ? tx('Không tìm thấy khách hàng phù hợp', 'No matching customers found') : tx('Chưa có khách hàng nào', 'No customers yet')}
               </p>
               {!keyword && !status && (
                 <button
@@ -195,7 +208,7 @@ export default function OwnerCustomerDirectoryPage() {
                   onClick={() => setShowAddModal(true)}
                   className="mt-1 px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-slate-800 transition cursor-pointer"
                 >
-                  + Thêm khách hàng đầu tiên
+                  {tx('+ Thêm khách hàng đầu tiên', '+ Add your first customer')}
                 </button>
               )}
             </div>
@@ -204,13 +217,13 @@ export default function OwnerCustomerDirectoryPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/60 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="px-5 py-3.5">Mã KH</th>
-                    <th className="px-5 py-3.5">Họ và tên</th>
-                    <th className="px-5 py-3.5">Số điện thoại</th>
-                    <th className="px-5 py-3.5">Email</th>
-                    <th className="px-5 py-3.5">Dư nợ</th>
-                    <th className="px-5 py-3.5">Trạng thái</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    <th className="px-5 py-3.5">{tx('Mã KH', 'Code')}</th>
+                    <th className="px-5 py-3.5">{tx('Họ và tên', 'Full Name')}</th>
+                    <th className="px-5 py-3.5">{tx('Số điện thoại', 'Phone')}</th>
+                    <th className="px-5 py-3.5">{tx('Email', 'Email')}</th>
+                    <th className="px-5 py-3.5">{tx('Dư nợ', 'Debt Balance')}</th>
+                    <th className="px-5 py-3.5">{tx('Trạng thái', 'Status')}</th>
+                    <th className="px-5 py-3.5 text-right">{tx('Thao tác', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -251,7 +264,7 @@ export default function OwnerCustomerDirectoryPage() {
                       </td>
                       <td className="px-5 py-4">
                         <span className={`font-bold ${c.debtBalance > 0 ? 'text-amber-700' : 'text-slate-500'}`}>
-                          {formatVnd(c.debtBalance)}
+                          {formatVnd(c.debtBalance, intlLocale)}
                         </span>
                       </td>
                       <td className="px-5 py-4">
@@ -263,7 +276,7 @@ export default function OwnerCustomerDirectoryPage() {
                           }`}
                         >
                           <span className={`h-1.5 w-1.5 rounded-full ${c.status === 'ACTIVE' ? 'bg-emerald-600' : 'bg-slate-400'}`} />
-                          {c.status === 'ACTIVE' ? 'Hoạt động' : 'Vô hiệu hóa'}
+                          {c.status === 'ACTIVE' ? tx('Hoạt động', 'Active') : tx('Vô hiệu hóa', 'Inactive')}
                         </span>
                       </td>
                       <td className="px-5 py-4">
@@ -271,7 +284,8 @@ export default function OwnerCustomerDirectoryPage() {
                           <Link
                             href={`/owner/customers/${c.id}/purchase-history`}
                             className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
-                            title="Xem lịch sử giao dịch"
+                            title={tx('Xem lịch sử giao dịch', 'View transaction history')}
+                            aria-label={tx('Xem lịch sử giao dịch', 'View transaction history')}
                           >
                             <Eye className="h-4 w-4" />
                           </Link>
@@ -280,7 +294,8 @@ export default function OwnerCustomerDirectoryPage() {
                             disabled={editLoadingId === c.id}
                             onClick={() => void handleOpenEdit(c.id)}
                             className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 transition-colors cursor-pointer"
-                            title="Chỉnh sửa"
+                            title={tx('Chỉnh sửa', 'Edit')}
+                            aria-label={tx('Chỉnh sửa', 'Edit')}
                           >
                             {editLoadingId === c.id
                               ? <Loader2 className="h-4 w-4 animate-spin" />
@@ -295,7 +310,8 @@ export default function OwnerCustomerDirectoryPage() {
                                 ? 'border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-700 hover:border-red-200'
                                 : 'border-slate-200 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
                             }`}
-                            title={c.status === 'ACTIVE' ? 'Vô hiệu hóa' : 'Kích hoạt lại'}
+                            title={c.status === 'ACTIVE' ? tx('Vô hiệu hóa', 'Deactivate') : tx('Kích hoạt lại', 'Reactivate')}
+                            aria-label={c.status === 'ACTIVE' ? tx('Vô hiệu hóa', 'Deactivate') : tx('Kích hoạt lại', 'Reactivate')}
                           >
                             <Power className="h-4 w-4" />
                           </button>
@@ -312,7 +328,7 @@ export default function OwnerCustomerDirectoryPage() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-sm shadow-2xs">
             <span className="font-semibold text-slate-500">
-              Trang {page + 1} / {totalPages}
+              {tx(`Trang ${page + 1} / ${totalPages}`, `Page ${page + 1} of ${totalPages}`)}
             </span>
             <div className="flex gap-2">
               <button
@@ -321,7 +337,7 @@ export default function OwnerCustomerDirectoryPage() {
                 onClick={() => setPage((current) => Math.max(0, current - 1))}
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3.5 py-2 font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <ChevronLeft className="h-4 w-4" /> Trước
+                <ChevronLeft className="h-4 w-4" /> {tx('Trước', 'Prev')}
               </button>
               <button
                 type="button"
@@ -329,7 +345,7 @@ export default function OwnerCustomerDirectoryPage() {
                 onClick={() => setPage((current) => current + 1)}
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3.5 py-2 font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Sau <ChevronRight className="h-4 w-4" />
+                {tx('Sau', 'Next')} <ChevronRight className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -360,8 +376,8 @@ export default function OwnerCustomerDirectoryPage() {
   );
 }
 
-function formatVnd(value: number) {
-  return `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
+function formatVnd(value: number, intlLocale: 'vi-VN' | 'en-US') {
+  return `${Number(value || 0).toLocaleString(intlLocale)} ₫`;
 }
 
 interface AddCustomerModalProps {
@@ -370,6 +386,7 @@ interface AddCustomerModalProps {
 }
 
 function AddCustomerModal({ onClose, onSuccess }: AddCustomerModalProps) {
+  const { tx } = useI18n();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -381,7 +398,7 @@ function AddCustomerModal({ onClose, onSuccess }: AddCustomerModalProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError('Vui lòng nhập tên khách hàng');
+      setError(tx('Vui lòng nhập tên khách hàng', 'Please enter customer name'));
       return;
     }
 
@@ -397,7 +414,7 @@ function AddCustomerModal({ onClose, onSuccess }: AddCustomerModalProps) {
       });
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tạo khách hàng');
+      setError(err instanceof Error ? err.message : tx('Không thể tạo khách hàng', 'Unable to create customer'));
     } finally {
       setLoading(false);
     }
@@ -411,9 +428,9 @@ function AddCustomerModal({ onClose, onSuccess }: AddCustomerModalProps) {
             <div className="rounded-lg bg-emerald-100 p-2 text-emerald-700">
               <UserPlus className="h-4 w-4" />
             </div>
-            <h3 className="font-bold text-slate-900 text-base">Thêm khách hàng mới</h3>
+            <h3 className="font-bold text-slate-900 text-base">{tx('Thêm khách hàng mới', 'Add New Customer')}</h3>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <button type="button" onClick={onClose} aria-label={tx('Đóng', 'Close')} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -436,11 +453,11 @@ function AddCustomerModal({ onClose, onSuccess }: AddCustomerModalProps) {
 
           <div className="flex gap-2 pt-2">
             <button type="button" onClick={onClose} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors">
-              Hủy
+              {tx('Hủy', 'Cancel')}
             </button>
             <button type="submit" disabled={loading} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50 transition-colors">
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {loading ? 'Đang tạo...' : 'Tạo khách hàng'}
+              {loading ? tx('Đang tạo...', 'Creating...') : tx('Tạo khách hàng', 'Create Customer')}
             </button>
           </div>
         </form>
@@ -456,6 +473,7 @@ interface EditCustomerModalProps {
 }
 
 function EditCustomerModal({ customer, onClose, onSuccess }: EditCustomerModalProps) {
+  const { tx } = useI18n();
   const [name, setName] = useState(customer.customerName);
   const [phone, setPhone] = useState(customer.phone ?? '');
   const [email, setEmail] = useState(customer.email ?? '');
@@ -467,7 +485,7 @@ function EditCustomerModal({ customer, onClose, onSuccess }: EditCustomerModalPr
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError('Vui lòng nhập tên khách hàng');
+      setError(tx('Vui lòng nhập tên khách hàng', 'Please enter customer name'));
       return;
     }
 
@@ -483,7 +501,7 @@ function EditCustomerModal({ customer, onClose, onSuccess }: EditCustomerModalPr
       });
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể cập nhật khách hàng');
+      setError(err instanceof Error ? err.message : tx('Không thể cập nhật khách hàng', 'Unable to update customer'));
     } finally {
       setLoading(false);
     }
@@ -493,8 +511,8 @@ function EditCustomerModal({ customer, onClose, onSuccess }: EditCustomerModalPr
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h3 className="font-bold text-slate-900 text-base">Chỉnh sửa khách hàng</h3>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <h3 className="font-bold text-slate-900 text-base">{tx('Chỉnh sửa khách hàng', 'Edit Customer')}</h3>
+          <button type="button" onClick={onClose} aria-label={tx('Đóng', 'Close')} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -517,11 +535,11 @@ function EditCustomerModal({ customer, onClose, onSuccess }: EditCustomerModalPr
 
           <div className="flex gap-2 pt-2">
             <button type="button" onClick={onClose} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors">
-              Hủy
+              {tx('Hủy', 'Cancel')}
             </button>
             <button type="submit" disabled={loading} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50 transition-colors">
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {loading ? 'Đang cập nhật...' : 'Cập nhật'}
+              {loading ? tx('Đang cập nhật...', 'Updating...') : tx('Cập nhật', 'Update')}
             </button>
           </div>
         </form>
@@ -539,11 +557,12 @@ interface FormFieldsProps {
 }
 
 function CustomerFormFields({ name, setName, phone, setPhone, email, setEmail, address, setAddress, note, setNote }: FormFieldsProps) {
+  const { tx } = useI18n();
   return (
     <>
       <label className="block">
         <span className="mb-1 block text-xs font-bold text-slate-700">
-          Họ và tên <span className="text-red-500">*</span>
+          {tx('Họ và tên', 'Full Name')} <span className="text-red-500">*</span>
         </span>
         <div className="relative">
           <UserCircle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -552,7 +571,7 @@ function CustomerFormFields({ name, setName, phone, setPhone, email, setEmail, a
             maxLength={150}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ví dụ: Nguyễn Văn An"
+            placeholder={tx('Ví dụ: Nguyễn Văn An', 'e.g. Nguyen Van An')}
             className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-slate-400 transition-all"
           />
         </div>
@@ -561,7 +580,7 @@ function CustomerFormFields({ name, setName, phone, setPhone, email, setEmail, a
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
           <span className="mb-1 block text-xs font-bold text-slate-700">
-            Số điện thoại <span className="text-red-500">*</span>
+            {tx('Số điện thoại', 'Phone Number')} <span className="text-red-500">*</span>
           </span>
           <div className="relative">
             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -577,7 +596,7 @@ function CustomerFormFields({ name, setName, phone, setPhone, email, setEmail, a
           </div>
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-bold text-slate-700">Email</span>
+          <span className="mb-1 block text-xs font-bold text-slate-700">{tx('Email', 'Email')}</span>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
@@ -593,21 +612,21 @@ function CustomerFormFields({ name, setName, phone, setPhone, email, setEmail, a
       </div>
 
       <label className="block">
-        <span className="mb-1 block text-xs font-bold text-slate-700">Địa chỉ</span>
+        <span className="mb-1 block text-xs font-bold text-slate-700">{tx('Địa chỉ', 'Address')}</span>
         <div className="relative">
           <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <input
             maxLength={200}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="Số nhà, đường, quận/huyện..."
+            placeholder={tx('Số nhà, đường, quận/huyện...', 'House number, street, district...')}
             className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-slate-400 transition-all"
           />
         </div>
       </label>
 
       <label className="block">
-        <span className="mb-1 block text-xs font-bold text-slate-700">Ghi chú</span>
+        <span className="mb-1 block text-xs font-bold text-slate-700">{tx('Ghi chú', 'Notes')}</span>
         <div className="relative">
           <FileText className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
           <textarea
@@ -615,7 +634,7 @@ function CustomerFormFields({ name, setName, phone, setPhone, email, setEmail, a
             rows={2}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Ghi chú thêm về khách hàng..."
+            placeholder={tx('Ghi chú thêm về khách hàng...', 'Additional notes about this customer...')}
             className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-slate-400 transition-all resize-none"
           />
         </div>

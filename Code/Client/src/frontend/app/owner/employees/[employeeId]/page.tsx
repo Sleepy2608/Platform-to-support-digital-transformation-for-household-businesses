@@ -8,6 +8,7 @@ import {
   KeyRound, Lock, LockOpen, Trash2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useI18n, getStoredLocale } from '@/app/lib/i18n';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -38,14 +39,6 @@ interface Employee {
 // ─────────────────────────────────────────────────────────────
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
-const STATUS_LABEL: Record<EmployeeStatus, string> = {
-  ACTIVE: 'Đang làm việc',
-  INACTIVE: 'Tạm nghỉ',
-  LOCKED: 'Bị khóa',
-  DEACTIVATED: 'Đã nghỉ',
-  PENDING_VERIFICATION: 'Chờ xác thực',
-};
-
 const STATUS_STYLE: Record<EmployeeStatus, string> = {
   ACTIVE: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
   INACTIVE: 'bg-amber-50 text-amber-700 border border-amber-200',
@@ -58,9 +51,9 @@ function getInitials(name: string) {
   return name.split(' ').map((w) => w[0]).slice(-2).join('').toUpperCase();
 }
 
-function formatDate(d: string | null) {
+function formatDate(d: string | null, intlLocale: 'vi-VN' | 'en-US') {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('vi-VN');
+  return new Date(d).toLocaleDateString(intlLocale);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -70,6 +63,14 @@ export default function EmployeeDetailPage() {
   const router = useRouter();
   const params = useParams();
   const employeeId = params?.employeeId as string;
+  const { tx, intlLocale } = useI18n();
+  const statusLabel: Record<EmployeeStatus, string> = {
+    ACTIVE: tx('Đang làm việc', 'Active'),
+    INACTIVE: tx('Tạm nghỉ', 'On Leave'),
+    LOCKED: tx('Bị khóa', 'Locked'),
+    DEACTIVATED: tx('Đã nghỉ', 'Deactivated'),
+    PENDING_VERIFICATION: tx('Chờ xác thực', 'Pending Verification'),
+  };
 
   const [token, setToken] = useState('');
   const [employee, setEmployee] = useState<Employee | null>(null);
@@ -121,10 +122,11 @@ export default function EmployeeDetailPage() {
             terminationDate: emp.terminationDate ?? '',
           });
         } else {
-          showToast('error', json.message ?? 'Không tìm thấy nhân viên');
+          const fallback = getStoredLocale() === 'en' ? 'Employee not found' : 'Không tìm thấy nhân viên';
+          showToast('error', json.message ?? fallback);
         }
       })
-      .catch(() => showToast('error', 'Lỗi kết nối'))
+      .catch(() => showToast('error', getStoredLocale() === 'en' ? 'Connection error' : 'Lỗi kết nối'))
       .finally(() => setLoading(false));
   }, [token, employeeId]);
 
@@ -152,12 +154,12 @@ export default function EmployeeDetailPage() {
       const json = await res.json();
       if (json.success) {
         setEmployee(json.data);
-        showToast('success', 'Đã cập nhật thông tin nhân viên');
+        showToast('success', tx('Đã cập nhật thông tin nhân viên', 'Employee details updated'));
       } else {
-        showToast('error', json.message ?? 'Cập nhật thất bại');
+        showToast('error', json.message ?? tx('Cập nhật thất bại', 'Update failed'));
       }
     } catch {
-      showToast('error', 'Lỗi kết nối');
+      showToast('error', tx('Lỗi kết nối', 'Connection error'));
     } finally {
       setSaving(false);
     }
@@ -176,12 +178,12 @@ export default function EmployeeDetailPage() {
       if (json.success) {
         setEmployee(json.data);
         setForm(f => ({ ...f, status: json.data.status }));
-        showToast('success', action === 'lock' ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản');
+        showToast('success', action === 'lock' ? tx('Đã khóa tài khoản', 'Account locked') : tx('Đã mở khóa tài khoản', 'Account unlocked'));
       } else {
-        showToast('error', json.message ?? 'Thao tác thất bại');
+        showToast('error', json.message ?? tx('Thao tác thất bại', 'Operation failed'));
       }
     } catch {
-      showToast('error', 'Lỗi kết nối');
+      showToast('error', tx('Lỗi kết nối', 'Connection error'));
     }
   }
 
@@ -196,16 +198,16 @@ export default function EmployeeDetailPage() {
       if (json.success) {
         setResetResult(json.data);
       } else {
-        showToast('error', json.message ?? 'Reset thất bại');
+        showToast('error', json.message ?? tx('Reset thất bại', 'Password reset failed'));
       }
     } catch {
-      showToast('error', 'Lỗi kết nối');
+      showToast('error', tx('Lỗi kết nối', 'Connection error'));
     }
   }
 
   // ─── Delete ───
   async function handleDelete() {
-    if (!confirm('Bạn có chắc muốn xóa nhân viên này? Hành động này không thể hoàn tác.')) return;
+    if (!confirm(tx('Bạn có chắc muốn xóa nhân viên này? Hành động này không thể hoàn tác.', 'Are you sure you want to delete this employee? This action cannot be undone.'))) return;
     try {
       const res = await fetch(`${API_BASE}/api/owner/employees/${employeeId}`, {
         method: 'DELETE',
@@ -213,13 +215,13 @@ export default function EmployeeDetailPage() {
       });
       const json = await res.json();
       if (json.success) {
-        showToast('success', 'Đã xóa nhân viên');
+        showToast('success', tx('Đã xóa nhân viên', 'Employee deleted'));
         setTimeout(() => router.push('/owner/employees'), 1200);
       } else {
-        showToast('error', json.message ?? 'Xóa thất bại');
+        showToast('error', json.message ?? tx('Xóa thất bại', 'Delete failed'));
       }
     } catch {
-      showToast('error', 'Lỗi kết nối');
+      showToast('error', tx('Lỗi kết nối', 'Connection error'));
     }
   }
 
@@ -238,9 +240,9 @@ export default function EmployeeDetailPage() {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-400">
         <AlertCircle className="w-10 h-10" />
-        <p>Không tìm thấy nhân viên</p>
+        <p>{tx('Không tìm thấy nhân viên', 'Employee not found')}</p>
         <button onClick={() => router.back()} className="text-slate-900 font-semibold text-sm hover:underline">
-          ← Quay lại
+          {tx('← Quay lại', '← Back')}
         </button>
       </div>
     );
@@ -276,7 +278,8 @@ export default function EmployeeDetailPage() {
             <button
               onClick={() => router.push('/owner/employees')}
               className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 hover:bg-slate-50 transition cursor-pointer shadow-2xs"
-              title="Quay lại danh sách"
+              title={tx('Quay lại danh sách', 'Back to list')}
+              aria-label={tx('Quay lại danh sách', 'Back to list')}
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -293,7 +296,7 @@ export default function EmployeeDetailPage() {
           {/* Action Buttons */}
           <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700 mr-1">
-              Nhân viên
+              {tx('Nhân viên', 'Employee')}
             </span>
             <button
               onClick={handleLock}
@@ -303,20 +306,20 @@ export default function EmployeeDetailPage() {
                   : 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100'}`}
             >
               {employee.status === 'LOCKED'
-                ? <><LockOpen className="w-4 h-4" /> Mở khóa</>
-                : <><Lock className="w-4 h-4" /> Khóa tài khoản</>}
+                ? <><LockOpen className="w-4 h-4" /> {tx('Mở khóa', 'Unlock')}</>
+                : <><Lock className="w-4 h-4" /> {tx('Khóa tài khoản', 'Lock Account')}</>}
             </button>
             <button
               onClick={handleResetPassword}
               className="flex items-center gap-2 px-3.5 py-2 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs sm:text-sm font-bold hover:bg-blue-100 transition cursor-pointer shadow-2xs"
             >
-              <KeyRound className="w-4 h-4" /> Cấp mật khẩu
+              <KeyRound className="w-4 h-4" /> {tx('Cấp mật khẩu', 'Reset Password')}
             </button>
             <button
               onClick={handleDelete}
               className="flex items-center gap-2 px-3.5 py-2 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs sm:text-sm font-bold hover:bg-red-100 transition cursor-pointer shadow-2xs"
             >
-              <Trash2 className="w-4 h-4" /> Xóa
+              <Trash2 className="w-4 h-4" /> {tx('Xóa', 'Delete')}
             </button>
           </div>
         </div>
@@ -341,19 +344,19 @@ export default function EmployeeDetailPage() {
               <p className="font-bold text-slate-900">{employee.fullName}</p>
               <p className="text-slate-500 text-xs">@{employee.username}</p>
               <span className={`inline-flex items-center mt-2 px-3 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[employee.status]}`}>
-                {STATUS_LABEL[employee.status]}
+                {statusLabel[employee.status]}
               </span>
             </div>
           </div>
 
           {/* Read-only info */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Thông tin hệ thống</h3>
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">{tx('Thông tin hệ thống', 'System Info')}</h3>
             <InfoRow icon={<Mail className="w-4 h-4" />} label="Email" value={employee.email ?? '—'} />
-            <InfoRow icon={<Phone className="w-4 h-4" />} label="Điện thoại" value={employee.phone ?? '—'} />
-            <InfoRow icon={<UserCircle className="w-4 h-4" />} label="Ngày sinh" value={formatDate(employee.dateOfBirth)} />
-            <InfoRow icon={<Calendar className="w-4 h-4" />} label="Ngày tạo" value={formatDate(employee.createdAt)} />
-            <InfoRow icon={<Calendar className="w-4 h-4" />} label="Cập nhật lần cuối" value={formatDate(employee.updatedAt)} />
+            <InfoRow icon={<Phone className="w-4 h-4" />} label={tx('Điện thoại', 'Phone')} value={employee.phone ?? '—'} />
+            <InfoRow icon={<UserCircle className="w-4 h-4" />} label={tx('Ngày sinh', 'Date of Birth')} value={formatDate(employee.dateOfBirth, intlLocale)} />
+            <InfoRow icon={<Calendar className="w-4 h-4" />} label={tx('Ngày tạo', 'Created Date')} value={formatDate(employee.createdAt, intlLocale)} />
+            <InfoRow icon={<Calendar className="w-4 h-4" />} label={tx('Cập nhật lần cuối', 'Last Updated')} value={formatDate(employee.updatedAt, intlLocale)} />
           </div>
         </div>
 
@@ -363,14 +366,14 @@ export default function EmployeeDetailPage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
             <div className="flex items-center gap-2 mb-5">
               <Briefcase className="w-4 h-4 text-slate-500" />
-              <h2 className="font-bold text-slate-900">Thông tin công việc</h2>
-              <span className="text-xs text-slate-400 font-normal ml-1">— Owner có thể chỉnh sửa</span>
+              <h2 className="font-bold text-slate-900">{tx('Thông tin công việc', 'Employment Details')}</h2>
+              <span className="text-xs text-slate-400 font-normal ml-1">{tx('— Owner có thể chỉnh sửa', '— Editable by owner')}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {/* Full Name */}
               <div className="sm:col-span-2 space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600">Họ và tên</label>
+                <label className="text-xs font-semibold text-slate-600">{tx('Họ và tên', 'Full Name')}</label>
                 <input
                   id="detail-fullname"
                   type="text"
@@ -382,34 +385,34 @@ export default function EmployeeDetailPage() {
 
               {/* Position */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600">Chức vụ</label>
+                <label className="text-xs font-semibold text-slate-600">{tx('Chức vụ', 'Position')}</label>
                 <input
                   id="detail-position"
                   type="text"
                   value={form.position}
                   onChange={(e) => setForm(f => ({ ...f, position: e.target.value }))}
-                  placeholder="vd: Thu ngân, Thủ kho"
+                  placeholder={tx('vd: Thu ngân, Thủ kho', 'e.g. Cashier, Stock Clerk')}
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-400 transition"
                 />
               </div>
 
               {/* Status */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600">Trạng thái</label>
+                <label className="text-xs font-semibold text-slate-600">{tx('Trạng thái', 'Status')}</label>
                 <select
                   id="detail-status"
                   value={form.status}
                   onChange={(e) => setForm(f => ({ ...f, status: e.target.value as EmployeeStatus }))}
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-400 transition text-slate-700 cursor-pointer"
                 >
-                  <option value="ACTIVE">Đang làm việc</option>
-                  <option value="INACTIVE">Tạm nghỉ</option>
+                  <option value="ACTIVE">{tx('Đang làm việc', 'Active')}</option>
+                  <option value="INACTIVE">{tx('Tạm nghỉ', 'On Leave')}</option>
                 </select>
               </div>
 
               {/* Join Date */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600">Ngày vào làm</label>
+                <label className="text-xs font-semibold text-slate-600">{tx('Ngày vào làm', 'Join Date')}</label>
                 <input
                   id="detail-join-date"
                   type="date"
@@ -421,7 +424,7 @@ export default function EmployeeDetailPage() {
 
               {/* Termination Date */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600">Ngày nghỉ việc</label>
+                <label className="text-xs font-semibold text-slate-600">{tx('Ngày nghỉ việc', 'Termination Date')}</label>
                 <input
                   id="detail-termination-date"
                   type="date"
@@ -440,7 +443,7 @@ export default function EmployeeDetailPage() {
                 className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 disabled:opacity-60 transition cursor-pointer"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+                {saving ? tx('Đang lưu...', 'Saving...') : tx('Lưu thay đổi', 'Save Changes')}
               </button>
             </div>
           </div>
@@ -449,16 +452,16 @@ export default function EmployeeDetailPage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
             <div className="flex items-center gap-2 mb-4">
               <UserCircle className="w-4 h-4 text-slate-500" />
-              <h2 className="font-bold text-slate-900">Hồ sơ cá nhân</h2>
-              <span className="text-xs text-slate-400 font-normal ml-1">— Nhân viên tự cập nhật</span>
+              <h2 className="font-bold text-slate-900">{tx('Hồ sơ cá nhân', 'Personal Profile')}</h2>
+              <span className="text-xs text-slate-400 font-normal ml-1">{tx('— Nhân viên tự cập nhật', '— Self-managed by employee')}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <ReadOnlyField label="CCCD/CMND" value={employee.nationalId ?? '—'} />
-              <ReadOnlyField label="Giới tính" value={
-                employee.gender === 'MALE' ? 'Nam' : employee.gender === 'FEMALE' ? 'Nữ' : employee.gender ?? '—'
+              <ReadOnlyField label={tx('CCCD/CMND', 'National ID')} value={employee.nationalId ?? '—'} />
+              <ReadOnlyField label={tx('Giới tính', 'Gender')} value={
+                employee.gender === 'MALE' ? tx('Nam', 'Male') : employee.gender === 'FEMALE' ? tx('Nữ', 'Female') : employee.gender ?? '—'
               } />
-              <ReadOnlyField label="Ngày sinh" value={formatDate(employee.dateOfBirth)} />
-              <ReadOnlyField label="Địa chỉ" value={employee.address ?? '—'} />
+              <ReadOnlyField label={tx('Ngày sinh', 'Date of Birth')} value={formatDate(employee.dateOfBirth, intlLocale)} />
+              <ReadOnlyField label={tx('Địa chỉ', 'Address')} value={employee.address ?? '—'} />
             </div>
           </div>
         </div>
@@ -484,12 +487,12 @@ export default function EmployeeDetailPage() {
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-slate-900">Mật khẩu đã được đặt lại</h2>
+                  <h2 className="font-bold text-slate-900">{tx('Mật khẩu đã được đặt lại', 'Password Reset')}</h2>
                   <p className="text-xs text-slate-500">@{resetResult.username}</p>
                 </div>
               </div>
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5">
-                <p className="text-xs text-slate-500 mb-2 font-medium">Mật khẩu tạm thời</p>
+                <p className="text-xs text-slate-500 mb-2 font-medium">{tx('Mật khẩu tạm thời', 'Temporary Password')}</p>
                 <div className="flex items-center justify-between gap-3">
                   <code className="text-lg font-bold text-slate-900 tracking-widest">
                     {resetResult.temporaryPassword}
@@ -504,19 +507,19 @@ export default function EmployeeDetailPage() {
                   >
                     {copied
                       ? <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      : <span className="text-xs font-semibold">Copy</span>}
+                      : <span className="text-xs font-semibold">{tx('Sao chép', 'Copy')}</span>}
                   </button>
                 </div>
               </div>
               <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-5 text-xs text-amber-700">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                <span>Hãy thông báo mật khẩu này trực tiếp cho nhân viên và yêu cầu đổi ngay khi đăng nhập.</span>
+                <span>{tx('Hãy thông báo mật khẩu này trực tiếp cho nhân viên và yêu cầu đổi ngay khi đăng nhập.', 'Share this password directly with the employee and ask them to change it upon signing in.')}</span>
               </div>
               <button
                 onClick={() => { setResetResult(null); setCopied(false); }}
                 className="w-full py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition cursor-pointer"
               >
-                Đóng
+                {tx('Đóng', 'Close')}
               </button>
             </motion.div>
           </motion.div>

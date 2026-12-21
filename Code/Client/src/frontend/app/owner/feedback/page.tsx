@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '@/app/lib/apiClient';
+import { useI18n, type Locale } from '@/app/lib/i18n';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -57,13 +58,6 @@ interface FeedbackHistory {
 // ─────────────────────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────────────────────
-const STATUS_LABEL: Record<FeedbackStatus, string> = {
-  NEW: 'Mới',
-  IN_PROGRESS: 'Đang xử lý',
-  RESOLVED: 'Đã giải quyết',
-  CLOSED: 'Đã đóng',
-};
-
 const STATUS_STYLE: Record<FeedbackStatus, string> = {
   NEW: 'bg-amber-50 text-amber-700 border border-amber-200',
   IN_PROGRESS: 'bg-blue-50 text-blue-700 border border-blue-200',
@@ -71,12 +65,33 @@ const STATUS_STYLE: Record<FeedbackStatus, string> = {
   CLOSED: 'bg-slate-100 text-slate-500 border border-slate-200',
 };
 
+const EN_FEEDBACK_TYPE_LABELS: Record<string, string> = {
+  BUG: 'Bug Report',
+  BUG_REPORT: 'Bug Report',
+  FEATURE: 'Feature Request',
+  FEATURE_REQUEST: 'Feature Request',
+  SUPPORT: 'Technical Support',
+  TECHNICAL: 'Technical Support',
+  TECHNICAL_SUPPORT: 'Technical Support',
+  BILLING: 'Billing & Subscription',
+  PAYMENT: 'Billing & Payment',
+  COMPLAINT: 'Complaint',
+  SUGGESTION: 'Suggestion',
+  GENERAL: 'General Inquiry',
+  OTHER: 'Other',
+};
+
+function localizeFeedbackTypeLabel(code: string, fallbackLabel: string, locale: Locale): string {
+  if (locale !== 'en') return fallbackLabel;
+  return EN_FEEDBACK_TYPE_LABELS[code.toUpperCase()] ?? fallbackLabel;
+}
+
 // ─────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────
-function formatDateTime(d: string | null) {
+function formatDateTime(d: string | null, intlLocale: 'vi-VN' | 'en-US') {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('vi-VN', {
+  return new Date(d).toLocaleDateString(intlLocale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -85,9 +100,9 @@ function formatDateTime(d: string | null) {
   });
 }
 
-function formatDate(d: string | null) {
+function formatDate(d: string | null, intlLocale: 'vi-VN' | 'en-US') {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('vi-VN', {
+  return new Date(d).toLocaleDateString(intlLocale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -98,6 +113,14 @@ function formatDate(d: string | null) {
 // Main Page
 // ─────────────────────────────────────────────────────────────
 export default function FeedbackPage() {
+  const { locale, tx, intlLocale } = useI18n();
+  const statusLabel: Record<FeedbackStatus, string> = {
+    NEW: tx('Mới', 'New'),
+    IN_PROGRESS: tx('Đang xử lý', 'In Progress'),
+    RESOLVED: tx('Đã giải quyết', 'Resolved'),
+    CLOSED: tx('Đã đóng', 'Closed'),
+  };
+
   // Feedback types
   const [feedbackTypes, setFeedbackTypes] = useState<FeedbackType[]>([]);
   const [loadingTypes, setLoadingTypes] = useState(true);
@@ -170,15 +193,15 @@ export default function FeedbackPage() {
     setSubmitSuccess('');
 
     if (!selectedTypeId) {
-      setSubmitError('Vui lòng chọn loại hỗ trợ');
+      setSubmitError(tx('Vui lòng chọn loại hỗ trợ', 'Please select a support category'));
       return;
     }
     if (!subject.trim()) {
-      setSubmitError('Vui lòng nhập tiêu đề');
+      setSubmitError(tx('Vui lòng nhập tiêu đề', 'Please enter a subject'));
       return;
     }
     if (!content.trim()) {
-      setSubmitError('Vui lòng nhập nội dung hỗ trợ');
+      setSubmitError(tx('Vui lòng nhập nội dung hỗ trợ', 'Please enter your message'));
       return;
     }
 
@@ -191,11 +214,11 @@ export default function FeedbackPage() {
       });
       setSubject('');
       setContent('');
-      setSubmitSuccess('Gửi hỗ trợ thành công! Chúng tôi sẽ hỗ trợ bạn trong thời gian sớm nhất.');
+      setSubmitSuccess(tx('Gửi hỗ trợ thành công! Chúng tôi sẽ hỗ trợ bạn trong thời gian sớm nhất.', 'Support request submitted! We will get back to you as soon as possible.'));
       void loadFeedbacks(0);
       setPage(0);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Không thể gửi hỗ trợ');
+      setSubmitError(err instanceof Error ? err.message : tx('Không thể gửi hỗ trợ', 'Unable to submit support request'));
     } finally {
       setSubmitting(false);
     }
@@ -227,15 +250,15 @@ export default function FeedbackPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>
-              Hỗ trợ
+              {tx('Hỗ trợ', 'Support')}
             </h1>
             <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-              Gửi yêu cầu hỗ trợ về dịch vụ
+              {tx('Gửi yêu cầu hỗ trợ về dịch vụ', 'Submit a service support request')}
             </p>
           </div>
           <div className="flex items-center gap-3 self-start sm:self-auto">
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
-              Hỗ trợ
+              {tx('Hỗ trợ', 'Support')}
             </span>
           </div>
         </div>
@@ -253,8 +276,8 @@ export default function FeedbackPage() {
                 <MessageSquare className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900">Gửi hỗ trợ mới</h2>
-                <p className="text-xs text-slate-500 font-medium">Chia sẻ ý kiến, báo lỗi hoặc yêu cầu hỗ trợ</p>
+                <h2 className="text-base font-bold text-slate-900">{tx('Gửi hỗ trợ mới', 'New Support Request')}</h2>
+                <p className="text-xs text-slate-500 font-medium">{tx('Chia sẻ ý kiến, báo lỗi hoặc yêu cầu hỗ trợ', 'Share feedback, report an issue, or request help')}</p>
               </div>
             </div>
           </div>
@@ -278,7 +301,7 @@ export default function FeedbackPage() {
             {/* Feedback Type */}
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">
-                Loại hỗ trợ <span className="text-red-500">*</span>
+                {tx('Loại hỗ trợ', 'Category')} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
@@ -290,13 +313,13 @@ export default function FeedbackPage() {
                   className="w-full appearance-none rounded-xl border border-slate-200 bg-white pl-10 pr-10 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/10 transition cursor-pointer disabled:bg-slate-50 disabled:text-slate-400"
                 >
                   {loadingTypes ? (
-                    <option value="">Đang tải loại hỗ trợ...</option>
+                    <option value="">{tx('Đang tải loại hỗ trợ...', 'Loading categories...')}</option>
                   ) : feedbackTypes.length === 0 ? (
-                    <option value="">Chưa có loại hỗ trợ</option>
+                    <option value="">{tx('Chưa có loại hỗ trợ', 'No categories available')}</option>
                   ) : (
                     feedbackTypes.map((type) => (
                       <option key={type.code} value={type.code}>
-                        {type.label}
+                        {localizeFeedbackTypeLabel(type.code, type.label, locale)}
                       </option>
                     ))
                   )}
@@ -308,7 +331,7 @@ export default function FeedbackPage() {
             {/* Subject */}
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">
-                Tiêu đề <span className="text-red-500">*</span>
+                {tx('Tiêu đề', 'Subject')} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <FileText className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
@@ -316,7 +339,7 @@ export default function FeedbackPage() {
                   type="text"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Nhập tiêu đề hỗ trợ..."
+                  placeholder={tx('Nhập tiêu đề hỗ trợ...', 'Enter request subject...')}
                   maxLength={255}
                   required
                   className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/10 transition"
@@ -327,12 +350,12 @@ export default function FeedbackPage() {
             {/* Content */}
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">
-                Nội dung <span className="text-red-500">*</span>
+                {tx('Nội dung', 'Message')} <span className="text-red-500">*</span>
               </label>
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Mô tả chi tiết vấn đề hoặc ý kiến của bạn..."
+                placeholder={tx('Mô tả chi tiết vấn đề hoặc ý kiến của bạn...', 'Describe your issue or feedback in detail...')}
                 rows={5}
                 maxLength={2000}
                 required
@@ -340,7 +363,7 @@ export default function FeedbackPage() {
               />
               <div className="mt-1.5 flex justify-end">
                 <span className="text-xs text-slate-400 font-medium">
-                  {content.length}/2000 ký tự
+                  {tx(`${content.length}/2000 ký tự`, `${content.length}/2000 characters`)}
                 </span>
               </div>
             </div>
@@ -357,7 +380,7 @@ export default function FeedbackPage() {
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                {submitting ? 'Đang gửi...' : 'Gửi hỗ trợ'}
+                {submitting ? tx('Đang gửi...', 'Submitting...') : tx('Gửi hỗ trợ', 'Submit Request')}
               </button>
             </div>
           </form>
@@ -377,9 +400,11 @@ export default function FeedbackPage() {
                   <Clock className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">Hỗ trợ đã gửi</h2>
+                  <h2 className="text-base font-bold text-slate-900">{tx('Hỗ trợ đã gửi', 'Submitted Requests')}</h2>
                   <p className="text-xs text-slate-500 font-medium">
-                    {totalElements > 0 ? `${totalElements} hỗ trợ đã gửi` : 'Danh sách hỗ trợ đã gửi của bạn'}
+                    {totalElements > 0
+                      ? tx(`${totalElements} hỗ trợ đã gửi`, `${totalElements} submitted requests`)
+                      : tx('Danh sách hỗ trợ đã gửi của bạn', 'Your submitted support requests')}
                   </p>
                 </div>
               </div>
@@ -388,10 +413,10 @@ export default function FeedbackPage() {
                 onClick={() => void loadFeedbacks(page)}
                 disabled={loadingList}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
-                title="Tải lại"
+                title={tx('Tải lại', 'Refresh')}
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingList ? 'animate-spin' : ''}`} />
-                Tải lại
+                {tx('Tải lại', 'Refresh')}
               </button>
             </div>
           </div>
@@ -399,13 +424,13 @@ export default function FeedbackPage() {
           {loadingList ? (
             <div className="flex h-48 items-center justify-center gap-2 text-sm text-slate-500 font-medium">
               <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
-              Đang tải...
+              {tx('Đang tải...', 'Loading...')}
             </div>
           ) : feedbacks.length === 0 ? (
             <div className="flex h-48 flex-col items-center justify-center gap-3 text-slate-400">
               <MessageSquare className="h-10 w-10 opacity-40" />
-              <p className="font-semibold text-sm">Bạn chưa gửi hỗ trợ nào</p>
-              <p className="text-xs">Sử dụng biểu mẫu bên trên để gửi hỗ trợ</p>
+              <p className="font-semibold text-sm">{tx('Bạn chưa gửi hỗ trợ nào', 'You have not submitted any requests yet')}</p>
+              <p className="text-xs">{tx('Sử dụng biểu mẫu bên trên để gửi hỗ trợ', 'Use the form above to submit a request')}</p>
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
@@ -432,18 +457,18 @@ export default function FeedbackPage() {
                           feedback.status === 'IN_PROGRESS' ? 'bg-blue-500' :
                           feedback.status === 'RESOLVED' ? 'bg-emerald-500' : 'bg-slate-400'
                         }`} />
-                        {STATUS_LABEL[feedback.status]}
+                        {statusLabel[feedback.status]}
                       </span>
                     </div>
                     <p className="mt-1 font-bold text-slate-900 truncate">{feedback.subject}</p>
                     <div className="mt-0.5 flex items-center gap-3 text-xs text-slate-500">
                       <span className="flex items-center gap-1">
                         <Tag className="h-3 w-3" />
-                        {feedback.feedbackTypeLabel}
+                        {localizeFeedbackTypeLabel(feedback.feedbackType, feedback.feedbackTypeLabel, locale)}
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        {formatDate(feedback.createdAt)}
+                        {formatDate(feedback.createdAt, intlLocale)}
                       </span>
                     </div>
                   </div>
@@ -459,7 +484,7 @@ export default function FeedbackPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-slate-100 px-6 py-4 text-sm">
               <span className="font-semibold text-slate-500">
-                Trang {page + 1} / {totalPages}
+                {tx(`Trang ${page + 1} / ${totalPages}`, `Page ${page + 1} of ${totalPages}`)}
               </span>
               <div className="flex gap-2">
                 <button
@@ -468,7 +493,7 @@ export default function FeedbackPage() {
                   onClick={() => setPage((current) => Math.max(0, current - 1))}
                   className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3.5 py-2 font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <ChevronLeft className="h-4 w-4" /> Trước
+                  <ChevronLeft className="h-4 w-4" /> {tx('Trước', 'Prev')}
                 </button>
                 <button
                   type="button"
@@ -476,7 +501,7 @@ export default function FeedbackPage() {
                   onClick={() => setPage((current) => current + 1)}
                   className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3.5 py-2 font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Sau <ChevronRight className="h-4 w-4" />
+                  {tx('Sau', 'Next')} <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -509,12 +534,13 @@ export default function FeedbackPage() {
                     <MessageSquare className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-900">Chi tiết hỗ trợ</h3>
+                    <h3 className="font-bold text-slate-900">{tx('Chi tiết hỗ trợ', 'Support Request Details')}</h3>
                     <p className="text-xs text-slate-500 font-mono">#{viewingFeedback.id}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setViewingFeedback(null)}
+                  aria-label={tx('Đóng', 'Close')}
                   className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
                 >
                   <X className="h-5 w-5" />
@@ -526,7 +552,7 @@ export default function FeedbackPage() {
                 {loadingDetail ? (
                   <div className="flex h-32 items-center justify-center gap-2 text-sm text-slate-500">
                     <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
-                    Đang tải chi tiết...
+                    {tx('Đang tải chi tiết...', 'Loading details...')}
                   </div>
                 ) : (
                   <>
@@ -538,18 +564,18 @@ export default function FeedbackPage() {
                           viewingFeedback.status === 'IN_PROGRESS' ? 'bg-blue-500' :
                           viewingFeedback.status === 'RESOLVED' ? 'bg-emerald-500' : 'bg-slate-400'
                         }`} />
-                        {STATUS_LABEL[viewingFeedback.status]}
+                        {statusLabel[viewingFeedback.status]}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
                         <Tag className="h-3 w-3" />
-                        {viewingFeedback.feedbackTypeLabel}
+                        {localizeFeedbackTypeLabel(viewingFeedback.feedbackType, viewingFeedback.feedbackTypeLabel, locale)}
                       </span>
                     </div>
 
                     {/* Subject */}
                     <div>
                       <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                        Tiêu đề
+                        {tx('Tiêu đề', 'Subject')}
                       </h4>
                       <p className="font-bold text-slate-900">{viewingFeedback.subject}</p>
                     </div>
@@ -557,7 +583,7 @@ export default function FeedbackPage() {
                     {/* Content */}
                     <div>
                       <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                        Nội dung
+                        {tx('Nội dung', 'Message')}
                       </h4>
                       <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
                         <p className="whitespace-pre-wrap text-sm text-slate-700 leading-relaxed">
@@ -570,7 +596,7 @@ export default function FeedbackPage() {
                     {viewingFeedback.adminResponse && (
                       <div>
                         <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                          Phản hồi từ quản trị viên
+                          {tx('Phản hồi từ quản trị viên', 'Admin Response')}
                         </h4>
                         <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
                           <p className="whitespace-pre-wrap text-sm text-emerald-800 leading-relaxed">
@@ -583,14 +609,14 @@ export default function FeedbackPage() {
                     {viewingHistory.length > 0 && (
                       <div>
                         <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                          Lịch sử trao đổi
+                          {tx('Lịch sử trao đổi', 'Activity History')}
                         </h4>
                         <div className="space-y-2">
                           {viewingHistory.map((item) => (
                             <div key={item.id} className="rounded-xl border border-slate-200 p-3">
                               <div className="flex items-center justify-between gap-3 text-xs">
-                                <span className="font-bold text-slate-700">{item.performedByName || 'Người dùng'}</span>
-                                <span className="text-slate-400">{formatDateTime(item.createdAt)}</span>
+                                <span className="font-bold text-slate-700">{item.performedByName || tx('Người dùng', 'User')}</span>
+                                <span className="text-slate-400">{formatDateTime(item.createdAt, intlLocale)}</span>
                               </div>
                               <p className="mt-1 text-xs font-semibold text-slate-500">{item.action}</p>
                               {item.action === 'RESPONSE_ADDED' && item.newValue && (
@@ -609,19 +635,19 @@ export default function FeedbackPage() {
                     <div className="border-t border-slate-100 pt-4">
                       <div className="grid grid-cols-2 gap-4 text-xs">
                         <div>
-                          <span className="font-semibold text-slate-500">Ngày gửi:</span>
-                          <p className="mt-0.5 font-semibold text-slate-700">{formatDateTime(viewingFeedback.createdAt)}</p>
+                          <span className="font-semibold text-slate-500">{tx('Ngày gửi:', 'Submitted:')}</span>
+                          <p className="mt-0.5 font-semibold text-slate-700">{formatDateTime(viewingFeedback.createdAt, intlLocale)}</p>
                         </div>
                         {viewingFeedback.resolvedAt && (
                           <div>
-                            <span className="font-semibold text-slate-500">Ngày giải quyết:</span>
-                            <p className="mt-0.5 font-semibold text-emerald-700">{formatDateTime(viewingFeedback.resolvedAt)}</p>
+                            <span className="font-semibold text-slate-500">{tx('Ngày giải quyết:', 'Resolved:')}</span>
+                            <p className="mt-0.5 font-semibold text-emerald-700">{formatDateTime(viewingFeedback.resolvedAt, intlLocale)}</p>
                           </div>
                         )}
                         {viewingFeedback.updatedAt && viewingFeedback.updatedAt !== viewingFeedback.createdAt && (
                           <div>
-                            <span className="font-semibold text-slate-500">Cập nhật lần cuối:</span>
-                            <p className="mt-0.5 font-semibold text-slate-700">{formatDateTime(viewingFeedback.updatedAt)}</p>
+                            <span className="font-semibold text-slate-500">{tx('Cập nhật lần cuối:', 'Last updated:')}</span>
+                            <p className="mt-0.5 font-semibold text-slate-700">{formatDateTime(viewingFeedback.updatedAt, intlLocale)}</p>
                           </div>
                         )}
                       </div>
@@ -636,7 +662,7 @@ export default function FeedbackPage() {
                   onClick={() => setViewingFeedback(null)}
                   className="w-full rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 transition"
                 >
-                  Đóng
+                  {tx('Đóng', 'Close')}
                 </button>
               </div>
             </motion.div>
