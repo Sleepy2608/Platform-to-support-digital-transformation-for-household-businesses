@@ -1,6 +1,6 @@
 ## Các tính năng đã hoàn thành (Completed Features)
 
-> Danh sách dưới đây được tổng hợp theo **14 Epic trên Jira** (có thể xem ở mục [Project Progress](docs/project-progress-and-feature/project-progress.md)) và các task đã được đánh dấu **Done / hoàn thành** trong tiến độ hiện tại.
+> Danh sách dưới đây được tổng hợp theo **14 Epic trên Jira** (có thể xem ở mục [Project Progress](project-progress.md)) và các task đã được đánh dấu **Done / hoàn thành** trong tiến độ hiện tại.
 
 ### EPIC-01: Project Foundation & System Design
 
@@ -304,7 +304,8 @@ Dựa trên trạng thái hiện tại của các task trong Jira, dự án hi�
 | User Manual | ✅ Hoàn thành |
 | Technical / AI Documentation | ✅ Hoàn thành |
 | UML Diagram | ❌ Chưa hoàn thành |
-| Release Package | ✅ Hoàn thành (Release v1.0.0) |
+| Release Package | ✅ Hoàn thành (Release v1.1.0) |
+| Bilingual Interface (`VI \| EN` i18n) | ✅ Hoàn thành (56 pages + 4 role portals + PDF export) |
 
 ---
 

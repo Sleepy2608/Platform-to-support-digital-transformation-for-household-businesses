@@ -1,9 +1,9 @@
 # 📚 TỔNG HỢP TOÀN BỘ TÀI LIỆU DỰ ÁN HBDT (MASTER DOCUMENTATION INDEX)
 
 > **Dự án:** Nền tảng Hỗ trợ Chuyển đổi Số cho Hộ Kinh doanh (Platform to Support Digital Transformation for Household Businesses - HBDT)  
-> **Phiên bản tài liệu:** 2.7 (Chuẩn hóa Production, OpenAPI 3.0 & Jira API Automation)  
-> **Ngày cập nhật:** 29/11/2026  
-> **Trạng thái:** 14/14 Epic hoàn thành (100% `Done` trên Jira), 45/45 Test Cases thông qua (`Passed`), 3/3 CI/CD Jobs xanh lá (`Success`).
+> **Phiên bản tài liệu:** 2.8 (Bổ sung Đa ngôn ngữ `VI | EN` v1.1.0, Chuẩn hóa Production & OpenAPI 3.0)  
+> **Ngày cập nhật:** 21/12/2026  
+> **Trạng thái:** 14/14 Epic hoàn thành (100% `Done` trên Jira), 50/50 Test Cases thông qua (`Passed`), 114/114 Frontend Unit Tests (`Passed`), 3/3 CI/CD Jobs xanh lá (`Success`).
 
 ---
 
@@ -112,7 +112,8 @@ docs/
 | Thư mục / Tài liệu | Phiên bản | Nội dung cốt lõi |
 | :--- | :---: | :--- |
 | [system-implementation/system-implementation.md](system-implementation/system-implementation.md) | **v1.2** | Tài liệu Hiện thực hóa Hệ thống: Công nghệ sử dụng, giải pháp kỹ thuật, cơ chế Idempotency chống trừ trùng lặp, xác thực STK ngân hàng và kiến trúc Webhook SePay. |
-| [testing-documents/test-cases.md](testing-documents/test-cases.md) | **v1.4** | **Bộ 45 Test Cases Hệ thống**: Bao phủ toàn bộ 13 module chức năng, bao gồm TC45 (Tự động kích hoạt & gia hạn gói qua SePay Webhook). Kết quả: **45/45 Passed (100%)**. |
+| [system-implementation/i18n-guide.md](system-implementation/i18n-guide.md) | **v1.0** | **Hướng dẫn Đa ngôn ngữ (`VI \| EN`)**: Bài toán, kiến trúc `I18nProvider` (`useSyncExternalStore`), nút `LanguageToggle` cho 4 vai trò, hướng dẫn phát triển và kiểm thử chống hồi quy. |
+| [testing-documents/test-cases.md](testing-documents/test-cases.md) | **v1.5** | **Bộ 50 Test Cases Hệ thống**: Bao phủ toàn bộ 13 module chức năng, SePay Webhook (TC40–TC45) và Đa ngôn ngữ `VI \| EN` (TC46–TC50). Kết quả: **50/50 Passed (100%)**. |
 | [testing-documents/hbdt-system-test-cases.xlsx](testing-documents/hbdt-system-test-cases.xlsx) | v1.4 | File Excel bảng kiểm thử chi tiết phục vụ nghiệm thu và đánh giá. |
 
 ---
@@ -165,6 +166,9 @@ docs/
    - Chuyển đổi giấy phép toàn bộ dự án sang **MIT License** (`LICENSE`), ban hành `CHANGELOG.md` chuẩn Keep a Changelog v1.1.0 và phát hành bản phát hành chính thức `v1.0.0`.
 8. **Chuẩn hóa Triển khai Toàn diện qua Docker Compose:**
    - Hệ thống container đồng bộ định danh `hbdt-*` (`hbdt-mysql`, `hbdt-backend`, `hbdt-ai-service`, `hbdt-frontend`), cấu hình database `household_business_platform`, volume dữ liệu độc lập và mạng nội bộ `hbdt-network`.
+9. **Đa ngôn ngữ Giao diện Tiếng Việt / Tiếng Anh (`VI | EN` — v1.1.0):**
+   - Tích hợp `I18nProvider` (`useSyncExternalStore`, lưu `localStorage`, đồng bộ `<html lang>` và `document.title`) và nút `LanguageToggle` (`VI | EN`) cho toàn bộ 4 vai trò (`Owner`, `Employee`, `Manager`, `Admin`) cùng Public/Auth/Onboarding.
+   - Chuyển đổi đầy đủ 56 trang, 6 layout, ~40 shared components, tài liệu pháp lý TT88, ViewModel và xuất hóa đơn PDF, kèm bộ kiểm thử chống hồi quy (`114/114` unit tests pass, `58/58` Next.js build routes).
 
 ---
 *Tài liệu được quản lý tập trung và đồng bộ hóa với toàn bộ mã nguồn của dự án HBDT Platform.*
