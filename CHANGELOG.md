@@ -10,6 +10,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Offline-first IndexedDB sync for the POS terminal during internet downtime.
 - Multi-currency checkout adapter for cross-border retail.
 
+## [1.1.0] - 2026-12-21
+
+### Added
+
+#### Bilingual Internationalization (`VI | EN`)
+- Lightweight zero-dependency i18n core (`app/lib/i18n/`) powered by `useSyncExternalStore` with `localStorage` persistence (`hbdt-locale`), cross-tab synchronization, `<html lang="vi|en">` and `document.title` sync, parameter interpolation (`{{param}}`), and locale-aware number/date/currency formatters (`vi-VN` / `en-US`, `₫` / `VND`).
+- Accessible light/dark `VI | EN` `LanguageToggle` component integrated into the public `Navbar`, all authentication pages (`/login`, `/register`, `/forgot-password`, `/verify-email`, `/admin/login`), onboarding header, and all 4 role portals (`Owner`, `Employee`, `Manager`, `Admin`) for desktop and mobile.
+- Full VI/EN localization across all 56 pages, 6 layouts, 3 system pages (`error`, `loading`, client-extracted `NotFoundClient` preserving 404 metadata), and ~40 shared components (Fast Sales POS, AI Order Input, Cart Drawer, Payment & SePay QR modals, Inventory & S2-HKD Bookkeeping, Circular 88 Revenue Ledger, Platform Analytics, Coupons, and Legal/Consent modals).
+- Backward-compatible optional `locale` support across `legal-content.ts`, `sales-invoice-pdf.ts` (bilingual PDF invoice export), `qrDownload.ts`, `apiClient.ts`, and inventory/debt ViewModels.
+- Automated unit tests and static regression guards (`tests/i18n.test.ts`, `npm run test:i18n`) verifying 100% dictionary key parity, zero hardcoded `'vi-VN'` formatting calls in `.tsx` files, and `LanguageToggle` presence across all portals (`114/114` frontend tests passing, `58/58` Next.js production build routes).
+
+#### Documentation
+- Added comprehensive i18n architecture and developer guide ([`docs/system-implementation/i18n-guide.md`](docs/system-implementation/i18n-guide.md)).
+- Updated all 4 role user guides (`owner`, `employee`, `manager`, `admin`) and [`docs/user-guides/README.md`](docs/user-guides/README.md) with `VI | EN` instructions and fixed broken local `file:///` links.
+- Added i18n system test cases `TC46`–`TC50` in [`docs/testing-documents/test-cases.md`](docs/testing-documents/test-cases.md) (50/50 passed) and updated [`docs/README.md`](docs/README.md), [`README.md`](README.md), and [`README.en.md`](README.en.md).
+
 ## [1.0.0] - 2026-11-21
 
 ### Added
