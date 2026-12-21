@@ -7,6 +7,8 @@ import { LayoutDashboard, Users, LogOut, Store, Menu, X, Database, BadgeDollarSi
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { clearAuth, getAccessToken, getAuthItem } from '../lib/apiClient';
+import { useI18n } from '../lib/i18n';
+import LanguageToggle from '../components/LanguageToggle';
 import BackToTop from '../components/BackToTop';
 
 export default function AdminLayout({
@@ -16,6 +18,7 @@ export default function AdminLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
@@ -83,25 +86,25 @@ export default function AdminLayout({
       <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-full border-4 border-zinc-700 border-t-white animate-spin" />
-          <span className="text-zinc-400 text-sm animate-pulse">Đang kiểm tra quyền truy cập...</span>
+          <span className="text-zinc-400 text-sm animate-pulse">{t('common.checkingAccess')}</span>
         </div>
       </div>
     );
   }
 
   const navItems = [
-    { name: 'Tổng quan', href: '/admin', icon: LayoutDashboard },
-    { name: 'Thống kê nền tảng', href: '/admin/analytics', icon: BarChart3 },
-    { name: 'Tài khoản Manager', href: '/admin/accounts', icon: Users },
-    { name: 'Gói thuê bao', href: '/admin/subscription-plans', icon: BadgeDollarSign },
-    { name: 'Mã giảm giá', href: '/admin/coupons', icon: KeyRound },
-    { name: 'Quản lý tính năng', href: '/admin/features', icon: Boxes },
-    { name: 'Hỗ trợ', href: '/admin/feedback', icon: MessageSquare },
-    { name: 'Thông báo hệ thống', href: '/admin/announcements', icon: Store },
-    { name: 'Mẫu báo cáo', href: '/admin/templates', icon: FileText },
-    { name: 'Hồ sơ cá nhân', href: '/admin/profile', icon: UserCircle },
+    { name: t('admin.nav.overview'), href: '/admin', icon: LayoutDashboard },
+    { name: t('admin.nav.analytics'), href: '/admin/analytics', icon: BarChart3 },
+    { name: t('admin.nav.managerAccounts'), href: '/admin/accounts', icon: Users },
+    { name: t('admin.nav.subscriptionPlans'), href: '/admin/subscription-plans', icon: BadgeDollarSign },
+    { name: t('admin.nav.coupons'), href: '/admin/coupons', icon: KeyRound },
+    { name: t('admin.nav.features'), href: '/admin/features', icon: Boxes },
+    { name: t('admin.nav.feedback'), href: '/admin/feedback', icon: MessageSquare },
+    { name: t('admin.nav.announcements'), href: '/admin/announcements', icon: Store },
+    { name: t('admin.nav.templates'), href: '/admin/templates', icon: FileText },
+    { name: t('admin.nav.profile'), href: '/admin/profile', icon: UserCircle },
     ...(username === 'Admin'
-      ? [{ name: 'Seek Data', href: '/admin/seed', icon: Database }]
+      ? [{ name: t('admin.nav.seedData'), href: '/admin/seed', icon: Database }]
       : []),
   ];
 
@@ -115,12 +118,16 @@ export default function AdminLayout({
           </div>
           <span className="font-bold tracking-wider text-sm">HBDT.DIGITAL</span>
         </div>
-        <button 
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="p-1 text-zinc-300 hover:text-white"
-        >
-          {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <LanguageToggle variant="dark" size="sm" showIcon={false} />
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={t('common.toggleMenu')}
+            className="p-1 text-zinc-300 hover:text-white"
+          >
+            {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Sidebar - Desktop & Mobile */}
@@ -152,7 +159,7 @@ export default function AdminLayout({
                 href="/admin/profile"
                 onClick={() => setSidebarOpen(false)}
                 className="p-3.5 bg-zinc-800/50 hover:bg-zinc-800 border border-zinc-700/40 hover:border-zinc-600 rounded-2xl flex items-center gap-3 transition-all group cursor-pointer"
-                title="Xem & Chỉnh sửa hồ sơ admin"
+                title={t('admin.profileTooltip')}
               >
                 {avatarUrl ? (
                   <img
@@ -195,14 +202,18 @@ export default function AdminLayout({
               </nav>
             </div>
 
-            {/* Logout Button */}
-            <div className="p-6 pt-4 border-t border-zinc-800/80 shrink-0">
+            {/* Language & Logout */}
+            <div className="p-6 pt-4 border-t border-zinc-800/80 shrink-0 space-y-2">
+              <div className="flex items-center justify-between px-2 py-1">
+                <span className="text-xs font-medium text-zinc-400">{t('lang.label')}</span>
+                <LanguageToggle variant="dark" size="sm" showIcon={false} />
+              </div>
               <button
                 onClick={handleLogout}
                 className="flex items-center gap-3 w-full px-4 py-3 text-red-400 hover:text-red-300 hover:bg-red-950/20 border border-transparent hover:border-red-900/30 rounded-xl text-sm font-medium transition-all active:scale-95 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Đăng xuất</span>
+                <span>{t('common.logout')}</span>
               </button>
             </div>
           </motion.aside>

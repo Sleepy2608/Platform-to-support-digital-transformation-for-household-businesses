@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { apiClient } from '../../lib/apiClient';
 import { ServiceInvoiceResponse } from '../../lib/invoice-types';
+import LanguageToggle from '../../components/LanguageToggle';
 import { RotateCcw, Eye, ReceiptText } from 'lucide-react';
 
 export default function ManagerInvoiceHistoryPage() {
@@ -60,6 +61,7 @@ export default function ManagerInvoiceHistoryPage() {
             </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
+            <LanguageToggle variant="light" size="sm" />
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
               Hóa đơn
             </span>

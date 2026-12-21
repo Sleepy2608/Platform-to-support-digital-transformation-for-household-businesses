@@ -6,11 +6,13 @@ import Link from 'next/link';
 import { Store, CheckCircle2, Circle, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { getAccessToken, getAuthItem } from '../lib/apiClient';
+import { useI18n, type TranslationKey } from '../lib/i18n';
+import LanguageToggle from '../components/LanguageToggle';
 
-const STEPS = [
-  { id: 1, label: 'Tạo tài khoản', path: '/register' },
-  { id: 2, label: 'Hồ sơ doanh nghiệp', path: '/onboarding/business-profile' },
-  { id: 3, label: 'Chọn gói dịch vụ', path: '/onboarding/package-selection' },
+const STEPS: Array<{ id: number; labelKey: TranslationKey; path: string }> = [
+  { id: 1, labelKey: 'onboarding.step.account', path: '/register' },
+  { id: 2, labelKey: 'onboarding.step.businessProfile', path: '/onboarding/business-profile' },
+  { id: 3, labelKey: 'onboarding.step.packageSelection', path: '/onboarding/package-selection' },
 ];
 
 function getActiveStep(pathname: string): number {
@@ -22,6 +24,7 @@ function getActiveStep(pathname: string): number {
 export default function OnboardingLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useI18n();
   const [activeStep, setActiveStep] = useState(1);
   const [username, setUsername] = useState('');
 
@@ -58,15 +61,20 @@ export default function OnboardingLayout({ children }: { children: React.ReactNo
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-sm group-hover:shadow-md transition-shadow">
               <Store className="w-4 h-4 text-white" />
             </div>
-            <span className="font-bold text-slate-800 text-sm hidden sm:block select-none" style={{ userSelect: 'none' }}>HBDT Platform</span>
+            <span className="font-bold text-slate-800 text-sm hidden sm:block select-none" style={{ userSelect: 'none' }}>
+              {t('onboarding.brand')}
+            </span>
           </Link>
 
-          {/* User greeting */}
-          {username && (
-            <span className="text-xs text-slate-500 hidden sm:block select-none" style={{ userSelect: 'none' }}>
-              Xin chào, <span className="font-semibold text-slate-700 select-none" style={{ userSelect: 'none' }}>{username}</span>
-            </span>
-          )}
+          {/* Right actions: greeting + language toggle */}
+          <div className="flex items-center gap-3">
+            {username && (
+              <span className="text-xs text-slate-500 hidden sm:block select-none" style={{ userSelect: 'none' }}>
+                {t('onboarding.greeting', { name: username })}
+              </span>
+            )}
+            <LanguageToggle variant="light" size="sm" />
+          </div>
         </div>
 
         {/* ── Stepper ── */}
@@ -108,7 +116,7 @@ export default function OnboardingLayout({ children }: { children: React.ReactNo
                       }`}
                       style={{ userSelect: 'none', cursor: 'default' }}
                     >
-                      {step.label}
+                      {t(step.labelKey)}
                     </span>
                   </div>
 

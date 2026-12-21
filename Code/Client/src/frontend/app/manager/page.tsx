@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Lock, LogOut, MessageSquare, Search, Shield, Store, Unlock, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { clearAuth, getAccessToken } from '../lib/apiClient';
+import { useI18n } from '../lib/i18n';
+import LanguageToggle from '../components/LanguageToggle';
 
 type UserStatus = 'ACTIVE' | 'INACTIVE' | 'PENDING_VERIFICATION' | 'LOCKED' | 'DEACTIVATED';
 
@@ -28,6 +30,7 @@ const statusLabel: Record<UserStatus, string> = {
 
 export default function ManagerDashboard() {
   const router = useRouter();
+  const { t } = useI18n();
   const [owners, setOwners] = useState<BusinessOwner[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -96,16 +99,19 @@ export default function ManagerDashboard() {
             </div>
             <span className="text-base font-bold tracking-tight text-slate-900">MANAGER</span>
           </div>
-          <button
-            onClick={() => {
-              clearAuth();
-              router.push('/login');
-            }}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-            Đăng xuất
-          </button>
+          <div className="flex items-center gap-2.5">
+            <LanguageToggle variant="light" size="sm" />
+            <button
+              onClick={() => {
+                clearAuth();
+                router.push('/login');
+              }}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" />
+              {t('common.logout')}
+            </button>
+          </div>
         </div>
       </header>
 

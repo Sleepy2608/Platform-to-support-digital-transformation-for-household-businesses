@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, Download, Receipt, Loader2, AlertCircle } from 'lucide-react';
 import { apiClient } from '../../../lib/apiClient';
 import { ServiceInvoiceResponse } from '../../../lib/invoice-types';
+import LanguageToggle from '../../../components/LanguageToggle';
 
 export default function ManagerInvoiceDetailPage() {
   const { id } = useParams();
@@ -106,6 +107,7 @@ export default function ManagerInvoiceDetailPage() {
             </div>
           </div>
           <div className="flex items-center gap-3 self-start sm:self-auto">
+            <LanguageToggle variant="light" size="sm" />
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
               Hóa đơn
             </span>

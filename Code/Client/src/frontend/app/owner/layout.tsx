@@ -15,6 +15,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient, clearAuth, getAccessToken, getAuthItem } from '../lib/apiClient';
 import { isOwner } from '../lib/roles';
 import { EntitlementProvider } from '../lib/EntitlementContext';
+import { useI18n, type TranslationKey } from '../lib/i18n';
+import LanguageToggle from '../components/LanguageToggle';
 import NotificationBell from '../components/NotificationBell';
 import BackToTop from '../components/BackToTop';
 
@@ -28,55 +30,61 @@ function getCleanHash(rawHash?: string): string {
   return clean || 'profile';
 }
 
-const ACCOUNT_NAV_ITEMS: Array<{ label: string; href: string; icon: LucideIcon; hash: string }> = [
-  { label: 'Hồ sơ cá nhân', href: '/owner/account#profile', icon: UserCircle, hash: '#profile' },
-  { label: 'Hồ sơ kinh doanh', href: '/owner/account#business-profile', icon: Building2, hash: '#business-profile' },
-  { label: 'Thay đổi thông tin cá nhân', href: '/owner/account#personal-info', icon: Lock, hash: '#personal-info' },
-  { label: 'Gói đăng ký', href: '/owner/account#subscription', icon: CreditCard, hash: '#subscription' },
-  { label: 'Chính sách & Điều khoản', href: '/owner/account#consent', icon: ShieldCheck, hash: '#consent' },
-  { label: 'Kiểm soát tài khoản', href: '/owner/account#danger', icon: AlertTriangle, hash: '#danger' },
+const ACCOUNT_NAV_ITEMS: Array<{ labelKey: TranslationKey; href: string; icon: LucideIcon; hash: string }> = [
+  { labelKey: 'owner.nav.profile', href: '/owner/account#profile', icon: UserCircle, hash: '#profile' },
+  { labelKey: 'owner.nav.businessProfile', href: '/owner/account#business-profile', icon: Building2, hash: '#business-profile' },
+  { labelKey: 'owner.nav.personalInfo', href: '/owner/account#personal-info', icon: Lock, hash: '#personal-info' },
+  { labelKey: 'owner.nav.subscription', href: '/owner/account#subscription', icon: CreditCard, hash: '#subscription' },
+  { labelKey: 'owner.nav.consent', href: '/owner/account#consent', icon: ShieldCheck, hash: '#consent' },
+  { labelKey: 'owner.nav.dangerZone', href: '/owner/account#danger', icon: AlertTriangle, hash: '#danger' },
 ];
 
 const MANAGE_NAV_ITEMS: Array<{
-  label: string;
+  labelKey: TranslationKey;
   href: string;
   icon: LucideIcon;
   path: string;
-  children?: Array<{ label: string; href: string; icon: LucideIcon }>;
+  children?: Array<{ labelKey: TranslationKey; href: string; icon: LucideIcon }>;
 }> = [
   {
-    label: 'Sản phẩm & Danh mục',
+    labelKey: 'owner.nav.productsGroup',
     href: '/owner/products',
     icon: PackageOpen,
     path: '/owner/products',
     children: [
-      { label: 'Danh sách sản phẩm', href: '/owner/products', icon: PackageOpen },
-      { label: 'Tồn kho hiện tại', href: '/owner/inventory', icon: Warehouse },
-      { label: 'Nhập kho', href: '/owner/products/stock-import', icon: ClipboardList },
-      { label: 'Lịch sử biến động kho', href: '/owner/inventory?tab=transactions', icon: History },
-      { label: 'Sổ kho', href: '/owner/inventory?tab=bookkeeping', icon: BookOpen },
-      { label: 'Cảnh báo tồn kho', href: '/owner/inventory-alerts', icon: BellRing },
+      { labelKey: 'owner.nav.productList', href: '/owner/products', icon: PackageOpen },
+      { labelKey: 'owner.nav.currentStock', href: '/owner/inventory', icon: Warehouse },
+      { labelKey: 'owner.nav.stockImport', href: '/owner/products/stock-import', icon: ClipboardList },
+      { labelKey: 'owner.nav.inventoryTransactions', href: '/owner/inventory?tab=transactions', icon: History },
+      { labelKey: 'owner.nav.inventoryBookkeeping', href: '/owner/inventory?tab=bookkeeping', icon: BookOpen },
+      { labelKey: 'owner.nav.inventoryAlerts', href: '/owner/inventory-alerts', icon: BellRing },
     ],
   },
   {
-    label: 'Đơn hàng',
+    labelKey: 'owner.nav.ordersGroup',
     href: '/owner/orders/new',
     icon: ReceiptText,
     path: '/owner/orders',
     children: [
-      { label: 'Tạo đơn tại quầy', href: '/owner/orders/new', icon: ShoppingCart },
-      { label: 'Bán hàng nhanh tại quầy', href: '/owner/fast-sales', icon: Zap },
-      { label: 'Danh sách đơn hàng', href: '/owner/orders/history', icon: ListOrdered },
+      { labelKey: 'owner.nav.createOrderPos', href: '/owner/orders/new', icon: ShoppingCart },
+      { labelKey: 'owner.nav.fastSales', href: '/owner/fast-sales', icon: Zap },
+      { labelKey: 'owner.nav.orderHistory', href: '/owner/orders/history', icon: ListOrdered },
     ],
   },
-  { label: 'Doanh thu', href: '/owner/revenue', icon: TrendingUp, path: '/owner/revenue', children: [
-    { label: 'Doanh thu cửa hàng', href: '/owner/revenue', icon: ReceiptText },
-    { label: 'Mặt hàng bán chạy', href: '/owner/revenue/products', icon: TrendingUp },
-    { label: 'Báo cáo tài chính', href: '/owner/reports', icon: FileBarChart },
-  ] },
-  { label: 'Khách hàng', href: '/owner/customers', icon: UserSearch, path: '/owner/customers' },
-  { label: 'Quản lý nhân viên', href: '/owner/employees', icon: Users, path: '/owner/employees' },
-  { label: 'Viết hỗ trợ', href: '/owner/feedback', icon: MessageSquare, path: '/owner/feedback' },
+  {
+    labelKey: 'owner.nav.revenueGroup',
+    href: '/owner/revenue',
+    icon: TrendingUp,
+    path: '/owner/revenue',
+    children: [
+      { labelKey: 'owner.nav.storeRevenue', href: '/owner/revenue', icon: ReceiptText },
+      { labelKey: 'owner.nav.topProducts', href: '/owner/revenue/products', icon: TrendingUp },
+      { labelKey: 'owner.nav.financialReports', href: '/owner/reports', icon: FileBarChart },
+    ],
+  },
+  { labelKey: 'owner.nav.customers', href: '/owner/customers', icon: UserSearch, path: '/owner/customers' },
+  { labelKey: 'owner.nav.employees', href: '/owner/employees', icon: Users, path: '/owner/employees' },
+  { labelKey: 'owner.nav.feedback', href: '/owner/feedback', icon: MessageSquare, path: '/owner/feedback' },
 ];
 
 function isChildActive(childHref: string, pathname: string, searchParams: URLSearchParams | null): boolean {
@@ -124,11 +132,12 @@ function OwnerManageNav({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useI18n();
 
   return (
     <div>
       <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1.5">
-        QUẢN LÝ CỬA HÀNG
+        {t('owner.section.storeManagement')}
       </p>
       {MANAGE_NAV_ITEMS.map((item) => {
         const Icon = item.icon;
@@ -150,7 +159,7 @@ function OwnerManageNav({
             >
               <div className="flex items-center gap-2.5">
                 <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'}`} />
-                <span>{item.label}</span>
+                <span>{t(item.labelKey)}</span>
                 {hasInventoryAlertsChild && lowStockCount > 0 && !isActive && (
                   <span className="rounded-full px-2 py-0.5 text-[10px] font-black bg-red-100 text-red-700">
                     {lowStockCount > 99 ? '99+' : lowStockCount}
@@ -181,7 +190,7 @@ function OwnerManageNav({
                     >
                       <div className="flex items-center gap-2">
                         <ChildIcon className={`h-3.5 w-3.5 flex-shrink-0 ${childActive ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-600'}`} />
-                        <span>{child.label}</span>
+                        <span>{t(child.labelKey)}</span>
                       </div>
                       {isAlertChild && lowStockCount > 0 && (
                         <span className="rounded-full px-1.5 py-0.2 text-[10px] font-black bg-red-100 text-red-700">
@@ -203,6 +212,7 @@ function OwnerManageNav({
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
@@ -344,7 +354,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 rounded-full border-3 border-slate-200 border-t-slate-900 animate-spin" />
-          <span className="text-slate-500 text-sm font-medium animate-pulse">Đang tải hệ thống...</span>
+          <span className="text-slate-500 text-sm font-medium animate-pulse">{t('common.loadingSystem')}</span>
         </div>
       </div>
     );
@@ -368,12 +378,16 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           </div>
           <span className="font-bold tracking-tight text-slate-900 text-sm">HBDT.DIGITAL</span>
         </div>
-        <button
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-        >
-          {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <LanguageToggle variant="light" size="sm" showIcon={false} />
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={t('common.toggleMenu')}
+            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+          >
+            {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {/* ── Sidebar Component ── */}
@@ -397,7 +411,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                   </div>
                   <div className="min-w-0">
                     <span className="text-base font-bold tracking-tight text-slate-900 block leading-tight">HBDT.DIGITAL</span>
-                    <span className="text-[11px] text-slate-500 font-medium">Quản lý Hộ kinh doanh</span>
+                    <span className="text-[11px] text-slate-500 font-medium">{t('owner.brandSubtitle')}</span>
                   </div>
                 </div>
                 <NotificationBell className="shrink-0" />
@@ -423,7 +437,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                   <p className="text-sm font-bold text-slate-900 truncate">{fullName}</p>
                   <span className="text-xs text-slate-500 font-medium">@{username}</span>
                   <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold border border-emerald-200/60 mt-1">
-                    <Shield className="w-3 h-3" /> Owner
+                    <Shield className="w-3 h-3" /> {t('owner.roleBadge')}
                   </span>
                 </div>
               </div>
@@ -438,7 +452,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                 {/* Cài đặt tài khoản */}
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1.5">
-                    CÀI ĐẶT TÀI KHOẢN
+                    {t('owner.section.accountSettings')}
                   </p>
                   {ACCOUNT_NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
@@ -465,7 +479,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                       >
                         <div className="flex items-center gap-2.5">
                           <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? (isDanger ? 'text-red-600' : 'text-white') : 'text-slate-400 group-hover:text-slate-600'}`} />
-                          <span>{item.label}</span>
+                          <span>{t(item.labelKey)}</span>
                         </div>
                         <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isActive ? 'translate-x-0' : 'opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0'}`} />
                       </Link>
@@ -475,22 +489,26 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
               </nav>
             </div>
 
-            {/* Footer / Logout */}
-            <div className="px-5 py-3 border-t border-slate-100 shrink-0 space-y-1">
+            {/* Footer / Language & Logout */}
+            <div className="px-5 py-3 border-t border-slate-100 shrink-0 space-y-1.5">
+              <div className="flex items-center justify-between px-3.5 py-1.5">
+                <span className="text-xs font-medium text-slate-500">{t('lang.label')}</span>
+                <LanguageToggle variant="light" size="sm" showIcon={false} />
+              </div>
               <Link
                 href="/"
                 className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 transition-colors"
                 onClick={() => setSidebarOpen(false)}
               >
                 <Store className="w-4 h-4" />
-                <span>Trang chủ</span>
+                <span>{t('common.home')}</span>
               </Link>
               <button
                 onClick={handleLogout}
                 className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-red-600 hover:bg-red-50 hover:text-red-700 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer border border-transparent hover:border-red-200/60"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Đăng xuất</span>
+                <span>{t('common.logout')}</span>
               </button>
             </div>
           </motion.aside>
