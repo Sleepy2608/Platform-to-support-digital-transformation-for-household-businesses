@@ -5,8 +5,8 @@
 | **Tài liệu** | Hướng Dẫn Sử Dụng Hệ Thống – Vai Trò Nhân Viên Cửa Hàng (Employee) |
 | **Dự án** | Nền tảng Hỗ trợ Chuyển đổi Số cho Hộ Kinh doanh (HBDT Platform) |
 | **Vai trò áp dụng** | Nhân viên cửa hàng / Thu ngân (`EMPLOYEE` / Store Staff) |
-| **Phiên bản** | 1.3 |
-| **Cập nhật lần cuối** | 03/11/2026 |
+| **Phiên bản** | 1.4 |
+| **Cập nhật lần cuối** | 21/12/2026 |
 
 ---
 
@@ -29,6 +29,9 @@ Nhân viên cửa hàng được Chủ hộ kinh doanh tạo tài khoản và ph
 > [!NOTE]
 > **Đổi mật khẩu ca đầu tiên:**
 > Nhân viên nên bấm vào biểu tượng Avatar ở góc phải trên cùng và chọn **Đổi mật khẩu** để bảo mật tài khoản cá nhân trong ca làm việc.
+
+### 2.2 Chuyển đổi ngôn ngữ giao diện (`VI | EN`)
+- Nhân viên có thể chuyển giao diện bán hàng POS, Fast Sales, tra cứu tồn kho và hóa đơn PDF giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** bằng nút **`VI | EN`** ở cuối thanh Sidebar (Desktop) hoặc thanh Header trên cùng (Mobile).
 
 ---
 

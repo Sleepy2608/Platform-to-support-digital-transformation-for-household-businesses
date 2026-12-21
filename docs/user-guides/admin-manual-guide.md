@@ -5,8 +5,8 @@
 | **Tài liệu** | Hướng Dẫn Sử Dụng Hệ Thống – Vai Trò Quản Trị Viên (System Admin) |
 | **Dự án** | Nền tảng Hỗ trợ Chuyển đổi Số cho Hộ Kinh doanh (HBDT Platform) |
 | **Vai trò áp dụng** | Quản trị viên hệ thống (`ADMIN` / System Administrator) |
-| **Phiên bản** | 1.3 |
-| **Cập nhật lần cuối** | 03/11/2026 |
+| **Phiên bản** | 1.4 |
+| **Cập nhật lần cuối** | 21/12/2026 |
 
 ---
 
@@ -34,6 +34,9 @@ Quản trị viên hệ thống nắm giữ quyền hạn cao nhất (Super Admi
 > **Bảo mật tài khoản Admin:**
 > - Tài khoản Admin có quyền hạn truy cập tất cả dữ liệu hệ thống. Sau khi đăng nhập lần đầu, bắt buộc đổi mật khẩu mặc định tại góc phải màn hình tài khoản.
 > - Tuyệt đối không chia sẻ tài khoản hoặc mã JWT token cho người khác.
+
+### 2.3 Chuyển đổi ngôn ngữ giao diện (`VI | EN`)
+- Quản trị viên có thể chuyển đổi ngôn ngữ giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** ngay tại góc trên bên phải màn hình `/admin/login`, hoặc ở cuối thanh Sidebar tối (Desktop) và thanh Header trên cùng (Mobile) trong toàn bộ Admin Portal.
 
 ---
 

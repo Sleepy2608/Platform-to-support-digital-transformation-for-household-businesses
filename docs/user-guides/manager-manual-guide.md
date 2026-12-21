@@ -5,8 +5,8 @@
 | **Tài liệu** | Hướng Dẫn Sử Dụng Hệ Thống – Vai Trò Quản Lý / Chuyên Viên (System Manager) |
 | **Dự án** | Nền tảng Hỗ trợ Chuyển đổi Số cho Hộ Kinh doanh (HBDT Platform) |
 | **Vai trò áp dụng** | Quản lý / Chuyên viên hỗ trợ (`MANAGER` / System Manager) |
-| **Phiên bản** | 1.3 |
-| **Cập nhật lần cuối** | 03/11/2026 |
+| **Phiên bản** | 1.4 |
+| **Cập nhật lần cuối** | 21/12/2026 |
 
 ---
 
@@ -29,6 +29,9 @@ Vai trò Manager hiện chịu trách nhiệm hỗ trợ vận hành nền tản
 2. Nhập tài khoản Manager được cấp.
 3. Nhập mật khẩu.
 4. Sau khi đăng nhập, hệ thống điều hướng vào dashboard quản lý phù hợp với quyền `MANAGER`.
+
+### 2.3 Chuyển đổi ngôn ngữ giao diện (`VI | EN`)
+- Tại góc trên bên phải thanh Header của các màn hình `/manager`, `/manager/analytics`, `/manager/invoices`, `/manager/feedback` và `/manager/coupons`, Manager có thể bấm nút **`VI | EN`** để chuyển đổi tức thì toàn bộ giao diện giữa Tiếng Việt và Tiếng Anh.
 
 ---
 

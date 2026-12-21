@@ -5,8 +5,8 @@
 | **Tài liệu** | Hướng Dẫn Sử Dụng Hệ Thống – Vai Trò Chủ Hộ Kinh Doanh (Business Owner) |
 | **Dự án** | Nền tảng Hỗ trợ Chuyển đổi Số cho Hộ Kinh doanh (HBDT Platform) |
 | **Vai trò áp dụng** | Chủ hộ kinh doanh (`BUSINESS_OWNER` / Business Owner) |
-| **Phiên bản** | 1.5 |
-| **Cập nhật lần cuối** | 04/11/2026 |
+| **Phiên bản** | 1.6 |
+| **Cập nhật lần cuối** | 21/12/2026 |
 
 ---
 
@@ -45,6 +45,10 @@ Owner là vai trò trung tâm của nền tảng, có quyền quản lý sản p
    - địa chỉ kinh doanh
    - lĩnh vực kinh doanh
    - phương pháp tính thuế / báo cáo kế toán
+
+### 2.4 Chuyển đổi ngôn ngữ giao diện (`VI | EN`)
+- Chủ hộ có thể chuyển toàn bộ giao diện quản lý, báo cáo, sổ sách TT88 và hóa đơn PDF giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** bằng nút **`VI | EN`** ở cuối thanh Sidebar bên trái (hoặc góc trên bên phải trên giao diện di động).
+- Lựa chọn ngôn ngữ được lưu tự động trên trình duyệt cho các lần đăng nhập tiếp theo.
 
 ---
 
