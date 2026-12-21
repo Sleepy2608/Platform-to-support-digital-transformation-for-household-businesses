@@ -8,6 +8,7 @@ import {
   CheckCircle2, Eye, EyeOff, ShieldCheck,
 } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
+import LanguageToggle from '../components/LanguageToggle';
 
 type Step = 'email' | 'reset' | 'done';
 
@@ -132,6 +133,10 @@ export default function ForgotPasswordPage() {
       >
         <ArrowLeft className="w-4 h-4" /> Quay lại đăng nhập
       </Link>
+
+      <div className="absolute top-6 right-6 z-20">
+        <LanguageToggle variant="dark" size="sm" />
+      </div>
 
       <div className="relative z-10 w-full max-w-md">
         <ScrollReveal>

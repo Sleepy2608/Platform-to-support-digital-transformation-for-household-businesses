@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Store, ArrowLeft, LogIn, Lock, User, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
+import LanguageToggle from '../components/LanguageToggle';
 import { saveAuthData } from '../lib/apiClient';
 import { getLoginRedirectPath, type AppRole } from '../lib/roles';
 
@@ -116,6 +117,11 @@ export default function LoginPage() {
       >
         <ArrowLeft className="w-4 h-4" /> Quay lại trang chủ
       </Link>
+
+      {/* Language toggle */}
+      <div className="absolute top-6 right-6 z-20">
+        <LanguageToggle variant="dark" size="sm" />
+      </div>
 
       {/* Login Form */}
       <div className="relative z-10 w-full max-w-md">
