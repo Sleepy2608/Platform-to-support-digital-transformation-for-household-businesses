@@ -1,3 +1,5 @@
+import type { Locale } from './i18n/types.ts';
+
 export type AdjustmentType = 'SET' | 'INCREASE' | 'DECREASE';
 
 export interface ProductUnitOption {
@@ -37,8 +39,10 @@ export function previewStockAdjustment(
   currentBalance: number,
   quantity: number,
   conversionRate: number,
-  adjustmentType: AdjustmentType
+  adjustmentType: AdjustmentType,
+  locale: Locale = 'vi',
 ): AdjustmentPreview {
+  const isEn = locale === 'en';
   const safeCurrent = isNaN(currentBalance) ? 0 : Number(currentBalance.toFixed(3));
   const enteredQty = isNaN(quantity) ? 0 : Number(quantity.toFixed(3));
   const rate = isNaN(conversionRate) || conversionRate <= 0 ? 1 : conversionRate;
@@ -51,7 +55,9 @@ export function previewStockAdjustment(
       quantityChange: 0,
       balanceAfter: safeCurrent,
       isValid: false,
-      errorMessage: 'Số lượng điều chỉnh không thể nhỏ hơn 0.',
+      errorMessage: isEn
+        ? 'Adjustment quantity cannot be less than 0.'
+        : 'Số lượng điều chỉnh không thể nhỏ hơn 0.',
     };
   }
 
@@ -88,7 +94,9 @@ export function previewStockAdjustment(
       quantityChange,
       balanceAfter,
       isValid: false,
-      errorMessage: `Số lượng tồn kho sau điều chỉnh không thể nhỏ hơn 0 (Hiện tại: ${safeCurrent}, Cần giảm: ${baseQty}).`,
+      errorMessage: isEn
+        ? `Stock balance after adjustment cannot be negative (Current: ${safeCurrent}, Decrease: ${baseQty}).`
+        : `Số lượng tồn kho sau điều chỉnh không thể nhỏ hơn 0 (Hiện tại: ${safeCurrent}, Cần giảm: ${baseQty}).`,
     };
   }
 
@@ -110,26 +118,48 @@ export function validateAdjustmentForm(
   unitId: number | undefined,
   quantity: number,
   reason: string,
-  preview: AdjustmentPreview
+  preview: AdjustmentPreview,
+  locale: Locale = 'vi',
 ): { isValid: boolean; error?: string } {
+  const isEn = locale === 'en';
   if (!productId) {
-    return { isValid: false, error: 'Vui lòng chọn sản phẩm cần điều chỉnh.' };
+    return {
+      isValid: false,
+      error: isEn ? 'Please select a product to adjust.' : 'Vui lòng chọn sản phẩm cần điều chỉnh.',
+    };
   }
   if (!unitId) {
-    return { isValid: false, error: 'Vui lòng chọn đơn vị tính.' };
+    return {
+      isValid: false,
+      error: isEn ? 'Please select a unit.' : 'Vui lòng chọn đơn vị tính.',
+    };
   }
   if (isNaN(quantity) || quantity < 0) {
-    return { isValid: false, error: 'Số lượng không hợp lệ.' };
+    return {
+      isValid: false,
+      error: isEn ? 'Invalid quantity.' : 'Số lượng không hợp lệ.',
+    };
   }
   if (!preview.isValid) {
-    return { isValid: false, error: preview.errorMessage || 'Số lượng điều chỉnh không hợp lệ.' };
+    return {
+      isValid: false,
+      error: preview.errorMessage || (isEn ? 'Invalid adjustment quantity.' : 'Số lượng điều chỉnh không hợp lệ.'),
+    };
   }
   const trimmedReason = reason.trim();
   if (!trimmedReason) {
-    return { isValid: false, error: 'Lý do điều chỉnh không được để trống.' };
+    return {
+      isValid: false,
+      error: isEn ? 'Adjustment reason is required.' : 'Lý do điều chỉnh không được để trống.',
+    };
   }
   if (trimmedReason.length > 500) {
-    return { isValid: false, error: 'Lý do điều chỉnh không được vượt quá 500 ký tự.' };
+    return {
+      isValid: false,
+      error: isEn
+        ? 'Adjustment reason cannot exceed 500 characters.'
+        : 'Lý do điều chỉnh không được vượt quá 500 ký tự.',
+    };
   }
   return { isValid: true };
 }
