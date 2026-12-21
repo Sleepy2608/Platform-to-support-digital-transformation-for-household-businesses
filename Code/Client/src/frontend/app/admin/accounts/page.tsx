@@ -6,6 +6,7 @@ import {
   Check, AlertTriangle, Eye, EyeOff, Loader2, Phone, Mail, User, ShieldCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getStoredLocale, useI18n } from '@/app/lib/i18n';
 
 interface AdminAccount {
   id: number;
@@ -19,6 +20,7 @@ interface AdminAccount {
 }
 
 export default function AdminAccountsPage() {
+  const { locale, tx, intlLocale } = useI18n();
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
   const [filteredAccounts, setFilteredAccounts] = useState<AdminAccount[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -62,14 +64,14 @@ export default function AdminAccountsPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || 'Không thể lấy danh sách tài khoản');
+        throw new Error(data.message || (getStoredLocale() === 'en' ? 'Failed to fetch accounts' : 'Không thể lấy danh sách tài khoản'));
       }
       if (data.success && Array.isArray(data.data)) {
         setAccounts(data.data);
         setFilteredAccounts(data.data);
       }
     } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+      setError(err.message || (getStoredLocale() === 'en' ? 'Server connection error' : 'Lỗi kết nối máy chủ'));
     } finally {
       setLoading(false);
     }
@@ -102,29 +104,29 @@ export default function AdminAccountsPage() {
 
   const validateForm = (isEdit = false) => {
     const errors: Record<string, string> = {};
-    if (!formData.fullName.trim()) errors.fullName = 'Họ và tên không được để trống';
+    if (!formData.fullName.trim()) errors.fullName = tx('Họ và tên không được để trống', 'Full name is required');
     if (!formData.email.trim()) {
-      errors.email = 'Email không được để trống';
+      errors.email = tx('Email không được để trống', 'Email is required');
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      errors.email = 'Email không hợp lệ';
+      errors.email = tx('Email không hợp lệ', 'Invalid email address');
     }
     
     if (!isEdit) {
       if (!formData.username.trim()) {
-        errors.username = 'Tên đăng nhập không được để trống';
+        errors.username = tx('Tên đăng nhập không được để trống', 'Username is required');
       } else if (formData.username.length < 4 || formData.username.length > 50) {
-        errors.username = 'Tên đăng nhập phải từ 4-50 ký tự';
+        errors.username = tx('Tên đăng nhập phải từ 4-50 ký tự', 'Username must be 4–50 characters');
       } else if (!/^[a-zA-Z0-9_.@]+$/.test(formData.username)) {
-        errors.username = 'Tên đăng nhập chỉ được chứa các chữ cái tiếng Anh không dấu, số, dấu gạch dưới (_), dấu chấm (.) và @';
+        errors.username = tx('Tên đăng nhập chỉ được chứa các chữ cái tiếng Anh không dấu, số, dấu gạch dưới (_), dấu chấm (.) và @', 'Username may only contain letters, numbers, underscores (_), dots (.), and @');
       }
       if (!formData.password) {
-        errors.password = 'Mật khẩu không được để trống';
+        errors.password = tx('Mật khẩu không được để trống', 'Password is required');
       } else if (formData.password.length < 6) {
-        errors.password = 'Mật khẩu phải từ 6 ký tự trở lên';
+        errors.password = tx('Mật khẩu phải từ 6 ký tự trở lên', 'Password must be at least 6 characters');
       }
     } else {
       if (formData.password && formData.password.length < 6) {
-        errors.password = 'Mật khẩu phải từ 6 ký tự trở lên';
+        errors.password = tx('Mật khẩu phải từ 6 ký tự trở lên', 'Password must be at least 6 characters');
       }
     }
 
@@ -156,15 +158,15 @@ export default function AdminAccountsPage() {
 
       const res = await response.json();
       if (!response.ok) {
-        throw new Error(res.message || 'Lỗi thêm tài khoản');
+        throw new Error(res.message || tx('Lỗi thêm tài khoản', 'Failed to create account'));
       }
 
-      showSuccess('Thêm tài khoản Admin mới thành công');
+      showSuccess(tx('Thêm tài khoản Admin mới thành công', 'Manager account created successfully'));
       setIsAddOpen(false);
       resetForm();
       fetchAccounts();
     } catch (err: any) {
-      setFormErrors({ submit: err.message || 'Lỗi xử lý yêu cầu' });
+      setFormErrors({ submit: err.message || tx('Lỗi xử lý yêu cầu', 'Request failed') });
     } finally {
       setActionLoading(false);
     }
@@ -195,15 +197,15 @@ export default function AdminAccountsPage() {
 
       const res = await response.json();
       if (!response.ok) {
-        throw new Error(res.message || 'Lỗi cập nhật tài khoản');
+        throw new Error(res.message || tx('Lỗi cập nhật tài khoản', 'Failed to update account'));
       }
 
-      showSuccess('Cập nhật thông tin Admin thành công');
+      showSuccess(tx('Cập nhật thông tin Admin thành công', 'Account updated successfully'));
       setIsEditOpen(false);
       resetForm();
       fetchAccounts();
     } catch (err: any) {
-      setFormErrors({ submit: err.message || 'Lỗi xử lý yêu cầu' });
+      setFormErrors({ submit: err.message || tx('Lỗi xử lý yêu cầu', 'Request failed') });
     } finally {
       setActionLoading(false);
     }
@@ -222,15 +224,15 @@ export default function AdminAccountsPage() {
       });
       const res = await response.json();
       if (!response.ok) {
-        throw new Error(res.message || 'Lỗi xóa tài khoản');
+        throw new Error(res.message || tx('Lỗi xóa tài khoản', 'Failed to delete account'));
       }
 
-      showSuccess('Xóa tài khoản Admin thành công');
+      showSuccess(tx('Xóa tài khoản Admin thành công', 'Account deleted successfully'));
       setIsDeleteOpen(false);
       setSelectedAccount(null);
       fetchAccounts();
     } catch (err: any) {
-      setError(err.message || 'Lỗi xóa tài khoản');
+      setError(err.message || tx('Lỗi xóa tài khoản', 'Failed to delete account'));
       setIsDeleteOpen(false);
     } finally {
       setActionLoading(false);
@@ -291,9 +293,9 @@ export default function AdminAccountsPage() {
       {/* Header section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">Quản lý Tài khoản Manager</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{tx('Quản lý Tài khoản Manager', 'Manager Accounts')}</h1>
           <p className="text-zinc-400 text-sm mt-1">
-            Xem danh sách, thêm mới, điều chỉnh quyền lực hoặc vô hiệu hóa các tài khoản quản trị viên.
+            {tx('Xem danh sách, thêm mới, điều chỉnh quyền lực hoặc vô hiệu hóa các tài khoản quản trị viên.', 'View, create, edit, or deactivate administrator accounts.')}
           </p>
         </div>
         <button
@@ -303,7 +305,7 @@ export default function AdminAccountsPage() {
           }}
           className="bg-white hover:bg-zinc-200 text-zinc-950 font-bold px-5 py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-lg flex-shrink-0"
         >
-          <UserPlus className="w-4 h-4" /> Thêm Manager
+          <UserPlus className="w-4 h-4" /> {tx('Thêm Manager', 'Add Manager')}
         </button>
       </div>
 
@@ -314,7 +316,7 @@ export default function AdminAccountsPage() {
           type="text" 
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Tìm kiếm theo họ tên, username, email, số điện thoại..."
+          placeholder={tx('Tìm kiếm theo họ tên, username, email, số điện thoại...', 'Search by name, username, email, or phone...')}
           className="bg-transparent border-none outline-none w-full text-sm text-white placeholder-zinc-500"
         />
         {searchQuery && (
@@ -332,7 +334,7 @@ export default function AdminAccountsPage() {
         {loading ? (
           <div className="py-20 flex flex-col items-center gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-zinc-400" />
-            <span className="text-zinc-400 text-sm">Đang tải dữ liệu...</span>
+            <span className="text-zinc-400 text-sm">{tx('Đang tải dữ liệu...', 'Loading accounts...')}</span>
           </div>
         ) : error ? (
           <div className="py-16 text-center space-y-4">
@@ -341,24 +343,26 @@ export default function AdminAccountsPage() {
               onClick={fetchAccounts}
               className="px-4 py-2 border border-zinc-700 rounded-xl hover:bg-zinc-800 text-xs"
             >
-              Thử lại
+              {tx('Thử lại', 'Retry')}
             </button>
           </div>
         ) : filteredAccounts.length === 0 ? (
           <div className="py-20 text-center text-zinc-500 text-sm">
-            {searchQuery ? 'Không tìm thấy tài khoản admin nào khớp với từ khóa' : 'Chưa có tài khoản admin nào được đăng ký'}
+            {searchQuery
+              ? tx('Không tìm thấy tài khoản admin nào khớp với từ khóa', 'No matching manager accounts found')
+              : tx('Chưa có tài khoản admin nào được đăng ký', 'No manager accounts registered yet')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-zinc-800 text-zinc-400 font-semibold bg-zinc-800/20">
-                  <th className="p-4 pl-6">Họ và tên</th>
-                  <th className="p-4">Tên đăng nhập</th>
-                  <th className="p-4">Thông tin liên hệ</th>
-                  <th className="p-4 text-center">Trạng thái</th>
-                  <th className="p-4">Ngày tạo</th>
-                  <th className="p-4 pr-6 text-right">Thao tác</th>
+                  <th className="p-4 pl-6">{tx('Họ và tên', 'Full Name')}</th>
+                  <th className="p-4">{tx('Tên đăng nhập', 'Username')}</th>
+                  <th className="p-4">{tx('Thông tin liên hệ', 'Contact')}</th>
+                  <th className="p-4 text-center">{tx('Trạng thái', 'Status')}</th>
+                  <th className="p-4">{tx('Ngày tạo', 'Created')}</th>
+                  <th className="p-4 pr-6 text-right">{tx('Thao tác', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60">
@@ -404,11 +408,11 @@ export default function AdminAccountsPage() {
                           ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                           : 'bg-zinc-800 text-zinc-500 border border-zinc-700/60'
                       }`}>
-                        {acc.status === 'ACTIVE' ? 'Đang hoạt động' : 'Bị khóa'}
+                        {acc.status === 'ACTIVE' ? tx('Đang hoạt động', 'Active') : tx('Bị khóa', 'Locked')}
                       </span>
                     </td>
                     <td className="p-4 text-zinc-400 text-xs">
-                      {acc.createdAt ? new Date(acc.createdAt).toLocaleDateString('vi-VN', {
+                      {acc.createdAt ? new Date(acc.createdAt).toLocaleDateString(intlLocale, {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric'
@@ -419,7 +423,7 @@ export default function AdminAccountsPage() {
                         <button
                           onClick={() => openEdit(acc)}
                           className="p-2 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-lg transition-colors cursor-pointer"
-                          title="Chỉnh sửa thông tin"
+                          title={tx('Chỉnh sửa thông tin', 'Edit account')}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
@@ -429,7 +433,7 @@ export default function AdminAccountsPage() {
                           className={`p-2 hover:bg-red-950/20 text-zinc-400 hover:text-red-400 rounded-lg transition-colors cursor-pointer ${
                             acc.username === 'admin' ? 'opacity-30 pointer-events-none' : ''
                           }`}
-                          title={acc.username === 'admin' ? 'Không thể xóa Admin mặc định' : 'Xóa tài khoản'}
+                          title={acc.username === 'admin' ? tx('Không thể xóa Admin mặc định', 'Cannot delete default Root Admin') : tx('Xóa tài khoản', 'Delete account')}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -466,7 +470,7 @@ export default function AdminAccountsPage() {
                   <div className="p-2 bg-white/10 rounded-xl border border-zinc-700">
                     <UserPlus className="w-5 h-5 text-white" />
                   </div>
-                  <h2 className="text-xl font-bold">Thêm mới Admin</h2>
+                  <h2 className="text-xl font-bold">{tx('Thêm mới Admin', 'Add New Manager')}</h2>
                 </div>
                 <button 
                   onClick={() => setIsAddOpen(false)}
@@ -486,14 +490,14 @@ export default function AdminAccountsPage() {
               <form onSubmit={handleAddSubmit} className="space-y-4">
                 {/* Họ và tên */}
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Họ và tên</label>
+                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{tx('Họ và tên', 'Full Name')}</label>
                   <div className="relative">
                     <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
                     <input 
                       type="text"
                       value={formData.fullName}
                       onChange={(e) => setFormData({...formData, fullName: e.target.value})}
-                      placeholder="Nguyễn Văn A"
+                      placeholder={tx('Nguyễn Văn A', 'John Doe')}
                       className="w-full bg-zinc-800 border border-zinc-700 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-white transition-all"
                     />
                   </div>
@@ -502,14 +506,14 @@ export default function AdminAccountsPage() {
 
                 {/* Tên đăng nhập */}
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Tên đăng nhập</label>
+                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{tx('Tên đăng nhập', 'Username')}</label>
                   <div className="relative">
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 font-mono">@</span>
                     <input 
                       type="text"
                       value={formData.username}
                       onChange={(e) => setFormData({...formData, username: e.target.value.toLowerCase().replace(/\s+/g, '')})}
-                      placeholder="nguyenvana"
+                      placeholder={tx('nguyenvana', 'johndoe')}
                       className="w-full bg-zinc-800 border border-zinc-700 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-white transition-all font-mono"
                     />
                   </div>
@@ -534,7 +538,7 @@ export default function AdminAccountsPage() {
                   </div>
                   
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Số điện thoại</label>
+                    <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{tx('Số điện thoại', 'Phone Number')}</label>
                     <div className="relative">
                       <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
                       <input 
@@ -550,7 +554,7 @@ export default function AdminAccountsPage() {
 
                 {/* Mật khẩu */}
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Mật khẩu</label>
+                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{tx('Mật khẩu', 'Password')}</label>
                   <div className="relative">
                     <input 
                       type={showPassword ? "text" : "password"}
@@ -576,7 +580,7 @@ export default function AdminAccountsPage() {
                     onClick={() => setIsAddOpen(false)}
                     className="px-5 py-3 border border-zinc-700 hover:border-zinc-500 hover:bg-zinc-800 text-zinc-300 font-semibold rounded-xl text-sm transition-colors active:scale-95 cursor-pointer"
                   >
-                    Hủy bỏ
+                    {tx('Hủy bỏ', 'Cancel')}
                   </button>
                   <button
                     type="submit"
@@ -584,7 +588,7 @@ export default function AdminAccountsPage() {
                     className="px-5 py-3 bg-white text-zinc-950 hover:bg-zinc-200 font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50"
                   >
                     {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Tạo tài khoản
+                    {tx('Tạo tài khoản', 'Create Account')}
                   </button>
                 </div>
               </form>
@@ -616,7 +620,7 @@ export default function AdminAccountsPage() {
                   <div className="p-2 bg-white/10 rounded-xl border border-zinc-700">
                     <Edit2 className="w-5 h-5 text-white" />
                   </div>
-                  <h2 className="text-xl font-bold">Cập nhật tài khoản Admin</h2>
+                  <h2 className="text-xl font-bold">{tx('Cập nhật tài khoản Admin', 'Edit Manager Account')}</h2>
                 </div>
                 <button 
                   onClick={() => setIsEditOpen(false)}
@@ -636,7 +640,7 @@ export default function AdminAccountsPage() {
               <form onSubmit={handleEditSubmit} className="space-y-4">
                 {/* Username (Locked) */}
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Tên đăng nhập (Không thể đổi)</label>
+                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">{tx('Tên đăng nhập (Không thể đổi)', 'Username (Read-only)')}</label>
                   <div className="relative">
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-600 font-mono">@</span>
                     <input 
@@ -650,14 +654,14 @@ export default function AdminAccountsPage() {
 
                 {/* Họ và tên */}
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Họ và tên</label>
+                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{tx('Họ và tên', 'Full Name')}</label>
                   <div className="relative">
                     <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
                     <input 
                       type="text"
                       value={formData.fullName}
                       onChange={(e) => setFormData({...formData, fullName: e.target.value})}
-                      placeholder="Nguyễn Văn A"
+                      placeholder={tx('Nguyễn Văn A', 'John Doe')}
                       className="w-full bg-zinc-800 border border-zinc-700 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-white transition-all"
                     />
                   </div>
@@ -682,7 +686,7 @@ export default function AdminAccountsPage() {
                   </div>
                   
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Số điện thoại</label>
+                    <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{tx('Số điện thoại', 'Phone Number')}</label>
                     <div className="relative">
                       <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
                       <input 
@@ -698,33 +702,33 @@ export default function AdminAccountsPage() {
 
                 {/* Trạng thái hoạt động */}
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Trạng thái hoạt động</label>
+                  <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{tx('Trạng thái hoạt động', 'Account Status')}</label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({...formData, status: e.target.value as 'ACTIVE' | 'INACTIVE'})}
                     disabled={selectedAccount.username === 'admin'}
                     className="w-full bg-zinc-800 border border-zinc-700 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:border-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
-                    <option value="INACTIVE">Khóa tài khoản (INACTIVE)</option>
+                    <option value="ACTIVE">{tx('Đang hoạt động (ACTIVE)', 'Active (ACTIVE)')}</option>
+                    <option value="INACTIVE">{tx('Khóa tài khoản (INACTIVE)', 'Locked (INACTIVE)')}</option>
                   </select>
                   {selectedAccount.username === 'admin' && (
-                    <p className="text-zinc-500 text-[10px] mt-1">Không thể thay đổi trạng thái của Root Admin</p>
+                    <p className="text-zinc-500 text-[10px] mt-1">{tx('Không thể thay đổi trạng thái của Root Admin', 'Cannot change Root Admin status')}</p>
                   )}
                 </div>
 
                 {/* Đổi mật khẩu (Optional) */}
                 <div>
                   <div className="flex justify-between items-center mb-2">
-                    <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider">Đổi mật khẩu</label>
-                    <span className="text-[10px] text-zinc-500 font-medium">Bỏ trống nếu không muốn thay đổi</span>
+                    <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider">{tx('Đổi mật khẩu', 'Change Password')}</label>
+                    <span className="text-[10px] text-zinc-500 font-medium">{tx('Bỏ trống nếu không muốn thay đổi', 'Leave blank to keep unchanged')}</span>
                   </div>
                   <div className="relative">
                     <input 
                       type={showPassword ? "text" : "password"}
                       value={formData.password}
                       onChange={(e) => setFormData({...formData, password: e.target.value})}
-                      placeholder="Nhập mật khẩu mới"
+                      placeholder={tx('Nhập mật khẩu mới', 'Enter new password')}
                       className="w-full bg-zinc-800 border border-zinc-700 rounded-xl py-2.5 pl-4 pr-10 text-sm focus:outline-none focus:border-white transition-all"
                     />
                     <button
@@ -744,7 +748,7 @@ export default function AdminAccountsPage() {
                     onClick={() => setIsEditOpen(false)}
                     className="px-5 py-3 border border-zinc-700 hover:border-zinc-500 hover:bg-zinc-800 text-zinc-300 font-semibold rounded-xl text-sm transition-colors active:scale-95 cursor-pointer"
                   >
-                    Hủy bỏ
+                    {tx('Hủy bỏ', 'Cancel')}
                   </button>
                   <button
                     type="submit"
@@ -752,7 +756,7 @@ export default function AdminAccountsPage() {
                     className="px-5 py-3 bg-white text-zinc-950 hover:bg-zinc-200 font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50"
                   >
                     {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Lưu thay đổi
+                    {tx('Lưu thay đổi', 'Save Changes')}
                   </button>
                 </div>
               </form>
@@ -783,9 +787,13 @@ export default function AdminAccountsPage() {
                 <div className="p-4 bg-red-500/10 border border-red-500/25 rounded-full text-red-400 mb-4 animate-pulse">
                   <AlertTriangle className="w-8 h-8" />
                 </div>
-                <h2 className="text-xl font-bold mb-2">Xác nhận xóa Admin?</h2>
+                <h2 className="text-xl font-bold mb-2">{tx('Xác nhận xóa Admin?', 'Delete Account?')}</h2>
                 <p className="text-zinc-400 text-sm mb-6">
-                  Bạn có chắc chắn muốn xóa tài khoản quản trị <strong className="text-white">@{selectedAccount.username}</strong> ({selectedAccount.fullName})? Hành động này sẽ loại bỏ hoàn toàn quyền truy cập của họ và không thể hoàn tác.
+                  {locale === 'en' ? (
+                    <>Are you sure you want to delete manager account <strong className="text-white">@{selectedAccount.username}</strong> ({selectedAccount.fullName})? This permanently revokes their access and cannot be undone.</>
+                  ) : (
+                    <>Bạn có chắc chắn muốn xóa tài khoản quản trị <strong className="text-white">@{selectedAccount.username}</strong> ({selectedAccount.fullName})? Hành động này sẽ loại bỏ hoàn toàn quyền truy cập của họ và không thể hoàn tác.</>
+                  )}
                 </p>
 
                 <div className="flex w-full gap-3">
@@ -794,7 +802,7 @@ export default function AdminAccountsPage() {
                     onClick={() => setIsDeleteOpen(false)}
                     className="flex-1 py-3 border border-zinc-700 hover:border-zinc-500 text-zinc-300 font-semibold rounded-xl text-sm transition-colors active:scale-95 cursor-pointer"
                   >
-                    Hủy bỏ
+                    {tx('Hủy bỏ', 'Cancel')}
                   </button>
                   <button
                     type="button"
@@ -803,7 +811,7 @@ export default function AdminAccountsPage() {
                     className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50"
                   >
                     {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Đồng ý xóa
+                    {tx('Đồng ý xóa', 'Delete')}
                   </button>
                 </div>
               </div>

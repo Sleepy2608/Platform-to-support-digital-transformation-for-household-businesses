@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '@/app/lib/apiClient';
+import { getStoredLocale, useI18n } from '@/app/lib/i18n';
 
 interface AdminProfile {
   id: number;
@@ -20,6 +21,7 @@ interface AdminProfile {
   updatedAt: string;
 }
 export default function AdminProfilePage() {
+  const { tx, intlLocale } = useI18n();
   const [profile, setProfile] = useState<AdminProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -56,7 +58,7 @@ export default function AdminProfilePage() {
         phone: data.phone ?? '',
       });
     } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+      setError(err.message || (getStoredLocale() === 'en' ? 'Server connection error' : 'Lỗi kết nối máy chủ'));
     } finally {
       setLoading(false);
     }
@@ -80,9 +82,9 @@ export default function AdminProfilePage() {
   // ─── Update Profile Info ───────────────────────────────────────────────────
   const validateInfo = () => {
     const errs: Record<string, string> = {};
-    if (!editData.fullName.trim()) errs.fullName = 'Họ và tên không được để trống';
-    if (!editData.email.trim()) errs.email = 'Email không được để trống';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editData.email)) errs.email = 'Email không hợp lệ';
+    if (!editData.fullName.trim()) errs.fullName = tx('Họ và tên không được để trống', 'Full name is required');
+    if (!editData.email.trim()) errs.email = tx('Email không được để trống', 'Email is required');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editData.email)) errs.email = tx('Email không hợp lệ', 'Invalid email address');
     setEditErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -94,13 +96,13 @@ export default function AdminProfilePage() {
       const data = await apiClient.put<AdminProfile>('/api/admin/profile', editData);
       setProfile(data);
       setIsEditing(false);
-      setSuccessMsg('Cập nhật thông tin thành công!');
+      setSuccessMsg(tx('Cập nhật thông tin thành công!', 'Profile updated successfully!'));
       // Sync localStorage & sessionStorage for sidebar
       localStorage.setItem('fullName', data.fullName ?? '');
       sessionStorage.setItem('fullName', data.fullName ?? '');
       window.dispatchEvent(new CustomEvent('admin-profile-updated', { detail: data }));
     } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+      setError(err.message || tx('Lỗi kết nối máy chủ', 'Server connection error'));
     } finally {
       setSavingInfo(false);
     }
@@ -121,11 +123,11 @@ export default function AdminProfilePage() {
   // ─── Change Password ───────────────────────────────────────────────────────
   const validatePw = () => {
     const errs: Record<string, string> = {};
-    if (!pwData.currentPassword) errs.currentPassword = 'Vui lòng nhập mật khẩu hiện tại';
-    if (!pwData.newPassword) errs.newPassword = 'Vui lòng nhập mật khẩu mới';
-    else if (pwData.newPassword.length < 6) errs.newPassword = 'Mật khẩu mới phải từ 6 ký tự';
-    if (!pwData.confirmPassword) errs.confirmPassword = 'Vui lòng xác nhận mật khẩu mới';
-    else if (pwData.newPassword !== pwData.confirmPassword) errs.confirmPassword = 'Mật khẩu xác nhận không khớp';
+    if (!pwData.currentPassword) errs.currentPassword = tx('Vui lòng nhập mật khẩu hiện tại', 'Please enter current password');
+    if (!pwData.newPassword) errs.newPassword = tx('Vui lòng nhập mật khẩu mới', 'Please enter new password');
+    else if (pwData.newPassword.length < 6) errs.newPassword = tx('Mật khẩu mới phải từ 6 ký tự', 'New password must be at least 6 characters');
+    if (!pwData.confirmPassword) errs.confirmPassword = tx('Vui lòng xác nhận mật khẩu mới', 'Please confirm new password');
+    else if (pwData.newPassword !== pwData.confirmPassword) errs.confirmPassword = tx('Mật khẩu xác nhận không khớp', 'Passwords do not match');
     setPwErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -137,9 +139,9 @@ export default function AdminProfilePage() {
       await apiClient.put('/api/admin/profile/password', pwData);
       setPwData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setPwErrors({});
-      setSuccessMsg('Đổi mật khẩu thành công!');
+      setSuccessMsg(tx('Đổi mật khẩu thành công!', 'Password changed successfully!'));
     } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+      setError(err.message || tx('Lỗi kết nối máy chủ', 'Server connection error'));
     } finally {
       setSavingPw(false);
     }
@@ -150,7 +152,7 @@ export default function AdminProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
-      setError('Ảnh không được vượt quá 2MB');
+      setError(tx('Ảnh không được vượt quá 2MB', 'Image must be 2MB or smaller'));
       return;
     }
     setUploadingAvatar(true);
@@ -164,9 +166,9 @@ export default function AdminProfilePage() {
         sessionStorage.setItem('avatarUrl', data.avatarUrl);
       }
       window.dispatchEvent(new CustomEvent('admin-profile-updated', { detail: data }));
-      setSuccessMsg('Cập nhật ảnh đại diện thành công!');
+      setSuccessMsg(tx('Cập nhật ảnh đại diện thành công!', 'Avatar updated successfully!'));
     } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+      setError(err.message || tx('Lỗi kết nối máy chủ', 'Server connection error'));
     } finally {
       setUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -176,7 +178,7 @@ export default function AdminProfilePage() {
   // ─── Helpers ───────────────────────────────────────────────────────────────
   const formatDate = (iso: string) => {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('vi-VN', {
+    return new Date(iso).toLocaleDateString(intlLocale, {
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
     });
@@ -187,9 +189,9 @@ export default function AdminProfilePage() {
 
   const statusBadge = (status: string) => {
     const map: Record<string, { label: string; cls: string }> = {
-      ACTIVE: { label: 'Hoạt động', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
-      LOCKED: { label: 'Bị khóa', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
-      DEACTIVATED: { label: 'Đã hủy', cls: 'bg-red-500/15 text-red-400 border-red-500/30' },
+      ACTIVE: { label: tx('Hoạt động', 'Active'), cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
+      LOCKED: { label: tx('Bị khóa', 'Locked'), cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+      DEACTIVATED: { label: tx('Đã hủy', 'Deactivated'), cls: 'bg-red-500/15 text-red-400 border-red-500/30' },
     };
     const s = map[status] ?? { label: status, cls: 'bg-zinc-700 text-zinc-300 border-zinc-600' };
     return (
@@ -206,7 +208,7 @@ export default function AdminProfilePage() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 rounded-full border-4 border-zinc-700 border-t-white animate-spin" />
-          <p className="text-zinc-400 text-sm">Đang tải hồ sơ...</p>
+          <p className="text-zinc-400 text-sm">{tx('Đang tải hồ sơ...', 'Loading profile...')}</p>
         </div>
       </div>
     );
@@ -216,8 +218,8 @@ export default function AdminProfilePage() {
     <div className="max-w-4xl mx-auto space-y-8 pb-16">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white tracking-tight">Hồ sơ cá nhân</h1>
-        <p className="text-zinc-400 text-sm mt-1">Quản lý thông tin tài khoản và bảo mật của bạn</p>
+        <h1 className="text-2xl font-bold text-white tracking-tight">{tx('Hồ sơ cá nhân', 'Personal Profile')}</h1>
+        <p className="text-zinc-400 text-sm mt-1">{tx('Quản lý thông tin tài khoản và bảo mật của bạn', 'Manage your account details and security settings')}</p>
       </div>
 
       {/* Toast Notifications */}
@@ -271,7 +273,7 @@ export default function AdminProfilePage() {
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingAvatar}
-                  title="Đổi ảnh đại diện"
+                  title={tx('Đổi ảnh đại diện', 'Change avatar')}
                   className="absolute -bottom-2 -right-2 w-8 h-8 bg-white text-zinc-950 rounded-full flex items-center justify-center hover:bg-zinc-200 transition-colors shadow-lg disabled:opacity-50 cursor-pointer"
                 >
                   {uploadingAvatar
@@ -297,10 +299,10 @@ export default function AdminProfilePage() {
                 <p className="text-zinc-400 text-sm mt-1">@{profile.username}</p>
                 <div className="flex items-center gap-1.5 mt-3">
                   <Shield className="w-3.5 h-3.5 text-zinc-500" />
-                  <span className="text-xs text-zinc-500">Quản trị viên hệ thống</span>
+                  <span className="text-xs text-zinc-500">{tx('Quản trị viên hệ thống', 'System Administrator')}</span>
                 </div>
                 <p className="text-xs text-zinc-600 mt-1">
-                  Tham gia: {formatDate(profile.createdAt)}
+                  {tx('Tham gia:', 'Joined:')} {formatDate(profile.createdAt)}
                 </p>
               </div>
 
@@ -311,7 +313,7 @@ export default function AdminProfilePage() {
                   className="flex items-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-sm font-medium rounded-xl transition-all active:scale-95 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  Chỉnh sửa
+                  {tx('Chỉnh sửa', 'Edit')}
                 </button>
               )}
             </div>
@@ -321,7 +323,7 @@ export default function AdminProfilePage() {
               {/* Full Name */}
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                  <UserCircle className="w-3.5 h-3.5" /> Họ và tên
+                  <UserCircle className="w-3.5 h-3.5" /> {tx('Họ và tên', 'Full Name')}
                 </label>
                 {isEditing ? (
                   <div>
@@ -334,7 +336,7 @@ export default function AdminProfilePage() {
                           ? 'border-red-500/60 focus:ring-red-500/30'
                           : 'border-zinc-700 focus:ring-white/10 focus:border-zinc-600'
                       }`}
-                      placeholder="Họ và tên"
+                      placeholder={tx('Họ và tên', 'Full name')}
                     />
                     {editErrors.fullName && (
                       <p className="text-red-400 text-xs mt-1">{editErrors.fullName}</p>
@@ -375,7 +377,7 @@ export default function AdminProfilePage() {
               {/* Phone */}
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                  <Phone className="w-3.5 h-3.5" /> Số điện thoại
+                  <Phone className="w-3.5 h-3.5" /> {tx('Số điện thoại', 'Phone Number')}
                 </label>
                 {isEditing ? (
                   <div>
@@ -395,7 +397,7 @@ export default function AdminProfilePage() {
               {/* Username (read-only) */}
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                  <Shield className="w-3.5 h-3.5" /> Tên đăng nhập
+                  <Shield className="w-3.5 h-3.5" /> {tx('Tên đăng nhập', 'Username')}
                 </label>
                 <p className="text-zinc-400 text-sm font-mono px-1">@{profile.username}</p>
               </div>
@@ -416,7 +418,7 @@ export default function AdminProfilePage() {
                     className="flex items-center gap-2 px-5 py-2.5 bg-white text-zinc-950 text-sm font-semibold rounded-xl hover:bg-zinc-200 transition-all active:scale-95 disabled:opacity-60 cursor-pointer"
                   >
                     {savingInfo ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    Lưu thay đổi
+                    {tx('Lưu thay đổi', 'Save Changes')}
                   </button>
                   <button
                     onClick={handleCancelEdit}
@@ -424,7 +426,7 @@ export default function AdminProfilePage() {
                     className="flex items-center gap-2 px-5 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium rounded-xl border border-zinc-700 transition-all active:scale-95 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
-                    Hủy
+                    {tx('Hủy', 'Cancel')}
                   </button>
                 </motion.div>
               )}
@@ -443,8 +445,8 @@ export default function AdminProfilePage() {
                 <Lock className="w-4 h-4 text-zinc-300" />
               </div>
               <div>
-                <h3 className="text-white font-semibold text-base">Đổi mật khẩu</h3>
-                <p className="text-zinc-500 text-xs">Cập nhật mật khẩu để bảo vệ tài khoản</p>
+                <h3 className="text-white font-semibold text-base">{tx('Đổi mật khẩu', 'Change Password')}</h3>
+                <p className="text-zinc-500 text-xs">{tx('Cập nhật mật khẩu để bảo vệ tài khoản', 'Update your password to keep your account secure')}</p>
               </div>
             </div>
 
@@ -452,7 +454,7 @@ export default function AdminProfilePage() {
               {/* Current Password */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                  Mật khẩu hiện tại
+                  {tx('Mật khẩu hiện tại', 'Current Password')}
                 </label>
                 <div className="relative">
                   <input
@@ -482,7 +484,7 @@ export default function AdminProfilePage() {
               {/* New Password */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                  Mật khẩu mới
+                  {tx('Mật khẩu mới', 'New Password')}
                 </label>
                 <div className="relative">
                   <input
@@ -494,7 +496,7 @@ export default function AdminProfilePage() {
                         ? 'border-red-500/60 focus:ring-red-500/30'
                         : 'border-zinc-700 focus:ring-white/10 focus:border-zinc-600'
                     }`}
-                    placeholder="Tối thiểu 6 ký tự"
+                    placeholder={tx('Tối thiểu 6 ký tự', 'At least 6 characters')}
                   />
                   <button
                     type="button"
@@ -512,7 +514,7 @@ export default function AdminProfilePage() {
               {/* Confirm Password */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                  Xác nhận mật khẩu
+                  {tx('Xác nhận mật khẩu', 'Confirm Password')}
                 </label>
                 <div className="relative">
                   <input
@@ -524,7 +526,7 @@ export default function AdminProfilePage() {
                         ? 'border-red-500/60 focus:ring-red-500/30'
                         : 'border-zinc-700 focus:ring-white/10 focus:border-zinc-600'
                     }`}
-                    placeholder="Nhập lại mật khẩu mới"
+                    placeholder={tx('Nhập lại mật khẩu mới', 'Re-enter new password')}
                   />
                   <button
                     type="button"
@@ -547,7 +549,7 @@ export default function AdminProfilePage() {
                 className="flex items-center gap-2 px-5 py-2.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white text-sm font-medium rounded-xl transition-all active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 {savingPw ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
-                Đổi mật khẩu
+                {tx('Đổi mật khẩu', 'Update Password')}
               </button>
             </div>
           </motion.div>
@@ -560,8 +562,8 @@ export default function AdminProfilePage() {
             className="bg-zinc-900/50 border border-zinc-800/50 rounded-2xl px-6 py-4 flex flex-wrap gap-6 text-xs text-zinc-600"
           >
             <span>ID: <span className="text-zinc-400 font-mono">#{profile.id}</span></span>
-            <span>Tạo lúc: <span className="text-zinc-400">{formatDate(profile.createdAt)}</span></span>
-            <span>Cập nhật: <span className="text-zinc-400">{formatDate(profile.updatedAt)}</span></span>
+            <span>{tx('Tạo lúc:', 'Created:')} <span className="text-zinc-400">{formatDate(profile.createdAt)}</span></span>
+            <span>{tx('Cập nhật:', 'Updated:')} <span className="text-zinc-400">{formatDate(profile.updatedAt)}</span></span>
           </motion.div>
         </>
       )}
