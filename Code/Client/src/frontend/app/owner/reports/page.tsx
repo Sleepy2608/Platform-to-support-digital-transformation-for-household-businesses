@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   FileBarChart, Search, RefreshCw, ChevronLeft, ChevronRight,
   Eye, Pencil, CheckCircle2, XCircle, Clock, AlertCircle,
-  FileText, Calendar, Hash, User, X, Loader2, Plus, BookOpen,
-  Trash2, Table, RotateCcw, Calculator, AlertTriangle,
+  FileText, Calendar, Hash, X, Loader2, Plus, BookOpen,
+  Trash2, RotateCcw, Calculator, AlertTriangle,
 } from 'lucide-react';
 import { apiClient } from '@/app/lib/apiClient';
+import { getStoredLocale, useI18n } from '@/app/lib/i18n';
 
 /* ─── Types ──────────────────────────────────────────────────────── */
 
@@ -83,42 +84,80 @@ interface PageResponse<T> {
 
 /* ─── Constants ──────────────────────────────────────────────────── */
 
-const STATUS_MAP: Record<ReportStatus, { label: string; color: string; icon: typeof Clock }> = {
-  DRAFT: { label: 'Nháp', color: 'bg-slate-100 text-slate-700 border-slate-200', icon: FileText },
-  PENDING_REVIEW: { label: 'Chờ duyệt', color: 'bg-amber-50 text-amber-700 border-amber-200', icon: Clock },
-  CONFIRMED: { label: 'Đã xác nhận', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: CheckCircle2 },
-  REJECTED: { label: 'Từ chối', color: 'bg-red-50 text-red-700 border-red-200', icon: XCircle },
+const STATUS_MAP: Record<ReportStatus, { vi: string; en: string; color: string; icon: typeof Clock }> = {
+  DRAFT: { vi: 'Nháp', en: 'Draft', color: 'bg-slate-100 text-slate-700 border-slate-200', icon: FileText },
+  PENDING_REVIEW: { vi: 'Chờ duyệt', en: 'Pending Review', color: 'bg-amber-50 text-amber-700 border-amber-200', icon: Clock },
+  CONFIRMED: { vi: 'Đã xác nhận', en: 'Confirmed', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: CheckCircle2 },
+  REJECTED: { vi: 'Từ chối', en: 'Rejected', color: 'bg-red-50 text-red-700 border-red-200', icon: XCircle },
 };
 
-const TEMPLATE_TYPE_MAP: Record<string, string> = {
-  REVENUE_LEDGER: 'Sổ doanh thu',
-  EXPENSE_LEDGER: 'Sổ chi phí',
-  DEBT_REPORT: 'Báo cáo công nợ',
-  CASH_FLOW: 'Lưu chuyển tiền tệ',
-  TAX_SUMMARY: 'Tổng hợp thuế',
-  BALANCE_SHEET: 'Bảng cân đối',
+const TEMPLATE_TYPE_MAP: Record<string, { vi: string; en: string }> = {
+  REVENUE_LEDGER: { vi: 'Sổ doanh thu', en: 'Revenue Ledger' },
+  EXPENSE_LEDGER: { vi: 'Sổ chi phí', en: 'Expense Ledger' },
+  DEBT_REPORT: { vi: 'Báo cáo công nợ', en: 'Debt Report' },
+  CASH_FLOW: { vi: 'Lưu chuyển tiền tệ', en: 'Cash Flow' },
+  TAX_SUMMARY: { vi: 'Tổng hợp thuế', en: 'Tax Summary' },
+  BALANCE_SHEET: { vi: 'Bảng cân đối', en: 'Balance Sheet' },
 };
 
-function formatDate(dateStr: string | null) {
+const COLUMN_HEADER_EN_MAP: Record<string, string> = {
+  stt: 'No.',
+  'số hiệu hóa đơn / chứng từ': 'Voucher / Invoice No.',
+  'số hiệu chứng từ': 'Voucher No.',
+  'số hiệu': 'Voucher No.',
+  'ngày ghi chứng từ': 'Voucher Date',
+  'ngày chứng từ': 'Voucher Date',
+  'ngày tháng': 'Date',
+  'ngày': 'Date',
+  'họ tên người mua hàng': 'Customer',
+  'người mua hàng': 'Customer',
+  'tên mặt hàng / diễn giải': 'Item / Description',
+  'diễn giải': 'Description',
+  'nội dung': 'Description',
+  'doanh thu bán hàng': 'Sales Revenue',
+  'doanh thu': 'Revenue',
+  'đã thanh toán': 'Paid Amount',
+  'thực thu': 'Collected',
+  'tiền còn nợ': 'Balance Due',
+  'còn nợ': 'Balance Due',
+  'công nợ': 'Receivables',
+  'phương thức thanh toán': 'Payment Method',
+  'hình thức thanh toán': 'Payment Method',
+  'ghi chú': 'Note',
+  'tổng tiền': 'Total Amount',
+  'chi phí': 'Expense',
+  'số lượng': 'Quantity',
+  'đơn vị tính': 'Unit',
+  'đơn giá': 'Unit Price',
+  'thành tiền': 'Amount',
+};
+
+function displayColumnHeader(col: string, locale: string): string {
+  if (locale !== 'en') return col;
+  const normalized = col.trim().toLowerCase();
+  return COLUMN_HEADER_EN_MAP[normalized] || col;
+}
+
+function formatDate(dateStr: string | null, intlLocale: string) {
   if (!dateStr) return '—';
   try {
-    return new Date(dateStr).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return new Date(dateStr).toLocaleDateString(intlLocale, { day: '2-digit', month: '2-digit', year: 'numeric' });
   } catch { return dateStr; }
 }
 
-function formatDateTime(dateStr: string | null) {
+function formatDateTime(dateStr: string | null, intlLocale: string) {
   if (!dateStr) return '—';
   try {
-    return new Date(dateStr).toLocaleString('vi-VN', {
+    return new Date(dateStr).toLocaleString(intlLocale, {
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
     });
   } catch { return dateStr; }
 }
 
-function formatCurrency(value: unknown): string {
+function formatCurrency(value: unknown, intlLocale: string, locale: string): string {
   if (typeof value === 'number') {
-    return value.toLocaleString('vi-VN') + ' ₫';
+    return value.toLocaleString(intlLocale) + (locale === 'en' ? ' VND' : ' ₫');
   }
   return String(value ?? '—');
 }
@@ -217,12 +256,13 @@ function calculateTotals(rows: Array<Record<string, unknown>>) {
 /* ─── Status Badge Component ─────────────────────────────────────── */
 
 function StatusBadge({ status }: { status: ReportStatus }) {
+  const { tx } = useI18n();
   const config = STATUS_MAP[status] || STATUS_MAP.DRAFT;
   const Icon = config.icon;
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${config.color}`}>
       <Icon className="w-3 h-3" />
-      {config.label}
+      {tx(config.vi, config.en)}
     </span>
   );
 }
@@ -230,6 +270,7 @@ function StatusBadge({ status }: { status: ReportStatus }) {
 /* ─── Main Page Component ────────────────────────────────────────── */
 
 export default function ReportReviewPage() {
+  const { locale, tx, intlLocale } = useI18n();
   const [reports, setReports] = useState<PageResponse<ReportReview> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -297,7 +338,7 @@ export default function ReportReviewPage() {
       const detail = await apiClient.get<OwnerTemplateDetail>(`/api/owner/templates/${templateId}`);
       setSelectedTemplate(detail);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải chi tiết mẫu biểu');
+      setError(err instanceof Error ? err.message : tx('Không thể tải chi tiết mẫu biểu', 'Failed to load template details'));
       setTemplateModalOpen(false);
     } finally {
       setLoadingTemplateDetail(false);
@@ -311,11 +352,18 @@ export default function ReportReviewPage() {
     setError('');
     try {
       const result = await apiClient.post<ReportReview>('/api/owner/reports/generate');
-      const genText = result?.generationNo ? ` (Lần #${result.generationNo})` : '';
-      showNotice(`Đã tổng hợp & đồng bộ số liệu mới nhất cho kỳ này${genText}!`);
+      const genText = result?.generationNo
+        ? tx(` (Lần #${result.generationNo})`, ` (Run #${result.generationNo})`)
+        : '';
+      showNotice(
+        tx(
+          `Đã tổng hợp & đồng bộ số liệu mới nhất cho kỳ này${genText}!`,
+          `Compiled & synced the latest figures for this period${genText}!`,
+        ),
+      );
       await loadReports();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tổng hợp báo cáo');
+      setError(err instanceof Error ? err.message : tx('Không thể tổng hợp báo cáo', 'Failed to compile report'));
     } finally {
       setGenerating(false);
     }
@@ -332,7 +380,13 @@ export default function ReportReviewPage() {
       const result = await apiClient.get<PageResponse<ReportReview>>(`/api/owner/reports?${params}`);
       setReports(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách báo cáo');
+      setError(
+        err instanceof Error
+          ? err.message
+          : getStoredLocale() === 'en'
+            ? 'Failed to load reports'
+            : 'Không thể tải danh sách báo cáo',
+      );
     } finally {
       setLoading(false);
     }
@@ -369,7 +423,7 @@ export default function ReportReviewPage() {
       initEditData(report.reportData);
       setDetailOpen(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải chi tiết báo cáo');
+      setError(err instanceof Error ? err.message : tx('Không thể tải chi tiết báo cáo', 'Failed to load report details'));
     }
   };
 
@@ -414,7 +468,7 @@ export default function ReportReviewPage() {
     setEditRows((prev) => {
       const templateRow = prev.length > 0 ? prev[0] : null;
       const newStt = prev.length + 1;
-      const todayStr = new Date().toLocaleDateString('vi-VN', {
+      const todayStr = new Date().toLocaleDateString(intlLocale, {
         day: '2-digit', month: '2-digit', year: 'numeric',
       });
 
@@ -425,8 +479,8 @@ export default function ReportReviewPage() {
           if (kl === 'stt') newRow[key] = newStt;
           else if (kl.includes('ngày')) newRow[key] = todayStr;
           else if (kl.includes('số hiệu')) newRow[key] = `DH-${String(newStt).padStart(2, '0')}`;
-          else if (kl.includes('người mua')) newRow[key] = 'Khách mua hàng';
-          else if (kl.includes('diễn giải') || kl.includes('mặt hàng')) newRow[key] = `Bán hàng theo đơn #${newStt}`;
+          else if (kl.includes('người mua')) newRow[key] = tx('Khách mua hàng', 'Customer');
+          else if (kl.includes('diễn giải') || kl.includes('mặt hàng')) newRow[key] = tx(`Bán hàng theo đơn #${newStt}`, `Sales for order #${newStt}`);
           else if (kl.includes('phương thức')) newRow[key] = 'CASH';
           else if (typeof templateRow[key] === 'number') newRow[key] = 0;
           else newRow[key] = '';
@@ -436,8 +490,8 @@ export default function ReportReviewPage() {
           'STT': newStt,
           'Số hiệu hóa đơn / chứng từ': `DH-${String(newStt).padStart(2, '0')}`,
           'Ngày ghi chứng từ': todayStr,
-          'Họ tên người mua hàng': 'Khách mua hàng',
-          'Tên mặt hàng / Diễn giải': `Bán hàng theo đơn #${newStt}`,
+          'Họ tên người mua hàng': tx('Khách mua hàng', 'Customer'),
+          'Tên mặt hàng / Diễn giải': tx(`Bán hàng theo đơn #${newStt}`, `Sales for order #${newStt}`),
           'Doanh thu bán hàng': 0,
           'Đã thanh toán': 0,
           'Tiền còn nợ': 0,
@@ -527,10 +581,10 @@ export default function ReportReviewPage() {
       setSelectedReport(updated);
       setEditing(false);
       initEditData(updated.reportData);
-      showNotice('Đã lưu chỉnh sửa số liệu báo cáo thành công');
+      showNotice(tx('Đã lưu chỉnh sửa số liệu báo cáo thành công', 'Report figures saved successfully'));
       void loadReports();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể lưu chỉnh sửa');
+      setError(err instanceof Error ? err.message : tx('Không thể lưu chỉnh sửa', 'Failed to save changes'));
     } finally {
       setSaving(false);
     }
@@ -548,10 +602,10 @@ export default function ReportReviewPage() {
       );
       setSelectedReport(updated);
       initEditData(updated.reportData);
-      showNotice('Đã xác nhận báo cáo thành công');
+      showNotice(tx('Đã xác nhận báo cáo thành công', 'Report confirmed successfully'));
       void loadReports();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xác nhận báo cáo');
+      setError(err instanceof Error ? err.message : tx('Không thể xác nhận báo cáo', 'Failed to confirm report'));
     } finally {
       setSaving(false);
     }
@@ -576,13 +630,19 @@ export default function ReportReviewPage() {
       setSelectedReport(updated);
       initEditData(updated.reportData);
       setRejectOpen(false);
-      showNotice('Đã từ chối báo cáo');
+      showNotice(tx('Đã từ chối báo cáo', 'Report rejected'));
       void loadReports();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể từ chối báo cáo');
+      setError(err instanceof Error ? err.message : tx('Không thể từ chối báo cáo', 'Failed to reject report'));
     } finally {
       setSaving(false);
     }
+  };
+
+  const getTemplateTypeLabel = (type: string | null | undefined) => {
+    if (!type) return '—';
+    const mapped = TEMPLATE_TYPE_MAP[type];
+    return mapped ? tx(mapped.vi, mapped.en) : type;
   };
 
   /* ─── Filter visible reports by keyword (client-side) ────────── */
@@ -610,16 +670,16 @@ export default function ReportReviewPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Báo cáo tài chính
+              {tx('Báo cáo tài chính', 'Financial Reports')}
             </h1>
             <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1">
-              Xem, kiểm tra, chỉnh sửa và xác nhận các báo cáo kế toán
+              {tx('Xem, kiểm tra, chỉnh sửa và xác nhận các báo cáo kế toán', 'Review, inspect, edit, and confirm accounting reports')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
               <FileBarChart className="inline w-3.5 h-3.5 mr-1 -mt-0.5" />
-              {reports?.totalElements ?? 0} báo cáo
+              {reports?.totalElements ?? 0} {tx('báo cáo', 'reports')}
             </span>
             {(reports?.totalElements ?? 0) > 0 && (
               <button
@@ -628,7 +688,7 @@ export default function ReportReviewPage() {
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold hover:bg-slate-800 transition cursor-pointer disabled:opacity-50 shadow-2xs"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
-                {generating ? 'Đang tổng hợp...' : 'Tổng hợp báo cáo ngay'}
+                {generating ? tx('Đang tổng hợp...', 'Compiling...') : tx('Tổng hợp báo cáo ngay', 'Compile Report Now')}
               </button>
             )}
           </div>
@@ -653,7 +713,7 @@ export default function ReportReviewPage() {
               }`}
           >
             <FileBarChart className="w-4 h-4" />
-            Báo cáo kế toán của tôi (Cần duyệt / Chốt kỳ)
+            {tx('Báo cáo kế toán của tôi (Cần duyệt / Chốt kỳ)', 'My Accounting Reports (Review / Close Period)')}
             <span className="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600 font-semibold">
               {reports?.totalElements ?? 0}
             </span>
@@ -666,9 +726,9 @@ export default function ReportReviewPage() {
               }`}
           >
             <BookOpen className="w-4 h-4" />
-            Mẫu biểu quy định áp dụng (Thông tư 88)
+            {tx('Mẫu biểu quy định áp dụng (Thông tư 88)', 'Active Statutory Templates (Circular 88)')}
             <span className="px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-800 font-semibold">
-              {templates?.totalElements ?? 6} mẫu ACTIVE
+              {templates?.totalElements ?? 6} {tx('mẫu ACTIVE', 'ACTIVE')}
             </span>
           </button>
         </div>
@@ -683,7 +743,7 @@ export default function ReportReviewPage() {
                 <input
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="Tìm theo tên mẫu hoặc mã..."
+                  placeholder={tx('Tìm theo tên mẫu hoặc mã...', 'Search by template name or ID...')}
                   className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-slate-500 transition-colors"
                 />
               </label>
@@ -692,16 +752,16 @@ export default function ReportReviewPage() {
                 onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
                 className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none"
               >
-                <option value="">Tất cả trạng thái</option>
-                <option value="DRAFT">Nháp</option>
-                <option value="PENDING_REVIEW">Chờ duyệt</option>
-                <option value="CONFIRMED">Đã xác nhận</option>
-                <option value="REJECTED">Từ chối</option>
+                <option value="">{tx('Tất cả trạng thái', 'All statuses')}</option>
+                <option value="DRAFT">{tx('Nháp', 'Draft')}</option>
+                <option value="PENDING_REVIEW">{tx('Chờ duyệt', 'Pending Review')}</option>
+                <option value="CONFIRMED">{tx('Đã xác nhận', 'Confirmed')}</option>
+                <option value="REJECTED">{tx('Từ chối', 'Rejected')}</option>
               </select>
               <button
                 onClick={() => void loadReports()}
                 className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
-                title="Tải lại"
+                title={tx('Tải lại', 'Refresh')}
               >
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               </button>
@@ -710,18 +770,26 @@ export default function ReportReviewPage() {
             {/* Table */}
             {loading ? (
               <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-                <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Đang tải...
+                <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> {tx('Đang tải...', 'Loading...')}
               </div>
             ) : filteredReports.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 px-4 text-slate-400">
                 <FileBarChart className="w-12 h-12 mb-3 opacity-40" />
                 <p className="text-sm font-medium">
-                  {(reports?.totalElements ?? 0) === 0 ? 'Không có báo cáo nào' : 'Không tìm thấy báo cáo phù hợp'}
+                  {(reports?.totalElements ?? 0) === 0
+                    ? tx('Không có báo cáo nào', 'No reports yet')
+                    : tx('Không tìm thấy báo cáo phù hợp', 'No matching reports found')}
                 </p>
                 <p className="text-xs mt-1 text-center">
                   {(reports?.totalElements ?? 0) === 0
-                    ? 'Các báo cáo được hệ thống tự động tạo từ số liệu bán hàng hoặc khi bạn bấm tạo báo cáo.'
-                    : 'Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc trạng thái.'}
+                    ? tx(
+                        'Các báo cáo được hệ thống tự động tạo từ số liệu bán hàng hoặc khi bạn bấm tạo báo cáo.',
+                        'Reports are automatically generated from sales data or when you compile a report.',
+                      )
+                    : tx(
+                        'Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc trạng thái.',
+                        'Try adjusting your search keyword or status filter.',
+                      )}
                 </p>
                 {(reports?.totalElements ?? 0) === 0 && (
                   <button
@@ -730,7 +798,9 @@ export default function ReportReviewPage() {
                     className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold hover:bg-emerald-700 transition cursor-pointer shadow-xs disabled:opacity-50"
                   >
                     {generating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                    {generating ? 'Đang tổng hợp...' : 'Tạo báo cáo tự động cho kỳ này'}
+                    {generating
+                      ? tx('Đang tổng hợp...', 'Compiling...')
+                      : tx('Tạo báo cáo tự động cho kỳ này', 'Auto-Compile Report for This Period')}
                   </button>
                 )}
               </div>
@@ -740,12 +810,12 @@ export default function ReportReviewPage() {
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/60 text-left">
                       <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">#</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Tên mẫu</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Loại</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Kỳ báo cáo</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Trạng thái</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Ngày tạo</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider text-center">Thao tác</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Tên mẫu', 'Template')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Loại', 'Type')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Kỳ báo cáo', 'Reporting Period')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Trạng thái', 'Status')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Ngày tạo', 'Created At')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider text-center">{tx('Thao tác', 'Actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -756,29 +826,29 @@ export default function ReportReviewPage() {
                         </td>
                         <td className="px-4 py-3.5 font-semibold text-slate-900">
                           <div className="flex items-center gap-2">
-                            <span>{report.templateName || `Mẫu #${report.templateVersionId}`}</span>
+                            <span>{report.templateName || tx(`Mẫu #${report.templateVersionId}`, `Template #${report.templateVersionId}`)}</span>
                             {report.generationNo && (
                               <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                Lần #{report.generationNo}
+                                {tx(`Lần #${report.generationNo}`, `Run #${report.generationNo}`)}
                               </span>
                             )}
                           </div>
                         </td>
                         <td className="px-4 py-3.5 text-slate-600">
-                          {TEMPLATE_TYPE_MAP[report.templateType || ''] || report.templateType || '—'}
+                          {getTemplateTypeLabel(report.templateType)}
                         </td>
                         <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
                           <Calendar className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5 text-slate-400" />
-                          {formatDate(report.reportingPeriodFrom)} – {formatDate(report.reportingPeriodTo)}
+                          {formatDate(report.reportingPeriodFrom, intlLocale)} – {formatDate(report.reportingPeriodTo, intlLocale)}
                         </td>
                         <td className="px-4 py-3.5">
                           <StatusBadge status={report.status} />
                         </td>
                         <td className="px-4 py-3.5 text-slate-500 whitespace-nowrap text-xs">
-                          <div>{formatDateTime(report.createdAt)}</div>
+                          <div>{formatDateTime(report.createdAt, intlLocale)}</div>
                           {report.editedAt && report.editedAt !== report.createdAt && (
                             <div className="text-[10px] text-emerald-600 font-medium">
-                              Cập nhật: {formatDateTime(report.editedAt)}
+                              {tx('Cập nhật:', 'Updated:')} {formatDateTime(report.editedAt, intlLocale)}
                             </div>
                           )}
                         </td>
@@ -787,7 +857,7 @@ export default function ReportReviewPage() {
                             onClick={() => void openDetail(report.id)}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition cursor-pointer border border-slate-200"
                           >
-                            <Eye className="w-3.5 h-3.5" /> Xem
+                            <Eye className="w-3.5 h-3.5" /> {tx('Xem', 'View')}
                           </button>
                         </td>
                       </tr>
@@ -801,12 +871,16 @@ export default function ReportReviewPage() {
             {reports && reports.totalPages > 1 && (
               <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
                 <span className="text-xs text-slate-500 font-medium">
-                  Hiển thị {page * 10 + 1}–{Math.min((page + 1) * 10, reports.totalElements)} / {reports.totalElements} báo cáo
+                  {tx(
+                    `Hiển thị ${page * 10 + 1}–${Math.min((page + 1) * 10, reports.totalElements)} / ${reports.totalElements} báo cáo`,
+                    `Showing ${page * 10 + 1}–${Math.min((page + 1) * 10, reports.totalElements)} of ${reports.totalElements} reports`,
+                  )}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => setPage(Math.max(0, page - 1))}
                     disabled={reports.first}
+                    aria-label={tx('Trang trước', 'Previous page')}
                     className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -817,6 +891,7 @@ export default function ReportReviewPage() {
                   <button
                     onClick={() => setPage(Math.min(reports.totalPages - 1, page + 1))}
                     disabled={reports.last}
+                    aria-label={tx('Trang sau', 'Next page')}
                     className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                   >
                     <ChevronRight className="h-4 w-4" />
@@ -837,18 +912,21 @@ export default function ReportReviewPage() {
                 <input
                   value={templateKeyword}
                   onChange={(e) => setTemplateKeyword(e.target.value)}
-                  placeholder="Tìm theo tên mẫu hoặc mã biểu mẫu..."
+                  placeholder={tx('Tìm theo tên mẫu hoặc mã biểu mẫu...', 'Search by template name or code...')}
                   className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-slate-500 transition-colors"
                 />
               </label>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-500 font-medium hidden sm:inline">
-                  Áp dụng theo quy định của Bộ Tài chính (Thông tư 88/2021/TT-BTC)
+                  {tx(
+                    'Áp dụng theo quy định của Bộ Tài chính (Thông tư 88/2021/TT-BTC)',
+                    'Compliant with Ministry of Finance (Circular 88/2021/TT-BTC)',
+                  )}
                 </span>
                 <button
                   onClick={() => void loadTemplates()}
                   className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
-                  title="Tải lại"
+                  title={tx('Tải lại', 'Refresh')}
                 >
                   <RefreshCw className={`h-4 w-4 ${loadingTemplates ? 'animate-spin' : ''}`} />
                 </button>
@@ -858,12 +936,12 @@ export default function ReportReviewPage() {
             {/* Templates Table */}
             {loadingTemplates ? (
               <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-                <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Đang tải danh sách mẫu biểu...
+                <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> {tx('Đang tải danh sách mẫu biểu...', 'Loading templates...')}
               </div>
             ) : !templates || templates.content.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 px-4 text-slate-400">
                 <BookOpen className="w-12 h-12 mb-3 opacity-40" />
-                <p className="text-sm font-medium">Chưa có mẫu biểu báo cáo nào có hiệu lực</p>
+                <p className="text-sm font-medium">{tx('Chưa có mẫu biểu báo cáo nào có hiệu lực', 'No active report templates available')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -871,13 +949,13 @@ export default function ReportReviewPage() {
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/60 text-left">
                       <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">#</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Mã mẫu</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Tên mẫu báo cáo</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Loại biểu mẫu</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Phiên bản áp dụng</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Trạng thái</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">Ngày cập nhật</th>
-                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider text-center">Thao tác</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Mã mẫu', 'Code')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Tên mẫu báo cáo', 'Template Name')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Loại biểu mẫu', 'Category')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Phiên bản áp dụng', 'Version')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Trạng thái', 'Status')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider">{tx('Ngày cập nhật', 'Updated At')}</th>
+                      <th className="px-4 py-3 font-bold text-slate-600 text-xs uppercase tracking-wider text-center">{tx('Thao tác', 'Actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -894,7 +972,7 @@ export default function ReportReviewPage() {
                         </td>
                         <td className="px-4 py-3.5 text-slate-600 text-xs">
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
-                            {TEMPLATE_TYPE_MAP[tpl.templateType] || tpl.templateType}
+                            {getTemplateTypeLabel(tpl.templateType)}
                           </span>
                         </td>
                         <td className="px-4 py-3.5">
@@ -904,18 +982,18 @@ export default function ReportReviewPage() {
                         </td>
                         <td className="px-4 py-3.5">
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircle2 className="w-3 h-3" /> Đang áp dụng
+                            <CheckCircle2 className="w-3 h-3" /> {tx('Đang áp dụng', 'Active')}
                           </span>
                         </td>
                         <td className="px-4 py-3.5 text-slate-500 whitespace-nowrap text-xs">
-                          {formatDateTime(tpl.updatedAt)}
+                          {formatDateTime(tpl.updatedAt, intlLocale)}
                         </td>
                         <td className="px-4 py-3.5 text-center">
                           <button
                             onClick={() => void openTemplateDetail(tpl.id)}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition cursor-pointer border border-slate-200"
                           >
-                            <Eye className="w-3.5 h-3.5" /> Xem quy định
+                            <Eye className="w-3.5 h-3.5" /> {tx('Xem quy định', 'View Spec')}
                           </button>
                         </td>
                       </tr>
@@ -942,15 +1020,16 @@ export default function ReportReviewPage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-slate-900">
-                    {selectedReport.templateName || `Báo cáo #${selectedReport.id}`}
+                    {selectedReport.templateName || tx(`Báo cáo #${selectedReport.id}`, `Report #${selectedReport.id}`)}
                   </h2>
                   <p className="text-xs text-slate-500 font-medium">
-                    {TEMPLATE_TYPE_MAP[selectedReport.templateType || ''] || selectedReport.templateType} · Lần tạo #{selectedReport.generationNo}
+                    {getTemplateTypeLabel(selectedReport.templateType)} · {tx(`Lần tạo #${selectedReport.generationNo}`, `Run #${selectedReport.generationNo}`)}
                   </p>
                 </div>
               </div>
               <button
                 onClick={closeDetail}
+                aria-label={tx('Đóng', 'Close')}
                 className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -961,12 +1040,12 @@ export default function ReportReviewPage() {
             <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
               {/* Metadata Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <InfoCard icon={<Calendar className="w-4 h-4" />} label="Kỳ báo cáo" value={`${formatDate(selectedReport.reportingPeriodFrom)} – ${formatDate(selectedReport.reportingPeriodTo)}`} />
-                <InfoCard icon={<Hash className="w-4 h-4" />} label="Phương thức" value={selectedReport.generationMethod === 'AUTO' ? 'Tự động' : 'Thủ công'} />
-                <InfoCard icon={<Clock className="w-4 h-4" />} label="Ngày tạo" value={formatDateTime(selectedReport.createdAt)} />
+                <InfoCard icon={<Calendar className="w-4 h-4" />} label={tx('Kỳ báo cáo', 'Reporting Period')} value={`${formatDate(selectedReport.reportingPeriodFrom, intlLocale)} – ${formatDate(selectedReport.reportingPeriodTo, intlLocale)}`} />
+                <InfoCard icon={<Hash className="w-4 h-4" />} label={tx('Phương thức', 'Method')} value={selectedReport.generationMethod === 'AUTO' ? tx('Tự động', 'Automatic') : tx('Thủ công', 'Manual')} />
+                <InfoCard icon={<Clock className="w-4 h-4" />} label={tx('Ngày tạo', 'Created At')} value={formatDateTime(selectedReport.createdAt, intlLocale)} />
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1">
-                    <FileText className="w-3.5 h-3.5" /> Trạng thái
+                    <FileText className="w-3.5 h-3.5" /> {tx('Trạng thái', 'Status')}
                   </div>
                   <StatusBadge status={selectedReport.status} />
                 </div>
@@ -976,11 +1055,11 @@ export default function ReportReviewPage() {
               {selectedReport.status === 'REJECTED' && selectedReport.rejectionReason && (
                 <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm">
                   <div className="flex items-center gap-2 font-bold text-red-700 mb-1">
-                    <XCircle className="w-4 h-4" /> Lý do từ chối
+                    <XCircle className="w-4 h-4" /> {tx('Lý do từ chối', 'Rejection Reason')}
                   </div>
                   <p className="text-red-600">{selectedReport.rejectionReason}</p>
                   {selectedReport.reviewedAt && (
-                    <p className="text-xs text-red-400 mt-2">Thời gian: {formatDateTime(selectedReport.reviewedAt)}</p>
+                    <p className="text-xs text-red-400 mt-2">{tx('Thời gian:', 'Reviewed at:')} {formatDateTime(selectedReport.reviewedAt, intlLocale)}</p>
                   )}
                 </div>
               )}
@@ -989,9 +1068,14 @@ export default function ReportReviewPage() {
               {selectedReport.status === 'CONFIRMED' && selectedReport.confirmedAt && (
                 <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm">
                   <div className="flex items-center gap-2 font-bold text-emerald-700 mb-1">
-                    <CheckCircle2 className="w-4 h-4" /> Đã xác nhận
+                    <CheckCircle2 className="w-4 h-4" /> {tx('Đã xác nhận', 'Confirmed')}
                   </div>
-                  <p className="text-emerald-600">Báo cáo đã được xác nhận vào {formatDateTime(selectedReport.confirmedAt)}</p>
+                  <p className="text-emerald-600">
+                    {tx(
+                      `Báo cáo đã được xác nhận vào ${formatDateTime(selectedReport.confirmedAt, intlLocale)}`,
+                      `Report confirmed on ${formatDateTime(selectedReport.confirmedAt, intlLocale)}`,
+                    )}
+                  </p>
                 </div>
               )}
 
@@ -999,7 +1083,7 @@ export default function ReportReviewPage() {
               {selectedReport.editedAt && (
                 <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-700">
                   <Pencil className="inline w-3.5 h-3.5 mr-1 -mt-0.5" />
-                  Lần chỉnh sửa cuối: {formatDateTime(selectedReport.editedAt)}
+                  {tx('Lần chỉnh sửa cuối:', 'Last edited:')} {formatDateTime(selectedReport.editedAt, intlLocale)}
                 </div>
               )}
 
@@ -1013,21 +1097,24 @@ export default function ReportReviewPage() {
                           <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600">
                             <Pencil className="w-4 h-4" />
                           </span>
-                          <span>Chỉnh sửa số liệu sổ kế toán</span>
+                          <span>{tx('Chỉnh sửa số liệu sổ kế toán', 'Edit Accounting Ledger Figures')}</span>
                           <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                            Đang điều chỉnh
+                            {tx('Đang điều chỉnh', 'Editing')}
                           </span>
                         </>
                       ) : (
                         <>
                           <FileText className="w-4 h-4 text-slate-500" />
-                          <span>Dữ liệu báo cáo</span>
+                          <span>{tx('Dữ liệu báo cáo', 'Report Data')}</span>
                         </>
                       )}
                     </h3>
                     {editing && (
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Điều chỉnh trực tiếp số tiền, chứng từ hoặc công nợ. Hệ thống tự động tính toán tổng số phát sinh.
+                        {tx(
+                          'Điều chỉnh trực tiếp số tiền, chứng từ hoặc công nợ. Hệ thống tự động tính toán tổng số phát sinh.',
+                          'Adjust amounts, vouchers, or receivables directly. Totals are recalculated automatically.',
+                        )}
                       </p>
                     )}
                   </div>
@@ -1039,7 +1126,7 @@ export default function ReportReviewPage() {
                         onClick={handleStartEdit}
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer shadow-xs"
                       >
-                        <Pencil className="w-3.5 h-3.5" /> Chỉnh sửa số liệu
+                        <Pencil className="w-3.5 h-3.5" /> {tx('Chỉnh sửa số liệu', 'Edit Figures')}
                       </button>
                     )}
 
@@ -1048,7 +1135,7 @@ export default function ReportReviewPage() {
                         onClick={handleAddRow}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition cursor-pointer shadow-xs"
                       >
-                        <Plus className="w-3.5 h-3.5" /> Thêm dòng chứng từ
+                        <Plus className="w-3.5 h-3.5" /> {tx('Thêm dòng chứng từ', 'Add Voucher Row')}
                       </button>
                     )}
                   </div>
@@ -1091,11 +1178,11 @@ export default function ReportReviewPage() {
                                               isAmountColumn(col) ? 'text-right' : 'text-left'
                                             } ${col.toLowerCase() === 'stt' ? 'w-12 text-center' : ''}`}
                                           >
-                                            {col}
+                                            {displayColumnHeader(col, locale)}
                                           </th>
                                         ))}
                                         <th className="px-3 py-2.5 text-center text-xs font-bold text-slate-700 uppercase tracking-wider w-12">
-                                          Xóa
+                                          {tx('Xóa', 'Delete')}
                                         </th>
                                       </tr>
                                     </thead>
@@ -1141,10 +1228,10 @@ export default function ReportReviewPage() {
                                                     onChange={(e) => handleUpdateRow(idx, col, e.target.value)}
                                                     className="w-full px-2.5 py-1.5 text-xs font-bold text-slate-800 rounded-lg border border-slate-300 bg-white hover:border-slate-400 focus:border-slate-800 focus:ring-1 focus:ring-slate-800 cursor-pointer transition-colors shadow-2xs"
                                                   >
-                                                    <option value="CASH">CASH (Tiền mặt)</option>
-                                                    <option value="BANK">BANK (Chuyển khoản)</option>
-                                                    <option value="DEBT">DEBT (Ghi nợ)</option>
-                                                    <option value="OTHER">OTHER (Khác)</option>
+                                                    <option value="CASH">{tx('CASH (Tiền mặt)', 'CASH')}</option>
+                                                    <option value="BANK">{tx('BANK (Chuyển khoản)', 'BANK (Transfer)')}</option>
+                                                    <option value="DEBT">{tx('DEBT (Ghi nợ)', 'DEBT (Credit)')}</option>
+                                                    <option value="OTHER">{tx('OTHER (Khác)', 'OTHER')}</option>
                                                   </select>
                                                 </td>
                                               );
@@ -1250,7 +1337,7 @@ export default function ReportReviewPage() {
                                             <button
                                               onClick={() => handleDeleteRow(idx)}
                                               disabled={editRows.length <= 1}
-                                              title="Xóa dòng chứng từ này"
+                                              title={tx('Xóa dòng chứng từ này', 'Delete this voucher row')}
                                               className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 transition cursor-pointer"
                                             >
                                               <Trash2 className="w-4 h-4" />
@@ -1275,7 +1362,10 @@ export default function ReportReviewPage() {
                                                     columns.findIndex((c) => isAmountColumn(c))
                                                   )}
                                                 >
-                                                  TỔNG CỘNG PHÁT SINH ({editRows.length} chứng từ)
+                                                  {tx(
+                                                    `TỔNG CỘNG PHÁT SINH (${editRows.length} chứng từ)`,
+                                                    `TOTAL TRANSACTIONS (${editRows.length} vouchers)`,
+                                                  )}
                                                 </td>
                                               );
                                             }
@@ -1291,7 +1381,7 @@ export default function ReportReviewPage() {
                                                   key={col}
                                                   className="px-3.5 py-3 text-right font-bold font-mono text-emerald-700 whitespace-nowrap"
                                                 >
-                                                  {formatCurrency(totalRevenue)}
+                                                  {formatCurrency(totalRevenue, intlLocale, locale)}
                                                 </td>
                                               );
                                             }
@@ -1301,7 +1391,7 @@ export default function ReportReviewPage() {
                                                   key={col}
                                                   className="px-3.5 py-3 text-right font-bold font-mono text-blue-700 whitespace-nowrap"
                                                 >
-                                                  {formatCurrency(totalPaid)}
+                                                  {formatCurrency(totalPaid, intlLocale, locale)}
                                                 </td>
                                               );
                                             }
@@ -1311,7 +1401,7 @@ export default function ReportReviewPage() {
                                                   key={col}
                                                   className="px-3.5 py-3 text-right font-bold font-mono text-amber-700 whitespace-nowrap"
                                                 >
-                                                  {formatCurrency(totalDebt)}
+                                                  {formatCurrency(totalDebt, intlLocale, locale)}
                                                 </td>
                                               );
                                             }
@@ -1333,14 +1423,22 @@ export default function ReportReviewPage() {
                                   <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                                     <div className="flex items-center gap-2">
                                       <Calculator className="w-4 h-4 text-slate-500" />
-                                      <span className="text-slate-600 font-medium">Cân đối thu - nợ:</span>
+                                      <span className="text-slate-600 font-medium">{tx('Cân đối thu - nợ:', 'Balance check:')}</span>
                                       {isBalanced ? (
                                         <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-md">
-                                          <CheckCircle2 className="w-3.5 h-3.5" /> Chuẩn kế toán: Doanh thu = Đã thanh toán + Còn nợ
+                                          <CheckCircle2 className="w-3.5 h-3.5" />{' '}
+                                          {tx(
+                                            'Chuẩn kế toán: Doanh thu = Đã thanh toán + Còn nợ',
+                                            'Balanced: Revenue = Paid + Balance Due',
+                                          )}
                                         </span>
                                       ) : (
                                         <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-md">
-                                          <AlertTriangle className="w-3.5 h-3.5" /> Cảnh báo lệch: Chênh {formatCurrency(Math.abs(totalRevenue - (totalPaid + totalDebt)))} so với (Đã thanh toán + Còn nợ)
+                                          <AlertTriangle className="w-3.5 h-3.5" />{' '}
+                                          {tx(
+                                            `Cảnh báo lệch: Chênh ${formatCurrency(Math.abs(totalRevenue - (totalPaid + totalDebt)), intlLocale, locale)} so với (Đã thanh toán + Còn nợ)`,
+                                            `Imbalance warning: Off by ${formatCurrency(Math.abs(totalRevenue - (totalPaid + totalDebt)), intlLocale, locale)} vs. (Paid + Balance Due)`,
+                                          )}
                                         </span>
                                       )}
                                     </div>
@@ -1357,7 +1455,7 @@ export default function ReportReviewPage() {
                                       }}
                                       className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-800 hover:underline cursor-pointer"
                                     >
-                                      <RotateCcw className="w-3 h-3" /> Tự động cân đối lại công nợ
+                                      <RotateCcw className="w-3 h-3" /> {tx('Tự động cân đối lại công nợ', 'Auto-reconcile balances')}
                                     </button>
                                   </div>
                                 )}
@@ -1372,10 +1470,10 @@ export default function ReportReviewPage() {
                             <thead>
                               <tr className="bg-slate-100 border-b border-slate-300">
                                 <th className="px-4 py-3 text-left text-xs font-bold text-slate-700 uppercase tracking-wider w-1/2">
-                                  Chỉ tiêu kế toán
+                                  {tx('Chỉ tiêu kế toán', 'Accounting Metric')}
                                 </th>
                                 <th className="px-4 py-3 text-left text-xs font-bold text-slate-700 uppercase tracking-wider w-1/2">
-                                  Giá trị điều chỉnh
+                                  {tx('Giá trị điều chỉnh', 'Adjusted Value')}
                                 </th>
                               </tr>
                             </thead>
@@ -1383,7 +1481,7 @@ export default function ReportReviewPage() {
                               {Object.entries(editObject).map(([k, val]) => (
                                 <tr key={k} className="hover:bg-slate-50/60">
                                   <td className="px-4 py-3 text-slate-800 font-semibold text-xs">
-                                    {k}
+                                    {displayColumnHeader(k, locale)}
                                   </td>
                                   <td className="px-4 py-2">
                                     <input
@@ -1410,7 +1508,10 @@ export default function ReportReviewPage() {
                     {/* Editor Action Buttons (Save / Cancel) */}
                     <div className="flex items-center justify-between pt-3 border-t border-slate-200">
                       <span className="text-xs text-slate-500 italic">
-                        * Sau khi lưu, báo cáo sẽ được cập nhật số liệu mới và giữ ở trạng thái Chờ duyệt.
+                        {tx(
+                          '* Sau khi lưu, báo cáo sẽ được cập nhật số liệu mới và giữ ở trạng thái Chờ duyệt.',
+                          '* After saving, the report will be updated with the new figures and remain Pending Review.',
+                        )}
                       </span>
                       <div className="flex items-center gap-3">
                         <button
@@ -1419,7 +1520,7 @@ export default function ReportReviewPage() {
                           disabled={saving}
                           className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                         >
-                          Hủy bỏ
+                          {tx('Hủy bỏ', 'Cancel')}
                         </button>
                         <button
                           type="button"
@@ -1428,7 +1529,7 @@ export default function ReportReviewPage() {
                           className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 disabled:opacity-50 transition cursor-pointer shadow-sm"
                         >
                           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                          Lưu thay đổi số liệu
+                          {tx('Lưu thay đổi số liệu', 'Save Figures')}
                         </button>
                       </div>
                     </div>
@@ -1447,7 +1548,7 @@ export default function ReportReviewPage() {
                   disabled={saving}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-bold hover:bg-red-100 disabled:opacity-50 transition cursor-pointer"
                 >
-                  <XCircle className="w-4 h-4" /> Từ chối
+                  <XCircle className="w-4 h-4" /> {tx('Từ chối', 'Reject')}
                 </button>
                 <button
                   onClick={() => void handleConfirm()}
@@ -1455,7 +1556,7 @@ export default function ReportReviewPage() {
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer shadow-xs"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  Xác nhận báo cáo
+                  {tx('Xác nhận báo cáo', 'Confirm Report')}
                 </button>
               </div>
             )}
@@ -1470,21 +1571,21 @@ export default function ReportReviewPage() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs">
           <div className="w-full max-w-lg mx-4 bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/60">
-              <h3 className="text-base font-bold text-slate-900">Từ chối báo cáo</h3>
+              <h3 className="text-base font-bold text-slate-900">{tx('Từ chối báo cáo', 'Reject Report')}</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                {selectedReport.templateName || `Báo cáo #${selectedReport.id}`}
+                {selectedReport.templateName || tx(`Báo cáo #${selectedReport.id}`, `Report #${selectedReport.id}`)}
               </p>
             </div>
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-2">
-                  Lý do từ chối <span className="text-red-500">*</span>
+                  {tx('Lý do từ chối', 'Rejection Reason')} <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
                   rows={4}
-                  placeholder="Nhập lý do từ chối báo cáo..."
+                  placeholder={tx('Nhập lý do từ chối báo cáo...', 'Enter reason for rejecting this report...')}
                   className="w-full rounded-xl border border-slate-300 p-3 text-sm outline-none focus:border-slate-500 resize-none transition-colors"
                   maxLength={1000}
                 />
@@ -1496,7 +1597,7 @@ export default function ReportReviewPage() {
                 onClick={() => setRejectOpen(false)}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
               >
-                Hủy
+                {tx('Hủy', 'Cancel')}
               </button>
               <button
                 onClick={() => void handleReject()}
@@ -1504,7 +1605,7 @@ export default function ReportReviewPage() {
                 className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700 disabled:opacity-50 transition cursor-pointer"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
-                Xác nhận từ chối
+                {tx('Xác nhận từ chối', 'Confirm Rejection')}
               </button>
             </div>
           </div>
@@ -1514,101 +1615,113 @@ export default function ReportReviewPage() {
       {/* ═══════════════════════════════════════════════════════════════
           Template Detail Modal (Task 1: Active Template Inspection)
          ═══════════════════════════════════════════════════════════════ */}
-      {templateModalOpen && selectedTemplate && (
+      {templateModalOpen && (loadingTemplateDetail || selectedTemplate) && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 backdrop-blur-xs overflow-y-auto py-8">
           <div className="relative w-full max-w-3xl mx-4 bg-white rounded-2xl border border-slate-200 shadow-xl">
-            {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/60 rounded-t-2xl">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-slate-900 text-white rounded-xl">
-                  <BookOpen className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    {selectedTemplate.templateName}
-                  </h2>
-                  <p className="text-xs text-slate-500 font-medium">
-                    Mã mẫu: {selectedTemplate.templateCode} · Phiên bản đang áp dụng: v{selectedTemplate.currentVersionNumber ?? 1} (ACTIVE)
-                  </p>
-                </div>
+            {loadingTemplateDetail && !selectedTemplate ? (
+              <div className="flex items-center justify-center py-16 text-sm text-slate-500">
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {tx('Đang tải chi tiết mẫu biểu...', 'Loading template details...')}
               </div>
-              <button
-                onClick={() => { setTemplateModalOpen(false); setSelectedTemplate(null); }}
-                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Body */}
-            <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-xs text-slate-500 font-medium mb-1">Mẫu biểu nhà nước</div>
-                  <div className="text-sm font-bold text-slate-800">{selectedTemplate.officialFormCode || 'Mẫu theo TT 88/2021'}</div>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-xs text-slate-500 font-medium mb-1">Căn cứ pháp lý</div>
-                  <div className="text-sm font-bold text-slate-800">{selectedTemplate.legalBasis || 'Thông tư 88/2021/TT-BTC'}</div>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-xs text-slate-500 font-medium mb-1">Trạng thái áp dụng</div>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
-                    <CheckCircle2 className="w-3 h-3" /> Đang hiệu lực (ACTIVE)
-                  </span>
-                </div>
-              </div>
-
-              {selectedTemplate.description && (
-                <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-200 text-xs text-blue-800">
-                  {selectedTemplate.description}
-                </div>
-              )}
-
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-slate-500" /> Cấu trúc các chỉ tiêu / cột trong mẫu biểu quy định:
-                </h3>
-                {selectedTemplate.currentConfigurationJson?.fields && selectedTemplate.currentConfigurationJson.fields.length > 0 ? (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-left">
-                          <th className="px-4 py-2.5 text-xs font-bold text-slate-600 uppercase">STT</th>
-                          <th className="px-4 py-2.5 text-xs font-bold text-slate-600 uppercase">Tên trường / Cột</th>
-                          <th className="px-4 py-2.5 text-xs font-bold text-slate-600 uppercase">Mã cột</th>
-                          <th className="px-4 py-2.5 text-xs font-bold text-slate-600 uppercase">Kiểu dữ liệu</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {selectedTemplate.currentConfigurationJson.fields.map((f, i) => (
-                          <tr key={f.id || i} className="hover:bg-slate-50/60">
-                            <td className="px-4 py-2 text-xs text-slate-500">{i + 1}</td>
-                            <td className="px-4 py-2 text-xs font-semibold text-slate-900">{f.label || f.name}</td>
-                            <td className="px-4 py-2 text-xs font-mono text-slate-600">{f.name || f.id}</td>
-                            <td className="px-4 py-2 text-xs text-slate-600">{f.type || 'TEXT'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+            ) : selectedTemplate ? (
+              <>
+                {/* Header */}
+                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/60 rounded-t-2xl">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-slate-900 text-white rounded-xl">
+                      <BookOpen className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-900">
+                        {selectedTemplate.templateName}
+                      </h2>
+                      <p className="text-xs text-slate-500 font-medium">
+                        {tx('Mã mẫu:', 'Code:')} {selectedTemplate.templateCode} · {tx('Phiên bản đang áp dụng:', 'Active version:')} v{selectedTemplate.currentVersionNumber ?? 1} (ACTIVE)
+                      </p>
+                    </div>
                   </div>
-                ) : (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">
-                    Cấu trúc mẫu biểu chuẩn theo quy định biểu mẫu Sổ kế toán của Bộ Tài chính.
-                  </div>
-                )}
-              </div>
-            </div>
+                  <button
+                    onClick={() => { setTemplateModalOpen(false); setSelectedTemplate(null); }}
+                    aria-label={tx('Đóng', 'Close')}
+                    className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
 
-            {/* Footer */}
-            <div className="flex items-center justify-end px-6 py-3 border-t border-slate-200 bg-slate-50/60 rounded-b-2xl">
-              <button
-                onClick={() => { setTemplateModalOpen(false); setSelectedTemplate(null); }}
-                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
-              >
-                Đóng
-              </button>
-            </div>
+                {/* Body */}
+                <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-xs text-slate-500 font-medium mb-1">{tx('Mẫu biểu nhà nước', 'Official Form Code')}</div>
+                      <div className="text-sm font-bold text-slate-800">{selectedTemplate.officialFormCode || tx('Mẫu theo TT 88/2021', 'Circular 88/2021 Form')}</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-xs text-slate-500 font-medium mb-1">{tx('Căn cứ pháp lý', 'Legal Basis')}</div>
+                      <div className="text-sm font-bold text-slate-800">{selectedTemplate.legalBasis || tx('Thông tư 88/2021/TT-BTC', 'Circular 88/2021/TT-BTC')}</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-xs text-slate-500 font-medium mb-1">{tx('Trạng thái áp dụng', 'Status')}</div>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                        <CheckCircle2 className="w-3 h-3" /> {tx('Đang hiệu lực (ACTIVE)', 'Active')}
+                      </span>
+                    </div>
+                  </div>
+
+                  {selectedTemplate.description && (
+                    <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-200 text-xs text-blue-800">
+                      {selectedTemplate.description}
+                    </div>
+                  )}
+
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-slate-500" /> {tx('Cấu trúc các chỉ tiêu / cột trong mẫu biểu quy định:', 'Statutory template fields & column structure:')}
+                    </h3>
+                    {selectedTemplate.currentConfigurationJson?.fields && selectedTemplate.currentConfigurationJson.fields.length > 0 ? (
+                      <div className="overflow-x-auto rounded-xl border border-slate-200">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="bg-slate-50 border-b border-slate-200 text-left">
+                              <th className="px-4 py-2.5 text-xs font-bold text-slate-600 uppercase">{tx('STT', 'No.')}</th>
+                              <th className="px-4 py-2.5 text-xs font-bold text-slate-600 uppercase">{tx('Tên trường / Cột', 'Field / Column Name')}</th>
+                              <th className="px-4 py-2.5 text-xs font-bold text-slate-600 uppercase">{tx('Mã cột', 'Field Key')}</th>
+                              <th className="px-4 py-2.5 text-xs font-bold text-slate-600 uppercase">{tx('Kiểu dữ liệu', 'Data Type')}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {selectedTemplate.currentConfigurationJson.fields.map((f, i) => (
+                              <tr key={f.id || i} className="hover:bg-slate-50/60">
+                                <td className="px-4 py-2 text-xs text-slate-500">{i + 1}</td>
+                                <td className="px-4 py-2 text-xs font-semibold text-slate-900">{f.label || f.name}</td>
+                                <td className="px-4 py-2 text-xs font-mono text-slate-600">{f.name || f.id}</td>
+                                <td className="px-4 py-2 text-xs text-slate-600">{f.type || 'TEXT'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">
+                        {tx(
+                          'Cấu trúc mẫu biểu chuẩn theo quy định biểu mẫu Sổ kế toán của Bộ Tài chính.',
+                          'Standard accounting book template structure per Ministry of Finance regulations.',
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-end px-6 py-3 border-t border-slate-200 bg-slate-50/60 rounded-b-2xl">
+                  <button
+                    onClick={() => { setTemplateModalOpen(false); setSelectedTemplate(null); }}
+                    className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                  >
+                    {tx('Đóng', 'Close')}
+                  </button>
+                </div>
+              </>
+            ) : null}
           </div>
         </div>
       )}
@@ -1630,14 +1743,16 @@ function InfoCard({ icon, label, value }: { icon: React.ReactNode; label: string
 }
 
 function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Record<string, unknown>> }) {
+  const { locale, tx, intlLocale } = useI18n();
+
   if (!data || typeof data !== 'object') {
-    return <p className="text-sm text-slate-400 italic">Không có dữ liệu</p>;
+    return <p className="text-sm text-slate-400 italic">{tx('Không có dữ liệu', 'No data available')}</p>;
   }
 
   // If data is an array (rows), render as a table
   if (Array.isArray(data)) {
     if (data.length === 0) {
-      return <p className="text-sm text-slate-400 italic">Không có dòng dữ liệu</p>;
+      return <p className="text-sm text-slate-400 italic">{tx('Không có dòng dữ liệu', 'No data rows')}</p>;
     }
     const rawCols = Object.keys(data[0] as Record<string, unknown>);
     const columns = orderColumns(rawCols);
@@ -1658,7 +1773,7 @@ function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Recor
                       isAmountColumn(col) ? 'text-right' : 'text-left'
                     } ${col.toLowerCase() === 'stt' ? 'w-14 text-center' : ''}`}
                   >
-                    {col}
+                    {displayColumnHeader(col, locale)}
                   </th>
                 ))}
               </tr>
@@ -1682,7 +1797,7 @@ function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Recor
                             {idx + 1}
                           </span>
                         ) : (
-                          formatCellValue(val, col)
+                          formatCellValue(val, col, intlLocale, locale, tx)
                         )}
                       </td>
                     );
@@ -1706,7 +1821,10 @@ function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Recor
                             columns.findIndex((c) => isAmountColumn(c))
                           )}
                         >
-                          TỔNG CỘNG PHÁT SINH ({data.length} chứng từ)
+                          {tx(
+                            `TỔNG CỘNG PHÁT SINH (${data.length} chứng từ)`,
+                            `TOTAL TRANSACTIONS (${data.length} vouchers)`,
+                          )}
                         </td>
                       );
                     }
@@ -1720,7 +1838,7 @@ function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Recor
                           key={col}
                           className="px-3.5 py-3 text-right font-bold font-mono text-emerald-700 whitespace-nowrap"
                         >
-                          {formatCurrency(totalRevenue)}
+                          {formatCurrency(totalRevenue, intlLocale, locale)}
                         </td>
                       );
                     }
@@ -1730,7 +1848,7 @@ function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Recor
                           key={col}
                           className="px-3.5 py-3 text-right font-bold font-mono text-blue-700 whitespace-nowrap"
                         >
-                          {formatCurrency(totalPaid)}
+                          {formatCurrency(totalPaid, intlLocale, locale)}
                         </td>
                       );
                     }
@@ -1740,7 +1858,7 @@ function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Recor
                           key={col}
                           className="px-3.5 py-3 text-right font-bold font-mono text-amber-700 whitespace-nowrap"
                         >
-                          {formatCurrency(totalDebt)}
+                          {formatCurrency(totalDebt, intlLocale, locale)}
                         </td>
                       );
                     }
@@ -1761,18 +1879,28 @@ function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Recor
           <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
             <div className="flex items-center gap-2">
               <Calculator className="w-4 h-4 text-slate-500" />
-              <span className="text-slate-600 font-medium">Đối chiếu cân đối sổ sách:</span>
+              <span className="text-slate-600 font-medium">{tx('Đối chiếu cân đối sổ sách:', 'Ledger balance check:')}</span>
               {isBalanced ? (
                 <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Khớp số liệu: Doanh thu = Đã thanh toán + Còn nợ
+                  <CheckCircle2 className="w-3.5 h-3.5" />{' '}
+                  {tx(
+                    'Khớp số liệu: Doanh thu = Đã thanh toán + Còn nợ',
+                    'Balanced: Revenue = Paid + Balance Due',
+                  )}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
-                  <AlertCircle className="w-3.5 h-3.5" /> Có chênh lệch thu - nợ: {formatCurrency(Math.abs(totalRevenue - (totalPaid + totalDebt)))}
+                  <AlertCircle className="w-3.5 h-3.5" />{' '}
+                  {tx(
+                    `Có chênh lệch thu - nợ: ${formatCurrency(Math.abs(totalRevenue - (totalPaid + totalDebt)), intlLocale, locale)}`,
+                    `Balance discrepancy: ${formatCurrency(Math.abs(totalRevenue - (totalPaid + totalDebt)), intlLocale, locale)}`,
+                  )}
                 </span>
               )}
             </div>
-            <span className="text-slate-400 italic">Theo mẫu biểu chuẩn Thông tư 88/2021/TT-BTC</span>
+            <span className="text-slate-400 italic">
+              {tx('Theo mẫu biểu chuẩn Thông tư 88/2021/TT-BTC', 'Per Circular 88/2021/TT-BTC standard')}
+            </span>
           </div>
         )}
       </div>
@@ -1787,19 +1915,19 @@ function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Recor
         <thead>
           <tr className="bg-slate-50/80 border-b border-slate-200">
             <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">
-              Chỉ tiêu kế toán
+              {tx('Chỉ tiêu kế toán', 'Accounting Metric')}
             </th>
             <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">
-              Giá trị ghi nhận
+              {tx('Giá trị ghi nhận', 'Recorded Value')}
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {entries.map(([key, val]) => (
             <tr key={key} className="hover:bg-slate-50/50">
-              <td className="px-4 py-2.5 text-slate-700 font-medium text-xs">{key}</td>
+              <td className="px-4 py-2.5 text-slate-700 font-medium text-xs">{displayColumnHeader(key, locale)}</td>
               <td className="px-4 py-2.5 text-slate-900 text-right font-semibold font-mono text-xs">
-                {formatCellValue(val, key)}
+                {formatCellValue(val, key, intlLocale, locale, tx)}
               </td>
             </tr>
           ))}
@@ -1809,7 +1937,13 @@ function ReportDataTable({ data }: { data: Record<string, unknown> | Array<Recor
   );
 }
 
-function formatCellValue(val: unknown, colName?: string): string {
+function formatCellValue(
+  val: unknown,
+  colName: string | undefined,
+  intlLocale: string,
+  locale: string,
+  tx: (vi: string, en: string) => string,
+): string {
   if (val === null || val === undefined) return '—';
   if (typeof val === 'number') {
     if (
@@ -1823,11 +1957,11 @@ function formatCellValue(val: unknown, colName?: string): string {
       return String(val);
     }
     if (!colName || isAmountColumn(colName)) {
-      return formatCurrency(val);
+      return formatCurrency(val, intlLocale, locale);
     }
-    return val.toLocaleString('vi-VN');
+    return val.toLocaleString(intlLocale);
   }
-  if (typeof val === 'boolean') return val ? 'Có' : 'Không';
+  if (typeof val === 'boolean') return val ? tx('Có', 'Yes') : tx('Không', 'No');
   if (typeof val === 'object') return JSON.stringify(val);
   return String(val);
 }
