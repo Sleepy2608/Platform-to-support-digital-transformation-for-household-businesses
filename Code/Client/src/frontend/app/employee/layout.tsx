@@ -98,10 +98,10 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
           router.push('/login');
           return;
         }
-        setFullName(getAuthItem('fullName') || 'Nhân viên');
+        setFullName(getAuthItem('fullName') || '');
         setUsername(getAuthItem('username') || '');
         setAvatarUrl(getAuthItem('avatarUrl') || '');
-        setPosition(getAuthItem('position') || 'Nhân viên');
+        setPosition(getAuthItem('position') || '');
         setLoading(false);
       } catch {
         router.push('/login');
@@ -167,7 +167,8 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
     );
   }
 
-  const initials = fullName.split(' ').map((w) => w[0]).slice(-2).join('').toUpperCase();
+  const displayName = fullName || t('employee.defaultName');
+  const initials = displayName.split(' ').map((w) => w[0]).slice(-2).join('').toUpperCase();
 
   return (
     <div className="min-h-screen bg-[#ededed] text-slate-900 flex flex-col md:flex-row relative font-sans antialiased">
@@ -236,7 +237,7 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-slate-900 truncate">{fullName}</p>
+                  <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
                   <span className="text-xs text-slate-500 font-medium">@{username}</span>
                   <span className="inline-flex items-center gap-1 text-[10px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full font-semibold border border-blue-200/60 mt-1">
                     <Briefcase className="w-3 h-3" /> {position || t('employee.defaultPosition')}

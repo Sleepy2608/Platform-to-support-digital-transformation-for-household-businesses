@@ -238,7 +238,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           return;
         }
 
-        setFullName(getAuthItem('fullName') || 'Chủ hộ kinh doanh');
+        setFullName(getAuthItem('fullName') || '');
         setUsername(getAuthItem('username') || '');
         setAvatarUrl(getAuthItem('avatarUrl') || '');
         setLoading(false);
@@ -290,7 +290,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       const detail = event instanceof CustomEvent
         ? event.detail as { fullName?: string; avatarUrl?: string }
         : undefined;
-      setFullName(detail?.fullName ?? getAuthItem('fullName') ?? 'Chủ hộ kinh doanh');
+      setFullName(detail?.fullName ?? getAuthItem('fullName') ?? '');
       setAvatarUrl(detail?.avatarUrl ?? getAuthItem('avatarUrl') ?? '');
     };
 
@@ -360,7 +360,8 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  const initials = fullName
+  const displayName = fullName || t('owner.defaultName');
+  const initials = displayName
     .split(' ')
     .map((w) => w[0])
     .slice(-2)
@@ -434,7 +435,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-slate-900 truncate">{fullName}</p>
+                  <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
                   <span className="text-xs text-slate-500 font-medium">@{username}</span>
                   <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold border border-emerald-200/60 mt-1">
                     <Shield className="w-3 h-3" /> {t('owner.roleBadge')}
