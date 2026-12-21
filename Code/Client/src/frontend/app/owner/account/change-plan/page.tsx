@@ -134,7 +134,7 @@ function localizePackage(pkg: PackageInfo, locale: Locale): PackageInfo {
 }
 
 function formatVnd(amount: number, intlLocale: 'vi-VN' | 'en-US'): string {
-  const unit = intlLocale === 'en-US' ? '₫' : 'đ';
+  const unit = intlLocale === 'en-US' ? ' VND' : 'đ';
   if (!amount || amount === 0) return `0${unit}`;
   return amount.toLocaleString(intlLocale) + unit;
 }
