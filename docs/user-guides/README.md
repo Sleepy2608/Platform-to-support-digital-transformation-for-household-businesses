@@ -6,7 +6,7 @@
 | **Mã issue/ticket** | HBDT-98 |  
 | **Môn học** | Lập trình Java / Đồ án phát triển phần mềm |
 | **Tài liệu** | Tổng quan Thư mục Hướng dẫn Sử dụng Hệ thống (User Manual Guides) |
-| **Phiên bản** | 1.3 — 03/11/2026 |
+| **Phiên bản** | 1.4 — 21/12/2026 |
 
 ---
 
@@ -20,10 +20,10 @@ Thư mục `docs/user-guides` chứa toàn bộ tài liệu hướng dẫn vận
 
 | File tài liệu | Vai trò áp dụng | Mô tả ngắn gọn | Đường dẫn giao diện |
 |---|---|---|---|
-| **[admin-manual-guide.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/docs/user-guides/admin-manual-guide.md)** | Quản trị viên hệ thống (`ADMIN`) | Quản lý toàn bộ tài khoản, phê duyệt hộ kinh doanh, quản lý gói thuê bao, giám sát Audit Log và cơ chế mã hóa Seek Data. | `/admin/login`<br>`/admin/accounts`<br>`/admin/seed` |
-| **[manager-manual-guide.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/docs/user-guides/manager-manual-guide.md)** | Quản lý / Chuyên viên (`MANAGER`) | Phê duyệt hồ sơ hộ kinh doanh, quản lý gói đăng ký của Owner, theo dõi revenue ledger, kiểm tra stock import và bookkeeping, hỗ trợ thanh toán / xác nhận gói. | `/login`<br>`/manager`<br>`/manager/invoices` |
-| **[owner-manual-guide.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/docs/user-guides/owner-manual-guide.md)** | Chủ Hộ Kinh Doanh (`BUSINESS_OWNER`) | Thiết lập cửa hàng, Onboarding gói cước, quản lý sản phẩm & tồn kho, phân quyền nhân viên, bán hàng POS/AI, xem lịch sử đơn hiệu, xuất báo cáo thuế TT88. | `/login`<br>`/onboarding/business-profile`<br>`/onboarding/package-selection`<br>`/owner/products`<br>`/owner/orders`<br>`/owner/revenue` |
-| **[employee-manual-guide.md](file:///d:/Platform-to-support-digital-transformation-for-household-businesses/docs/user-guides/employee-manual-guide.md)** | Nhân viên cửa hàng (`EMPLOYEE`) | Lập đơn bán hàng tại quầy (POS), quét mã vạch, dùng trợ lý AI (nhập câu văn bản) tạo và xử lý đơn nháp, tra cứu giá & cảnh báo tồn kho thấp. | `/login`<br>`/employee/orders`<br>`/employee/inventory-alerts` |
+| **[admin-manual-guide.md](admin-manual-guide.md)** | Quản trị viên hệ thống (`ADMIN`) | Quản lý toàn bộ tài khoản, phê duyệt hộ kinh doanh, quản lý gói thuê bao, giám sát Audit Log và cơ chế mã hóa Seek Data. | `/admin/login`<br>`/admin/accounts`<br>`/admin/seed` |
+| **[manager-manual-guide.md](manager-manual-guide.md)** | Quản lý / Chuyên viên (`MANAGER`) | Phê duyệt hồ sơ hộ kinh doanh, quản lý gói đăng ký của Owner, theo dõi revenue ledger, kiểm tra stock import và bookkeeping, hỗ trợ thanh toán / xác nhận gói. | `/login`<br>`/manager`<br>`/manager/invoices` |
+| **[owner-manual-guide.md](owner-manual-guide.md)** | Chủ Hộ Kinh Doanh (`BUSINESS_OWNER`) | Thiết lập cửa hàng, Onboarding gói cước, quản lý sản phẩm & tồn kho, phân quyền nhân viên, bán hàng POS/AI, xem lịch sử đơn hiệu, xuất báo cáo thuế TT88. | `/login`<br>`/onboarding/business-profile`<br>`/onboarding/package-selection`<br>`/owner/products`<br>`/owner/orders`<br>`/owner/revenue` |
+| **[employee-manual-guide.md](employee-manual-guide.md)** | Nhân viên cửa hàng (`EMPLOYEE`) | Lập đơn bán hàng tại quầy (POS), quét mã vạch, dùng trợ lý AI (nhập câu văn bản) tạo và xử lý đơn nháp, tra cứu giá & cảnh báo tồn kho thấp. | `/login`<br>`/employee/orders`<br>`/employee/inventory-alerts` |
 
 ---
 
@@ -46,6 +46,13 @@ Thư mục `docs/user-guides` chứa toàn bộ tài liệu hướng dẫn vận
 2. Nhập Email / Tên đăng nhập đã đăng ký.
 3. Nhập mã OTP xác thực gửi về Email.
 4. Đặt lại mật khẩu mới và đăng nhập lại.
+
+### 3.3 Chuyển đổi Ngôn ngữ Giao diện (`VI | EN`)
+Hệ thống hỗ trợ chuyển đổi tức thì giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** trên toàn bộ giao diện cho cả 4 vai trò:
+- **Trang chủ & Xác thực:** Sử dụng nút **`VI | EN`** trên thanh điều hướng (`Navbar`) hoặc góc trên bên phải các trang `/login`, `/register`, `/forgot-password`, `/verify-email`, `/admin/login`, và thanh header Onboarding.
+- **Owner / Employee / Admin:** Sử dụng nút **`VI | EN`** ở cuối thanh Sidebar (Desktop) hoặc thanh Header trên cùng (Mobile).
+- **Manager:** Sử dụng nút **`VI | EN`** ở góc phải thanh Header trên các trang `/manager/*`.
+- Ngôn ngữ đã chọn được tự động lưu trên trình duyệt (`localStorage`), giữ nguyên khi tải lại trang và áp dụng cho cả định dạng số, ngày giờ, tiền tệ (`₫`/`VND`) và hóa đơn PDF xuất ra. Xem chi tiết kỹ thuật tại [i18n-guide.md](../system-implementation/i18n-guide.md).
 
 ---
 
