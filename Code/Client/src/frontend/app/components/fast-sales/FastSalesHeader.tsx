@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ShoppingCart, Zap, RefreshCw, Layers, Keyboard } from 'lucide-react';
+import { useI18n } from '@/app/lib/i18n';
 
 interface FastSalesHeaderProps {
   cartItemCount: number;
@@ -20,6 +21,7 @@ export function FastSalesHeader({
   onClearCartClick,
   onOpenShortcutsClick,
 }: FastSalesHeaderProps) {
+  const { tx } = useI18n();
   // Shared tab button styling — keeps labels on a single line without getting cramped
   const tabButtonBase =
     'inline-flex flex-1 min-w-0 items-center justify-center gap-1.5 px-2 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer';
@@ -40,11 +42,14 @@ export function FastSalesHeader({
                 Fast Sales
               </h1>
               <span className="inline-flex shrink-0 items-center px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/60 rounded-md text-[10px] font-bold tracking-wide whitespace-nowrap">
-                BÁN TẠI QUẦY
+                {tx('BÁN TẠI QUẦY', 'IN-STORE POS')}
               </span>
             </div>
             <p className="text-xs text-slate-500 font-medium hidden sm:block">
-              Tối ưu thao tác bán hàng tốc độ cao cho hộ kinh doanh
+              {tx(
+                'Tối ưu thao tác bán hàng tốc độ cao cho hộ kinh doanh',
+                'High-speed point-of-sale for household businesses'
+              )}
             </p>
           </div>
         </div>
@@ -63,7 +68,7 @@ export function FastSalesHeader({
               }`}
             >
               <Layers className="w-3.5 h-3.5 shrink-0" />
-              <span className="whitespace-nowrap">Sản phẩm</span>
+              <span className="whitespace-nowrap">{tx('Sản phẩm', 'Products')}</span>
             </button>
             <button
               type="button"
@@ -75,7 +80,7 @@ export function FastSalesHeader({
               }`}
             >
               <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
-              <span className="whitespace-nowrap">Giỏ hàng</span>
+              <span className="whitespace-nowrap">{tx('Giỏ hàng', 'Cart')}</span>
               {cartItemCount > 0 && (
                 <span className="ml-0.5 px-1.5 py-0.2 bg-amber-400 text-slate-950 rounded-full text-[10px] font-extrabold shrink-0">
                   {cartItemCount}
@@ -89,10 +94,10 @@ export function FastSalesHeader({
             type="button"
             onClick={onOpenShortcutsClick}
             className="inline-flex items-center justify-center gap-1.5 p-2 sm:px-3 sm:py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer border border-slate-200/80 shrink-0"
-            title="Xem phím tắt bán hàng (F1)"
+            title={tx('Xem phím tắt bán hàng (F1)', 'View POS shortcuts (F1)')}
           >
             <Keyboard className="w-4 h-4 text-slate-600 shrink-0" />
-            <span className="hidden sm:inline whitespace-nowrap">Phím tắt</span>
+            <span className="hidden sm:inline whitespace-nowrap">{tx('Phím tắt', 'Shortcuts')}</span>
             <kbd className="hidden md:inline-block px-1.5 py-0.2 bg-white rounded border border-slate-300 text-[10px] font-mono text-slate-600">
               F1
             </kbd>
@@ -104,18 +109,23 @@ export function FastSalesHeader({
               type="button"
               onClick={onClearCartClick}
               className="inline-flex items-center justify-center gap-1.5 p-2 sm:px-3 sm:py-2 text-xs font-bold text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors border border-slate-200/80 cursor-pointer shrink-0"
-              title="Làm mới / Xóa giỏ hàng (F8)"
+              title={tx('Làm mới / Xóa giỏ hàng (F8)', 'Reset / Clear cart (F8)')}
             >
               <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline whitespace-nowrap">Làm mới</span>
+              <span className="hidden sm:inline whitespace-nowrap">{tx('Làm mới', 'Clear')}</span>
             </button>
           )}
 
           {/* Cart Badge for Desktop */}
           <div className="hidden lg:flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/70 text-xs font-semibold shrink-0">
             <ShoppingCart className="w-4 h-4 text-slate-600" />
-            <span className="text-slate-500">Giỏ hàng:</span>
-            <span className="font-bold text-slate-900">{cartItemCount} SP ({totalQuantity} món)</span>
+            <span className="text-slate-500">{tx('Giỏ hàng:', 'Cart:')}</span>
+            <span className="font-bold text-slate-900">
+              {tx(
+                `${cartItemCount} SP (${totalQuantity} món)`,
+                `${cartItemCount} items (${totalQuantity} qty)`
+              )}
+            </span>
           </div>
         </div>
       </div>
