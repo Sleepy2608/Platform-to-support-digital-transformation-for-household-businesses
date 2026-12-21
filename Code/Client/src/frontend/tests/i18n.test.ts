@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, test } from 'node:test';
 import {
   formatLocaleCurrency,
@@ -124,5 +126,58 @@ describe('i18n localized ViewModels & legal content', () => {
     const viBadge = getTransactionTypeBadge('STOCK_IN', 'vi');
     assert.equal(enBadge.label, 'Stock In');
     assert.equal(viBadge.label, 'Nhập kho');
+  });
+});
+
+function walkTsxFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkTsxFiles(full, out);
+    else if (entry.name.endsWith('.tsx')) out.push(full);
+  }
+  return out;
+}
+
+describe('i18n static regression guards', () => {
+  const appRoot = path.resolve(import.meta.dirname, '..', 'app');
+
+  test('không còn lời gọi định dạng hard-code vi-VN trong các file .tsx', () => {
+    const files = walkTsxFiles(appRoot);
+    const hardcodedCallRe =
+      /(toLocale(?:String|DateString|TimeString)|Intl\.(?:NumberFormat|DateTimeFormat))\(\s*['"]vi-VN['"]/;
+    const offenders: string[] = [];
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, 'utf8');
+      if (hardcodedCallRe.test(content)) {
+        offenders.push(path.relative(appRoot, file));
+      }
+    }
+
+    assert.deepEqual(offenders, []);
+  });
+
+  test('nút LanguageToggle hiện diện ở Navbar, các trang Auth và tất cả portal layout', () => {
+    const requiredFiles = [
+      'components/Navbar.tsx',
+      'login/page.tsx',
+      'register/page.tsx',
+      'forgot-password/page.tsx',
+      'verify-email/page.tsx',
+      'admin/login/page.tsx',
+      'onboarding/layout.tsx',
+      'owner/layout.tsx',
+      'employee/layout.tsx',
+      'admin/layout.tsx',
+      'manager/page.tsx',
+    ];
+
+    for (const rel of requiredFiles) {
+      const content = fs.readFileSync(path.join(appRoot, rel), 'utf8');
+      assert.ok(
+        content.includes('LanguageToggle'),
+        `Expected LanguageToggle in ${rel}`,
+      );
+    }
   });
 });
