@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '../../../lib/apiClient';
+import { useI18n, getStoredLocale } from '@/app/lib/i18n';
 
 interface SubscriptionResponse {
   id: number;
@@ -41,10 +42,11 @@ function StatusPopupModal({
   subscription: SubscriptionResponse;
   onAction: (action: 'cancel' | 'renew' | 'resubscribe') => void;
 }) {
+  const { tx, intlLocale } = useI18n();
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return 'N/A';
     try {
-      return new Date(dateStr).toLocaleDateString('vi-VN', {
+      return new Date(dateStr).toLocaleDateString(intlLocale, {
         year: 'numeric', month: 'long', day: 'numeric',
       });
     } catch { return dateStr; }
@@ -53,52 +55,52 @@ function StatusPopupModal({
   const statusConfig = {
     PENDING_PAYMENT: {
       icon: Clock,
-      title: 'Gói dịch vụ đang chờ thanh toán',
+      title: tx('Gói dịch vụ đang chờ thanh toán', 'Subscription Pending Payment'),
       bgColor: 'bg-amber-50',
       borderColor: 'border-amber-200',
       iconBg: 'bg-amber-100',
       iconColor: 'text-amber-600',
       titleColor: 'text-amber-900',
-      description: 'Giao dịch đang được xử lý. Hệ thống sẽ tự động kích hoạt gói dịch vụ sau khi nhận được xác nhận thanh toán thành công.',
+      description: tx('Giao dịch đang được xử lý. Hệ thống sẽ tự động kích hoạt gói dịch vụ sau khi nhận được xác nhận thanh toán thành công.', 'Your payment is being processed. The system will activate your subscription automatically once payment is confirmed.'),
       actions: [] as { label: string; action: 'cancel' | 'renew' | 'resubscribe'; variant: 'primary' | 'danger' | 'secondary' }[],
     },
     ACTIVE: {
       icon: CheckCircle2,
-      title: 'Gói dịch vụ đang hoạt động',
+      title: tx('Gói dịch vụ đang hoạt động', 'Subscription Active'),
       bgColor: 'bg-emerald-50',
       borderColor: 'border-emerald-200',
       iconBg: 'bg-emerald-100',
       iconColor: 'text-emerald-600',
       titleColor: 'text-emerald-900',
-      description: `Gói "${subscription.planName}" đang hoạt động. Bạn có quyền sử dụng đầy đủ các tính năng của gói dịch vụ này.`,
+      description: tx(`Gói "${subscription.planName}" đang hoạt động. Bạn có quyền sử dụng đầy đủ các tính năng của gói dịch vụ này.`, `Plan "${subscription.planName}" is active. You have full access to all features included in this plan.`),
       actions: [
-        { label: 'Hủy gói dịch vụ', action: 'cancel' as const, variant: 'danger' as const },
+        { label: tx('Hủy gói dịch vụ', 'Cancel Subscription'), action: 'cancel' as const, variant: 'danger' as const },
       ],
     },
     EXPIRED: {
       icon: XCircle,
-      title: 'Gói dịch vụ đã hết hạn',
+      title: tx('Gói dịch vụ đã hết hạn', 'Subscription Expired'),
       bgColor: 'bg-rose-50',
       borderColor: 'border-rose-200',
       iconBg: 'bg-rose-100',
       iconColor: 'text-rose-600',
       titleColor: 'text-rose-900',
-      description: 'Gói dịch vụ của bạn đã hết hạn sử dụng. Các tính năng liên quan sẽ bị tạm khóa cho đến khi bạn gia hạn hoặc đăng ký gói mới.',
+      description: tx('Gói dịch vụ của bạn đã hết hạn sử dụng. Các tính năng liên quan sẽ bị tạm khóa cho đến khi bạn gia hạn hoặc đăng ký gói mới.', 'Your subscription has expired. Related features are paused until you renew or subscribe to a new plan.'),
       actions: [
-        { label: 'Đăng ký gói mới', action: 'resubscribe' as const, variant: 'primary' as const },
+        { label: tx('Đăng ký gói mới', 'Choose New Plan'), action: 'resubscribe' as const, variant: 'primary' as const },
       ],
     },
     CANCELLED: {
       icon: Ban,
-      title: 'Gói dịch vụ đã bị hủy',
+      title: tx('Gói dịch vụ đã bị hủy', 'Subscription Cancelled'),
       bgColor: 'bg-slate-50',
       borderColor: 'border-slate-200',
       iconBg: 'bg-slate-200',
       iconColor: 'text-slate-600',
       titleColor: 'text-slate-900',
-      description: 'Gói dịch vụ đã bị hủy. Bạn sẽ không thể sử dụng các tính năng yêu cầu gói dịch vụ cho đến khi đăng ký lại.',
+      description: tx('Gói dịch vụ đã bị hủy. Bạn sẽ không thể sử dụng các tính năng yêu cầu gói dịch vụ cho đến khi đăng ký lại.', 'This subscription has been cancelled. Plan-restricted features will remain unavailable until you subscribe again.'),
       actions: [
-        { label: 'Đăng ký gói mới', action: 'resubscribe' as const, variant: 'primary' as const },
+        { label: tx('Đăng ký gói mới', 'Choose New Plan'), action: 'resubscribe' as const, variant: 'primary' as const },
       ],
     },
   };
@@ -145,12 +147,13 @@ function StatusPopupModal({
                   <div>
                     <h3 className={`text-base sm:text-lg font-black ${config.titleColor}`}>{config.title}</h3>
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mt-0.5">
-                      {subscription.planName} · {subscription.billingCycle === 'MONTHLY' ? 'Hàng tháng' : 'Hàng năm'}
+                      {subscription.planName} · {subscription.billingCycle === 'MONTHLY' ? tx('Hàng tháng', 'Monthly') : tx('Hàng năm', 'Yearly')}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={onClose}
+                  aria-label={tx('Đóng', 'Close')}
                   className="p-1.5 hover:bg-white/60 rounded-lg text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -169,9 +172,9 @@ function StatusPopupModal({
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex gap-3">
                   <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-amber-900">⚠️ Sắp hết hạn!</h4>
+                    <h4 className="text-xs sm:text-sm font-bold text-amber-900">{tx('⚠️ Sắp hết hạn!', '⚠️ Expiring Soon!')}</h4>
                     <p className="text-xs text-amber-700 font-medium mt-0.5">
-                      Chỉ còn <span className="font-black">{nearExpiry.days} ngày</span> sử dụng. Vui lòng gia hạn sớm để tránh gián đoạn dịch vụ.
+                      {tx('Chỉ còn ', 'Only ')}<span className="font-black">{tx(`${nearExpiry.days} ngày`, `${nearExpiry.days} days`)}</span>{tx(' sử dụng. Vui lòng gia hạn sớm để tránh gián đoạn dịch vụ.', ' remaining. Please renew soon to avoid service interruption.')}
                     </p>
                   </div>
                 </div>
@@ -180,10 +183,10 @@ function StatusPopupModal({
               {/* Cancellation Reason (for CANCELLED status) */}
               {subscription.status === 'CANCELLED' && subscription.cancellationReason && (
                 <div className="p-4 bg-slate-100/80 border border-slate-200 rounded-xl">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Lý do hủy</span>
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">{tx('Lý do hủy', 'Cancellation Reason')}</span>
                   <p className="text-xs text-slate-700 font-semibold italic">&ldquo;{subscription.cancellationReason}&rdquo;</p>
                   {subscription.cancelledAt && (
-                    <p className="text-[10px] text-slate-400 font-medium mt-2">Hủy vào: {formatDate(subscription.cancelledAt)}</p>
+                    <p className="text-[10px] text-slate-400 font-medium mt-2">{tx('Hủy vào:', 'Cancelled on:')} {formatDate(subscription.cancelledAt)}</p>
                   )}
                 </div>
               )}
@@ -193,14 +196,14 @@ function StatusPopupModal({
                 <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-xl">
                   <div className="flex items-center gap-2 mb-1">
                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ngày bắt đầu</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{tx('Ngày bắt đầu', 'Start Date')}</span>
                   </div>
                   <span className="text-xs font-semibold text-slate-800">{formatDate(subscription.startDate)}</span>
                 </div>
                 <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-xl">
                   <div className="flex items-center gap-2 mb-1">
                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ngày kết thúc</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{tx('Ngày kết thúc', 'End Date')}</span>
                   </div>
                   <span className="text-xs font-semibold text-slate-800">{formatDate(subscription.endDate)}</span>
                 </div>
@@ -214,7 +217,7 @@ function StatusPopupModal({
                   onClick={onClose}
                   className="px-4 py-2.5 border border-slate-200 hover:bg-slate-100 text-slate-600 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer"
                 >
-                  Đóng
+                  {tx('Đóng', 'Close')}
                 </button>
                 {config.actions.map((act) => (
                   <button
@@ -256,12 +259,13 @@ function CancelConfirmationModal({
   cancelling: boolean;
   cancelError: string | null;
 }) {
+  const { tx } = useI18n();
   const [reason, setReason] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
   const handleSubmit = () => {
     if (!reason.trim()) {
-      setLocalError('Lý do hủy không được để trống.');
+      setLocalError(tx('Lý do hủy không được để trống.', 'Cancellation reason cannot be empty.'));
       return;
     }
     setLocalError(null);
@@ -290,11 +294,12 @@ function CancelConfirmationModal({
             {/* Header */}
             <div className="bg-rose-50 border-b border-rose-200 px-6 py-4 flex items-center justify-between">
               <h3 className="text-base sm:text-lg font-bold text-rose-900 flex items-center gap-2">
-                <ShieldAlert className="w-5 h-5 text-rose-500" /> Xác nhận hủy gói dịch vụ
+                <ShieldAlert className="w-5 h-5 text-rose-500" /> {tx('Xác nhận hủy gói dịch vụ', 'Confirm Subscription Cancellation')}
               </h3>
               <button
                 disabled={cancelling}
                 onClick={onClose}
+                aria-label={tx('Đóng', 'Close')}
                 className="p-1.5 hover:bg-rose-100 rounded-lg text-rose-400 hover:text-rose-700 cursor-pointer disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
@@ -306,23 +311,23 @@ function CancelConfirmationModal({
               <div className="p-4 bg-rose-50/60 border border-rose-100 rounded-xl flex gap-3">
                 <AlertTriangle className="w-5 h-5 text-rose-500 flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs sm:text-sm text-rose-800 font-bold">Lưu ý quan trọng</p>
+                  <p className="text-xs sm:text-sm text-rose-800 font-bold">{tx('Lưu ý quan trọng', 'Important Notice')}</p>
                   <p className="text-xs text-rose-700 font-medium mt-1 leading-relaxed">
-                    Hủy gói dịch vụ sẽ ngắt hiệu lực <strong>ngay lập tức</strong>. Bạn sẽ mất quyền truy cập vào các tính năng yêu cầu gói dịch vụ, bao gồm quản lý sản phẩm nâng cao, nhân viên, và báo cáo.
+                    {tx('Hủy gói dịch vụ sẽ ngắt hiệu lực ', 'Cancelling your subscription takes effect ')}<strong>{tx('ngay lập tức', 'immediately')}</strong>{tx('. Bạn sẽ mất quyền truy cập vào các tính năng yêu cầu gói dịch vụ, bao gồm quản lý sản phẩm nâng cao, nhân viên, và báo cáo.', '. You will lose access to plan-restricted features including advanced product management, employees, and reports.')}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  Lý do hủy <span className="text-rose-500">*</span>
+                  {tx('Lý do hủy', 'Cancellation Reason')} <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={4}
                   value={reason}
                   onChange={(e) => { setReason(e.target.value); setLocalError(null); }}
                   disabled={cancelling}
-                  placeholder="VD: Không còn nhu cầu sử dụng, chuyển sang gói khác..."
+                  placeholder={tx('VD: Không còn nhu cầu sử dụng, chuyển sang gói khác...', 'e.g. No longer needed, switching to another plan...')}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 font-medium focus:bg-white focus:outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition-all disabled:opacity-60 resize-none"
                 />
               </div>
@@ -343,7 +348,7 @@ function CancelConfirmationModal({
                 onClick={onClose}
                 className="px-4 py-2.5 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
               >
-                Không, giữ lại
+                {tx('Không, giữ lại', 'No, keep plan')}
               </button>
               <button
                 type="button"
@@ -353,11 +358,11 @@ function CancelConfirmationModal({
               >
                 {cancelling ? (
                   <>
-                    <Clock className="w-4 h-4 animate-spin" /> Đang hủy...
+                    <Clock className="w-4 h-4 animate-spin" /> {tx('Đang hủy...', 'Cancelling...')}
                   </>
                 ) : (
                   <>
-                    <Send className="w-4 h-4" /> Xác nhận hủy
+                    <Send className="w-4 h-4" /> {tx('Xác nhận hủy', 'Confirm Cancel')}
                   </>
                 )}
               </button>
@@ -410,6 +415,7 @@ function NotificationToast({
 export default function SubscriptionManagementPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { tx, intlLocale } = useI18n();
   const [subscription, setSubscription] = useState<SubscriptionResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -430,7 +436,7 @@ export default function SubscriptionManagementPage() {
       const data = await apiClient.get<SubscriptionResponse>('/api/owner/subscriptions/current');
       setSubscription(data);
     } catch (err: unknown) {
-      setError(errorMessage(err, 'Không thể tải thông tin gói dịch vụ.'));
+      setError(errorMessage(err, tx('Không thể tải thông tin gói dịch vụ.', 'Unable to load subscription information.')));
     } finally {
       setLoading(false);
     }
@@ -440,6 +446,7 @@ export default function SubscriptionManagementPage() {
     let cancelled = false;
     const fromPackageSelection = searchParams.get('from') === 'account';
     const subscriptionError = searchParams.get('subscriptionError');
+    const isEn = getStoredLocale() === 'en';
 
     apiClient.get<SubscriptionResponse>('/api/owner/subscriptions/current')
       .then((data) => {
@@ -463,21 +470,24 @@ export default function SubscriptionManagementPage() {
                   : 0;
                 
                 const hasActiveOldSubscription = (oldSub.status === 'ACTIVE' || oldSub.status === 'PENDING_PAYMENT') && daysRemaining > 0;
+                const activeWarning = isEn
+                  ? 'Unable to switch plan. Please complete payment for the pending plan or cancel your current plan first.'
+                  : 'Gói mới được chọn không thành công, hãy thanh toán xong gói đang chờ hiện tại hoặc hủy gói cũ.';
                 
                 // Nếu gói mới khác gói cũ, tức là upgrade thành công
                 if (data.id !== oldSub.id) {
                   if (hasActiveOldSubscription) {
                     setMessageType('warning');
-                    setSuccessMessage('Gói mới được chọn không thành công, hãy thanh toán xong gói đang chờ hiện tại hoặc hủy gói cũ.');
+                    setSuccessMessage(activeWarning);
                   } else {
                     setMessageType('success');
-                    setSuccessMessage('Gói dịch vụ đã được cập nhật thành công!');
+                    setSuccessMessage(isEn ? 'Subscription updated successfully!' : 'Gói dịch vụ đã được cập nhật thành công!');
                   }
                 } else {
                   // Gói chưa thay đổi
                   if (hasActiveOldSubscription) {
                     setMessageType('warning');
-                    setSuccessMessage('Gói mới được chọn không thành công, hãy thanh toán xong gói đang chờ hiện tại hoặc hủy gói cũ.');
+                    setSuccessMessage(activeWarning);
                   }
                 }
                 setTimeout(() => setSuccessMessage(null), 4500);
@@ -491,7 +501,9 @@ export default function SubscriptionManagementPage() {
         }
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(errorMessage(err, 'Không thể tải thông tin gói dịch vụ.'));
+        if (!cancelled) {
+          setError(errorMessage(err, isEn ? 'Unable to load subscription information.' : 'Không thể tải thông tin gói dịch vụ.'));
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -510,10 +522,10 @@ export default function SubscriptionManagementPage() {
       setSubscription(updated);
       setShowCancelModal(false);
       setShowStatusPopup(false);
-      setSuccessMessage('Gói dịch vụ đã được hủy thành công.');
+      setSuccessMessage(tx('Gói dịch vụ đã được hủy thành công.', 'Subscription cancelled successfully.'));
       setTimeout(() => setSuccessMessage(null), 3500);
     } catch (err: unknown) {
-      setCancelError(errorMessage(err, 'Lỗi khi hủy gói dịch vụ.'));
+      setCancelError(errorMessage(err, tx('Lỗi khi hủy gói dịch vụ.', 'Failed to cancel subscription.')));
     } finally {
       setCancelling(false);
     }
@@ -538,25 +550,25 @@ export default function SubscriptionManagementPage() {
       case 'ACTIVE':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-700">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Hoạt động
+            <CheckCircle2 className="w-3.5 h-3.5" /> {tx('Hoạt động', 'Active')}
           </span>
         );
       case 'PENDING_PAYMENT':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 border border-amber-200 text-amber-700">
-            <Clock className="w-3.5 h-3.5" /> Chờ thanh toán
+            <Clock className="w-3.5 h-3.5" /> {tx('Chờ thanh toán', 'Pending Payment')}
           </span>
         );
       case 'EXPIRED':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700">
-            <XCircle className="w-3.5 h-3.5" /> Hết hạn
+            <XCircle className="w-3.5 h-3.5" /> {tx('Hết hạn', 'Expired')}
           </span>
         );
       case 'CANCELLED':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 border border-slate-200 text-slate-600">
-            <Ban className="w-3.5 h-3.5" /> Đã hủy
+            <Ban className="w-3.5 h-3.5" /> {tx('Đã hủy', 'Cancelled')}
           </span>
         );
       default:
@@ -567,7 +579,7 @@ export default function SubscriptionManagementPage() {
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return 'N/A';
     try {
-      return new Date(dateStr).toLocaleDateString('vi-VN', {
+      return new Date(dateStr).toLocaleDateString(intlLocale, {
         year: 'numeric', month: 'long', day: 'numeric',
       });
     } catch { return dateStr; }
@@ -604,11 +616,12 @@ export default function SubscriptionManagementPage() {
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-emerald-900">Đăng ký thành công</h3>
-                  <p className="text-[11px] text-emerald-700 font-medium">Gói dịch vụ đã được kích hoạt</p>
+                  <h3 className="text-sm font-black text-emerald-900">{tx('Đăng ký thành công', 'Subscription Activated')}</h3>
+                  <p className="text-[11px] text-emerald-700 font-medium">{tx('Gói dịch vụ đã được kích hoạt', 'Your subscription plan is now active')}</p>
                 </div>
                 <button
                   onClick={() => setShowSubscriptionNotice(false)}
+                  aria-label={tx('Đóng', 'Close')}
                   className="ml-auto p-1.5 hover:bg-emerald-100 rounded-lg text-emerald-700 transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -616,7 +629,7 @@ export default function SubscriptionManagementPage() {
               </div>
 
               <div className="px-4 py-3 text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
-                Bạn đã chọn và kích hoạt gói dịch vụ thành công. Mọi thay đổi sẽ được cập nhật trên màn hình quản lý gói hiện tại.
+                {tx('Bạn đã chọn và kích hoạt gói dịch vụ thành công. Mọi thay đổi sẽ được cập nhật trên màn hình quản lý gói hiện tại.', 'You have successfully selected and activated your subscription plan. All updates are reflected on this page.')}
               </div>
 
               <div className="px-4 pb-4 flex justify-end">
@@ -624,7 +637,7 @@ export default function SubscriptionManagementPage() {
                   onClick={() => setShowSubscriptionNotice(false)}
                   className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
                 >
-                  Đóng
+                  {tx('Đóng', 'Close')}
                 </button>
               </div>
             </div>
@@ -638,14 +651,15 @@ export default function SubscriptionManagementPage() {
           <button
             onClick={() => router.push('/owner/account#subscription')}
             className="p-2 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer text-slate-600"
-            title="Quay lại"
+            title={tx('Quay lại', 'Back')}
+            aria-label={tx('Quay lại', 'Back')}
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900">Quản lý Gói dịch vụ</h1>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900">{tx('Quản lý Gói dịch vụ', 'Subscription Management')}</h1>
             <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
-              Theo dõi và quản lý gói đăng ký sử dụng nền tảng của bạn.
+              {tx('Theo dõi và quản lý gói đăng ký sử dụng nền tảng của bạn.', 'Track and manage your platform subscription plan.')}
             </p>
           </div>
         </div>
@@ -655,14 +669,14 @@ export default function SubscriptionManagementPage() {
           disabled={loading}
           className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs sm:text-sm font-bold text-slate-700 shadow-2xs hover:shadow-xs transition-all disabled:opacity-60 cursor-pointer"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Làm mới
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> {tx('Làm mới', 'Refresh')}
         </button>
       </div>
 
       {loading ? (
         <div className="bg-white/80 backdrop-blur-md border border-slate-200/80 rounded-2xl p-12 flex flex-col items-center justify-center gap-3 shadow-2xs">
           <div className="w-10 h-10 rounded-full border-3 border-slate-200 border-t-slate-900 animate-spin" />
-          <span className="text-slate-500 text-sm font-medium animate-pulse">Đang tải thông tin gói...</span>
+          <span className="text-slate-500 text-sm font-medium animate-pulse">{tx('Đang tải thông tin gói...', 'Loading subscription details...')}</span>
         </div>
       ) : error ? (
         <div className="bg-rose-50/60 border border-rose-200 rounded-2xl p-6 flex flex-col sm:flex-row items-start gap-4 shadow-2xs">
@@ -670,13 +684,13 @@ export default function SubscriptionManagementPage() {
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div className="space-y-2">
-            <h3 className="text-base font-bold text-rose-900">Lỗi kết nối hoặc Chưa đăng ký</h3>
+            <h3 className="text-base font-bold text-rose-900">{tx('Lỗi kết nối hoặc Chưa đăng ký', 'Connection Error or No Subscription')}</h3>
             <p className="text-xs sm:text-sm text-rose-700 font-medium leading-relaxed">{error}</p>
             <button
               onClick={fetchSubscription}
               className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-bold shadow-sm transition-colors cursor-pointer"
             >
-              Thử lại
+              {tx('Thử lại', 'Retry')}
             </button>
           </div>
         </div>
@@ -698,14 +712,14 @@ export default function SubscriptionManagementPage() {
                   <div>
                     <h2 className="text-lg font-black text-slate-900">{subscription.planName}</h2>
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mt-0.5">
-                      {subscription.billingCycle === 'MONTHLY' ? 'Thanh toán hàng tháng' : 'Thanh toán hàng năm'}
+                      {subscription.billingCycle === 'MONTHLY' ? tx('Thanh toán hàng tháng', 'Monthly billing') : tx('Thanh toán hàng năm', 'Yearly billing')}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowStatusPopup(true)}
                   className="cursor-pointer hover:scale-105 transition-transform"
-                  title="Xem chi tiết trạng thái"
+                  title={tx('Xem chi tiết trạng thái', 'View status details')}
                 >
                   {getStatusBadge(subscription.status)}
                 </button>
@@ -716,9 +730,9 @@ export default function SubscriptionManagementPage() {
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex gap-3">
                   <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-amber-900">Gói dịch vụ sắp hết hạn</h4>
+                    <h4 className="text-xs sm:text-sm font-bold text-amber-900">{tx('Gói dịch vụ sắp hết hạn', 'Subscription Expiring Soon')}</h4>
                     <p className="text-xs text-amber-700 font-medium mt-0.5">
-                      Chỉ còn dưới 7 ngày sử dụng. Vui lòng thanh toán gia hạn để tránh gián đoạn các dịch vụ.
+                      {tx('Chỉ còn dưới 7 ngày sử dụng. Vui lòng thanh toán gia hạn để tránh gián đoạn các dịch vụ.', 'Less than 7 days remaining. Please renew soon to avoid service interruption.')}
                     </p>
                   </div>
                 </div>
@@ -728,9 +742,9 @@ export default function SubscriptionManagementPage() {
                 <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex gap-3">
                   <Ban className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-rose-900">Gói dịch vụ đã hết hạn</h4>
+                    <h4 className="text-xs sm:text-sm font-bold text-rose-900">{tx('Gói dịch vụ đã hết hạn', 'Subscription Expired')}</h4>
                     <p className="text-xs text-rose-700 font-medium mt-0.5">
-                      Vui lòng gia hạn gói dịch vụ để tiếp tục quản lý hộ kinh doanh của bạn.
+                      {tx('Vui lòng gia hạn gói dịch vụ để tiếp tục quản lý hộ kinh doanh của bạn.', 'Please renew your subscription to continue managing your business.')}
                     </p>
                   </div>
                 </div>
@@ -740,9 +754,9 @@ export default function SubscriptionManagementPage() {
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex gap-3">
                   <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-amber-900">Chờ hoàn tất thanh toán</h4>
+                    <h4 className="text-xs sm:text-sm font-bold text-amber-900">{tx('Chờ hoàn tất thanh toán', 'Pending Payment Confirmation')}</h4>
                     <p className="text-xs text-amber-700 font-medium mt-0.5">
-                      Giao dịch của bạn đang được xử lý. Hệ thống sẽ kích hoạt tự động sau khi nhận được thông tin thanh toán.
+                      {tx('Giao dịch của bạn đang được xử lý. Hệ thống sẽ kích hoạt tự động sau khi nhận được thông tin thanh toán.', 'Your transaction is being processed. Your plan will activate automatically once payment is confirmed.')}
                     </p>
                   </div>
                 </div>
@@ -752,15 +766,15 @@ export default function SubscriptionManagementPage() {
                 <div className="p-4 bg-slate-100 border border-slate-200 rounded-xl flex gap-3">
                   <Ban className="w-5 h-5 text-slate-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-800">Gói dịch vụ đã hủy</h4>
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-800">{tx('Gói dịch vụ đã hủy', 'Subscription Cancelled')}</h4>
                     {subscription.cancelledAt && (
                       <p className="text-xs text-slate-500 font-medium mt-0.5">
-                        Hủy vào: {formatDate(subscription.cancelledAt)}
+                        {tx('Hủy vào:', 'Cancelled on:')} {formatDate(subscription.cancelledAt)}
                       </p>
                     )}
                     {subscription.cancellationReason && (
                       <p className="text-xs text-slate-600 font-semibold bg-slate-200/50 p-2.5 rounded-lg mt-2 italic">
-                        Lý do: &ldquo;{subscription.cancellationReason}&rdquo;
+                        {tx('Lý do:', 'Reason:')} &ldquo;{subscription.cancellationReason}&rdquo;
                       </p>
                     )}
                   </div>
@@ -772,7 +786,7 @@ export default function SubscriptionManagementPage() {
                 <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl flex items-start gap-3">
                   <Calendar className="w-5 h-5 text-slate-400 mt-0.5" />
                   <div>
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Ngày bắt đầu</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">{tx('Ngày bắt đầu', 'Start Date')}</span>
                     <span className="text-xs sm:text-sm font-semibold text-slate-850 mt-0.5">
                       {formatDate(subscription.startDate)}
                     </span>
@@ -782,7 +796,7 @@ export default function SubscriptionManagementPage() {
                 <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl flex items-start gap-3">
                   <Calendar className="w-5 h-5 text-slate-400 mt-0.5" />
                   <div>
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Ngày kết thúc</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">{tx('Ngày kết thúc', 'End Date')}</span>
                     <span className="text-xs sm:text-sm font-semibold text-slate-850 mt-0.5">
                       {formatDate(subscription.endDate)}
                     </span>
@@ -795,9 +809,9 @@ export default function SubscriptionManagementPage() {
           {/* Action Card */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs flex flex-col justify-between gap-6 h-fit">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Thao tác nhanh</h3>
+              <h3 className="text-base font-bold text-slate-900">{tx('Thao tác nhanh', 'Quick Actions')}</h3>
               <p className="text-xs text-slate-400 font-semibold mt-1">
-                Các chức năng quản lý thay đổi cho gói dịch vụ hiện tại.
+                {tx('Các chức năng quản lý thay đổi cho gói dịch vụ hiện tại.', 'Manage actions for your current subscription plan.')}
               </p>
             </div>
 
@@ -807,7 +821,7 @@ export default function SubscriptionManagementPage() {
                 onClick={() => setShowStatusPopup(true)}
                 className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 border border-slate-200"
               >
-                <Sparkles className="w-4 h-4" /> Xem chi tiết trạng thái
+                <Sparkles className="w-4 h-4" /> {tx('Xem chi tiết trạng thái', 'View Status Details')}
               </button>
 
               {subscription.status === 'ACTIVE' && (
@@ -818,7 +832,7 @@ export default function SubscriptionManagementPage() {
                   }}
                   className="w-full py-3 border border-rose-200 hover:bg-rose-50 text-rose-700 hover:text-rose-800 rounded-xl text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <Ban className="w-4 h-4" /> Hủy gói dịch vụ
+                  <Ban className="w-4 h-4" /> {tx('Hủy gói dịch vụ', 'Cancel Subscription')}
                 </button>
               )}
 
@@ -833,13 +847,13 @@ export default function SubscriptionManagementPage() {
                   }}
                   className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <Crown className="w-4 h-4" /> Chọn gói mới
+                  <Crown className="w-4 h-4" /> {tx('Chọn gói mới', 'Choose New Plan')}
                 </button>
               )}
 
               {subscription.status === 'PENDING_PAYMENT' && (
                 <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl text-center text-xs text-amber-700 font-medium">
-                  Vui lòng chờ hệ thống xác nhận giao dịch thanh toán.
+                  {tx('Vui lòng chờ hệ thống xác nhận giao dịch thanh toán.', 'Please wait for the system to confirm your payment.')}
                 </div>
               )}
             </div>
@@ -848,9 +862,9 @@ export default function SubscriptionManagementPage() {
       ) : (
         <div className="bg-white border border-slate-200/80 rounded-2xl p-12 text-center shadow-2xs">
           <CreditCard className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-slate-900">Không tìm thấy thông tin đăng ký</h3>
+          <h3 className="text-lg font-bold text-slate-900">{tx('Không tìm thấy thông tin đăng ký', 'No Subscription Found')}</h3>
           <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1">
-            Bạn chưa đăng ký gói dịch vụ nào trên nền tảng.
+            {tx('Bạn chưa đăng ký gói dịch vụ nào trên nền tảng.', 'You have not subscribed to any plan on the platform yet.')}
           </p>
           <button
             onClick={() => {
@@ -862,7 +876,7 @@ export default function SubscriptionManagementPage() {
             }}
             className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer"
           >
-            <Crown className="w-4 h-4" /> Đăng ký gói dịch vụ
+            <Crown className="w-4 h-4" /> {tx('Đăng ký gói dịch vụ', 'Subscribe to a Plan')}
           </button>
         </div>
       )}

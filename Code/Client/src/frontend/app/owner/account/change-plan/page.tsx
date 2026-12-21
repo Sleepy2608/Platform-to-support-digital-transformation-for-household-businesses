@@ -2,16 +2,15 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Crown, Zap, ShieldCheck, CheckCircle2, ArrowLeft,
-  Sparkles, AlertCircle, Check, HelpCircle, Loader2,
-  Building2, CreditCard, Clock, Calendar
+  Sparkles, AlertCircle, Loader2, CreditCard, Calendar
 } from 'lucide-react';
 import { apiClient } from '../../../lib/apiClient';
+import { useI18n, type Locale } from '@/app/lib/i18n';
 import PaymentQrModal from '../../../components/payment/PaymentQrModal';
 import PolicyModal from '../../../components/legal/PolicyModal';
-import { LEGAL_DOCS, type LegalDocKey } from '../../../lib/legal-content';
+import { getLegalDoc, type LegalDocKey } from '../../../lib/legal-content';
 
 type BillingCycle = 'MONTHLY' | 'YEARLY';
 type PackageId = string;
@@ -84,18 +83,70 @@ const FALLBACK_PACKAGES: PackageInfo[] = [
   },
 ];
 
-function formatVnd(amount: number): string {
-  if (!amount || amount === 0) return '0đ';
-  return amount.toLocaleString('vi-VN') + 'đ';
+const EN_PACKAGE_COPY: Record<string, { name: string; description: string; features: string[] }> = {
+  FREE: {
+    name: 'Free Plan',
+    description: 'Essential starter tools for newly launched stores',
+    features: [
+      'Basic product & category management',
+      'Point-of-sale (POS) retail order creation',
+      'Customer directory management',
+      'Up to 1 manager account',
+    ],
+  },
+  STANDARD: {
+    name: 'Standard Plan',
+    description: 'Complete inventory, customer debt, and employee management',
+    features: [
+      'Everything in Free Plan',
+      'Stock import/export tracking & low-stock alerts',
+      'Customer debt ledger & payment tracking',
+      'Revenue reports & analytics charts',
+      'Employee management & role permissions',
+      'Household business tax obligation reports',
+    ],
+  },
+  VIP: {
+    name: 'VIP Plan',
+    description: 'Full power of AI Assistant & Circular 88 automated accounting',
+    features: [
+      'Everything in Standard Plan',
+      'AI Assistant to read messages & auto-create draft orders',
+      'Automated Circular 88/2021/TT-BTC accounting (S1, S2, S4)',
+      'Tax Engine 2026 auto-calculating VAT & PIT',
+      'Export financial reports & ledgers to Excel/PDF',
+      'Unlimited customers & employees',
+      'Priority 24/7 technical support',
+    ],
+  },
+};
+
+function localizePackage(pkg: PackageInfo, locale: Locale): PackageInfo {
+  if (locale !== 'en') return pkg;
+  const copy = EN_PACKAGE_COPY[pkg.id];
+  if (!copy) return pkg;
+  return {
+    ...pkg,
+    name: copy.name,
+    description: copy.description,
+    features: copy.features,
+  };
+}
+
+function formatVnd(amount: number, intlLocale: 'vi-VN' | 'en-US'): string {
+  const unit = intlLocale === 'en-US' ? '₫' : 'đ';
+  if (!amount || amount === 0) return `0${unit}`;
+  return amount.toLocaleString(intlLocale) + unit;
 }
 
 function ChangePlanInner() {
   const router = useRouter();
+  const { locale, tx, intlLocale } = useI18n();
 
   const [packages, setPackages] = useState<PackageInfo[]>(FALLBACK_PACKAGES);
   const [cycle, setCycle] = useState<BillingCycle>('MONTHLY');
   const [selectedPkgId, setSelectedPkgId] = useState<PackageId | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -152,25 +203,26 @@ function ChangePlanInner() {
     loadData();
   }, []);
 
-  const selectedPkg = packages.find((p) => p.id === selectedPkgId) ?? null;
+  const displayPackages = packages.map((pkg) => localizePackage(pkg, locale));
+  const selectedPkg = displayPackages.find((p) => p.id === selectedPkgId) ?? null;
   const unitPrice = selectedPkg
     ? (cycle === 'YEARLY' ? selectedPkg.yearlyPrice : selectedPkg.monthlyPrice)
     : 0;
 
   const currentPkgName = currentPackageType === 'VIP'
-    ? 'Gói VIP (Cao Cấp)'
+    ? tx('Gói VIP (Cao Cấp)', 'VIP Plan')
     : currentPackageType === 'STANDARD'
-      ? 'Gói Cơ Bản (Standard)'
+      ? tx('Gói Cơ Bản (Standard)', 'Standard Plan')
       : currentPackageType === 'FREE'
-        ? 'Gói Miễn Phí'
+        ? tx('Gói Miễn Phí', 'Free Plan')
         : currentPackageType
-          ? `Gói ${currentPackageType}`
-          : 'Chưa đăng ký gói';
+          ? tx(`Gói ${currentPackageType}`, `${currentPackageType} Plan`)
+          : tx('Chưa đăng ký gói', 'No plan subscribed');
 
   const formatExpiryDate = (dateStr: string | null) => {
-    if (!dateStr) return 'Vô thời hạn';
+    if (!dateStr) return tx('Vô thời hạn', 'No expiration');
     try {
-      return new Date(dateStr).toLocaleDateString('vi-VN', {
+      return new Date(dateStr).toLocaleDateString(intlLocale, {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -205,12 +257,12 @@ function ChangePlanInner() {
     setError(null);
     try {
       await apiClient.post(`/api/owner/subscription/select-package?packageType=${pkgId}&billingCycle=${cycle}`);
-      setSuccessMsg('Đã chuyển sang Gói Miễn Phí thành công!');
+      setSuccessMsg(tx('Đã chuyển sang Gói Miễn Phí thành công!', 'Switched to Free Plan successfully!'));
       setTimeout(() => {
         router.push('/owner/account#subscription');
       }, 1500);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Chuyển gói thất bại. Vui lòng thử lại.');
+      setError(err instanceof Error ? err.message : tx('Chuyển gói thất bại. Vui lòng thử lại.', 'Failed to switch plan. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -219,7 +271,7 @@ function ChangePlanInner() {
   const handleConfirmPayment = async (couponCode?: string) => {
     if (!selectedPkgId) return;
     if (!couponCode && unitPrice > 0) {
-      setError('Thanh toán không thành công! Hệ thống chưa nhận được tiền thanh toán. Vui lòng sử dụng mã giảm giá.');
+      setError(tx('Thanh toán không thành công! Hệ thống chưa nhận được tiền thanh toán. Vui lòng sử dụng mã giảm giá.', 'Payment unsuccessful! No payment received yet. Please use a coupon code.'));
       return;
     }
     setSubmitting(true);
@@ -239,7 +291,7 @@ function ChangePlanInner() {
         }
       }, 1500);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Xác nhận thanh toán thất bại.');
+      setError(err instanceof Error ? err.message : tx('Xác nhận thanh toán thất bại.', 'Payment confirmation failed.'));
     } finally {
       setSubmitting(false);
     }
@@ -261,7 +313,7 @@ function ChangePlanInner() {
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition-all shadow-2xs cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Quay lại Cài đặt tài khoản
+            {tx('Quay lại Cài đặt tài khoản', 'Back to Account Settings')}
           </button>
         </div>
       </div>
@@ -273,10 +325,10 @@ function ChangePlanInner() {
           HBDT Digital Subscription Management
         </div>
         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
-          Thay đổi gói dịch vụ
+          {tx('Thay đổi gói dịch vụ', 'Change Subscription Plan')}
         </h1>
         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-          Nâng cấp hoặc chuyển đổi gói thuê bao để mở rộng tính năng kế toán tự động, Trợ lý AI và quản lý toàn diện hộ kinh doanh của bạn.
+          {tx('Nâng cấp hoặc chuyển đổi gói thuê bao để mở rộng tính năng kế toán tự động, Trợ lý AI và quản lý toàn diện hộ kinh doanh của bạn.', 'Upgrade or switch plans to unlock automated accounting, AI Assistant, and complete household business management.')}
         </p>
       </div>
 
@@ -289,25 +341,25 @@ function ChangePlanInner() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Gói hiện tại:</span>
+                <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">{tx('Gói hiện tại:', 'Current Plan:')}</span>
                 <span className="text-sm font-bold text-white bg-white/20 px-2.5 py-0.5 rounded-full">
                   {currentPkgName}
                 </span>
                 {isSubscriptionActive && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/40 px-2 py-0.5 rounded-full">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Đang hoạt động
+                    {tx('Đang hoạt động', 'Active')}
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
-                Hạn sử dụng: <strong className="text-slate-200">{formatExpiryDate(currentExpiresAt)}</strong>
+                {tx('Hạn sử dụng:', 'Expires on:')} <strong className="text-slate-200">{formatExpiryDate(currentExpiresAt)}</strong>
               </p>
             </div>
           </div>
           <div className="text-xs text-slate-400 sm:text-right border-t sm:border-t-0 border-slate-700/60 pt-3 sm:pt-0">
-            Bạn có thể chọn gói dịch vụ bên dưới để chuyển đổi bất cứ lúc nào.
+            {tx('Bạn có thể chọn gói dịch vụ bên dưới để chuyển đổi bất cứ lúc nào.', 'You can select any plan below to switch anytime.')}
           </div>
         </div>
       )}
@@ -338,7 +390,7 @@ function ChangePlanInner() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Thanh toán theo tháng
+            {tx('Thanh toán theo tháng', 'Monthly Billing')}
           </button>
           <button
             type="button"
@@ -349,9 +401,9 @@ function ChangePlanInner() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <span>Thanh toán theo năm</span>
+            <span>{tx('Thanh toán theo năm', 'Yearly Billing')}</span>
             <span className="bg-amber-400 text-slate-950 text-[10px] font-black uppercase px-2 py-0.5 rounded-md">
-              Tiết kiệm 2 tháng
+              {tx('Tiết kiệm 2 tháng', 'Save 2 months')}
             </span>
           </button>
         </div>
@@ -359,7 +411,7 @@ function ChangePlanInner() {
 
       {/* Pricing Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 max-w-7xl mx-auto items-stretch">
-        {packages.map((pkg) => {
+        {displayPackages.map((pkg) => {
           const isVip = pkg.id === 'VIP';
           const isStandard = pkg.id === 'STANDARD';
           const isFree = pkg.id === 'FREE';
@@ -380,19 +432,19 @@ function ChangePlanInner() {
                 {isCurrent ? (
                   <span className="absolute -top-3.5 left-6 bg-[#86efac] text-zinc-950 text-[11px] font-black px-3.5 py-1 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse inline-block" />
-                    ĐANG SỬ DỤNG
+                    {tx('ĐANG SỬ DỤNG', 'CURRENT PLAN')}
                   </span>
                 ) : isVip ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-400 text-slate-950 shadow-xs">
-                    <Sparkles className="w-3.5 h-3.5" /> Khuyên dùng
+                    <Sparkles className="w-3.5 h-3.5" /> {tx('Khuyên dùng', 'Recommended')}
                   </span>
                 ) : isStandard ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200">
-                    Cơ bản
+                    {tx('Cơ bản', 'Standard')}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200">
-                    Cơ bản
+                    {tx('Cơ bản', 'Starter')}
                   </span>
                 )}
               </div>
@@ -424,18 +476,18 @@ function ChangePlanInner() {
                 <div className={`pt-4 pb-2 border-t border-b my-4 ${isCurrent ? 'border-zinc-800' : 'border-slate-100'}`}>
                   <div className="flex items-baseline gap-1.5">
                     <span className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${isCurrent ? 'text-white' : 'text-slate-900'}`}>
-                      {formatVnd(price)}
+                      {formatVnd(price, intlLocale)}
                     </span>
                     <span className={`text-xs font-medium ${isCurrent ? 'text-zinc-400' : 'text-slate-500'}`}>
-                      /{cycle === 'YEARLY' ? 'năm' : 'tháng'}
+                      /{cycle === 'YEARLY' ? tx('năm', 'year') : tx('tháng', 'month')}
                     </span>
                   </div>
                   <p className={`text-[11px] mt-1 ${isCurrent ? 'text-zinc-400' : 'text-slate-500'}`}>
                     {isFree
-                      ? 'Miễn phí sử dụng vĩnh viễn'
+                      ? tx('Miễn phí sử dụng vĩnh viễn', 'Free forever')
                       : cycle === 'YEARLY'
-                        ? 'Thanh toán 1 lần sử dụng trọn gói 12 tháng'
-                        : `${formatVnd(pkg.yearlyPrice)} khi đăng ký gói theo năm`}
+                        ? tx('Thanh toán 1 lần sử dụng trọn gói 12 tháng', 'One-time payment for a full 12 months')
+                        : tx(`${formatVnd(pkg.yearlyPrice, intlLocale)} khi đăng ký gói theo năm`, `${formatVnd(pkg.yearlyPrice, intlLocale)} when billed yearly`)}
                   </p>
                 </div>
 
@@ -443,7 +495,7 @@ function ChangePlanInner() {
                 {isCurrent && currentExpiresAt && (
                   <div className="my-3 px-3.5 py-2.5 rounded-xl text-xs font-medium bg-[#1e2329] border border-zinc-800 text-zinc-300 flex items-center gap-2">
                     <span>🗓️</span>
-                    <span>Hết hạn: <strong className="text-white font-bold">{formatExpiryDate(currentExpiresAt)}</strong></span>
+                    <span>{tx('Hết hạn:', 'Expires:')} <strong className="text-white font-bold">{formatExpiryDate(currentExpiresAt)}</strong></span>
                   </div>
                 )}
               </div>
@@ -451,7 +503,7 @@ function ChangePlanInner() {
               {/* Features List */}
               <div className="my-6 space-y-3 flex-1">
                 <p className={`text-[11px] font-bold uppercase tracking-wider ${isCurrent ? 'text-zinc-400' : 'text-slate-400'}`}>
-                  TÍNH NĂNG BAO GỒM:
+                  {tx('TÍNH NĂNG BAO GỒM:', 'INCLUDED FEATURES:')}
                 </p>
                 <ul className="space-y-2.5">
                   {pkg.features.map((feature, idx) => (
@@ -479,7 +531,7 @@ function ChangePlanInner() {
                     disabled
                     className="w-full py-3.5 px-4 rounded-2xl text-xs sm:text-sm font-black bg-[#86efac] text-zinc-950 shadow-md flex items-center justify-center gap-2 cursor-default"
                   >
-                    ✓ Gói đang sử dụng
+                    {tx('✓ Gói đang sử dụng', '✓ Current Plan')}
                   </button>
                 ) : (
                   <button
@@ -491,12 +543,12 @@ function ChangePlanInner() {
                     {submitting && selectedPkgId === pkg.id ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        Đang xử lý...
+                        {tx('Đang xử lý...', 'Processing...')}
                       </>
                     ) : (
                       <>
                         <CreditCard className="w-4 h-4" />
-                        {isFree ? 'Chọn gói Miễn Phí' : `Chọn ${pkg.name}`}
+                        {isFree ? tx('Chọn gói Miễn Phí', 'Choose Free Plan') : tx(`Chọn ${pkg.name}`, `Choose ${pkg.name}`)}
                       </>
                     )}
                   </button>
@@ -510,13 +562,13 @@ function ChangePlanInner() {
       {/* Footer Support Info */}
       <div className="max-w-4xl mx-auto text-center space-y-2 pt-6 border-t border-slate-200 text-xs text-slate-500">
         <p>
-          Cần hỗ trợ tư vấn chọn gói hoặc xuất hóa đơn VAT? Vui lòng liên hệ bộ phận CSKH HBDT Digital qua mục{' '}
+          {tx('Cần hỗ trợ tư vấn chọn gói hoặc xuất hóa đơn VAT? Vui lòng liên hệ bộ phận CSKH HBDT Digital qua mục', 'Need help choosing a plan or issuing a VAT invoice? Contact HBDT Digital Support via')}{' '}
           <button
             type="button"
             onClick={() => router.push('/owner/feedback')}
             className="text-blue-600 hover:underline font-semibold cursor-pointer"
           >
-            Viết hỗ trợ
+            {tx('Viết hỗ trợ', 'Support')}
           </button>.
         </p>
         <p className="flex items-center justify-center gap-3">
@@ -525,7 +577,7 @@ function ChangePlanInner() {
             onClick={() => setActiveDoc('terms')}
             className="hover:underline text-slate-600 cursor-pointer"
           >
-            Điều khoản dịch vụ
+            {tx('Điều khoản dịch vụ', 'Terms of Service')}
           </button>
           <span>•</span>
           <button
@@ -533,7 +585,7 @@ function ChangePlanInner() {
             onClick={() => setActiveDoc('privacy')}
             className="hover:underline text-slate-600 cursor-pointer"
           >
-            Chính sách bảo mật
+            {tx('Chính sách bảo mật', 'Privacy Policy')}
           </button>
         </p>
       </div>
@@ -544,9 +596,9 @@ function ChangePlanInner() {
           isOpen={showPaymentModal}
           amount={unitPrice}
           transferSyntax={transferSyntax}
-          title={`Thanh toán ${selectedPkg.name}`}
-          successTitle={paymentSuccess ? 'Xác nhận đổi gói thành công!' : ''}
-          successMessage="Gói dịch vụ đã được cập nhật. Hệ thống đang chuyển hướng về trang tài khoản..."
+          title={tx(`Thanh toán ${selectedPkg.name}`, `Payment for ${selectedPkg.name}`)}
+          successTitle={paymentSuccess ? tx('Xác nhận đổi gói thành công!', 'Plan Changed Successfully!') : ''}
+          successMessage={tx('Gói dịch vụ đã được cập nhật. Hệ thống đang chuyển hướng về trang tài khoản...', 'Your subscription has been updated. Redirecting to your account...')}
           loading={submitting}
           error={error}
           packageType={selectedPkg.id}
@@ -560,7 +612,7 @@ function ChangePlanInner() {
       {activeDoc && (
         <PolicyModal
           docKey={activeDoc}
-          doc={LEGAL_DOCS[activeDoc]}
+          doc={getLegalDoc(activeDoc, locale)}
           onClose={() => setActiveDoc(null)}
           onAccept={() => setActiveDoc(null)}
         />

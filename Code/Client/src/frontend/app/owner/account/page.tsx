@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient, clearAuth } from '../../lib/apiClient';
+import { useI18n, getStoredLocale } from '@/app/lib/i18n';
 import PaymentQrModal from '../../components/payment/PaymentQrModal';
 import Circular88PolicyCard from '../../components/legal/Circular88PolicyCard';
 import {
@@ -197,6 +198,7 @@ function OtpRow({
 // ─── Main Page Component ───────────────────────────────────────────────────────
 export default function OwnerAccountPage() {
   const router = useRouter();
+  const { tx } = useI18n();
   const [activeTab, setActiveTab] = useState<Tab>('profile');
   const [profile, setProfile] = useState<OwnerProfile | null>(null);
   const [pageLoading, setPageLoading] = useState(true);
@@ -256,18 +258,18 @@ export default function OwnerAccountPage() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-slate-100/70">
         <Loader2 className="w-8 h-8 text-slate-900 animate-spin mb-3" />
-        <span className="text-slate-500 text-xs font-semibold">Đang tải thông tin tài khoản...</span>
+        <span className="text-slate-500 text-xs font-semibold">{tx('Đang tải thông tin tài khoản...', 'Loading account information...')}</span>
       </div>
     );
   }
 
   const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
-    { id: 'profile', label: 'Hồ sơ cá nhân', icon: UserCircle },
-    { id: 'business-profile', label: 'Hồ sơ kinh doanh', icon: Building2 },
-    { id: 'personal-info', label: 'Thông tin cá nhân', icon: Lock },
-    { id: 'subscription', label: 'Gói đăng ký', icon: CreditCard },
-    { id: 'consent', label: 'Chính sách & Điều khoản', icon: ShieldCheck },
-    { id: 'danger', label: 'Kiểm soát tài khoản', icon: AlertTriangle },
+    { id: 'profile', label: tx('Hồ sơ cá nhân', 'Profile'), icon: UserCircle },
+    { id: 'business-profile', label: tx('Hồ sơ kinh doanh', 'Business Profile'), icon: Building2 },
+    { id: 'personal-info', label: tx('Thông tin cá nhân', 'Personal Info'), icon: Lock },
+    { id: 'subscription', label: tx('Gói đăng ký', 'Subscription'), icon: CreditCard },
+    { id: 'consent', label: tx('Chính sách & Điều khoản', 'Policies & Terms'), icon: ShieldCheck },
+    { id: 'danger', label: tx('Kiểm soát tài khoản', 'Account Control'), icon: AlertTriangle },
   ];
 
   return (
@@ -277,9 +279,9 @@ export default function OwnerAccountPage() {
         {/* Page Title Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>Cài đặt tài khoản</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>{tx('Cài đặt tài khoản', 'Account Settings')}</h1>
             <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-              Quản lý thông tin hồ sơ cá nhân, bảo mật và gói đăng ký dịch vụ
+              {tx('Quản lý thông tin hồ sơ cá nhân, bảo mật và gói đăng ký dịch vụ', 'Manage your profile, security settings, and subscription plan')}
             </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -356,6 +358,7 @@ export default function OwnerAccountPage() {
 // TAB 1: Profile Management
 // ═══════════════════════════════════════════════════════════════════════════════
 function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUpdated: () => void }) {
+  const { tx, intlLocale } = useI18n();
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(profile?.fullName || '');
   const [loading, setLoading] = useState(false);
@@ -370,7 +373,7 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
     try {
       await apiClient.put('/api/owner/profile', { fullName });
       syncOwnerSummary({ fullName });
-      setMsg({ type: 'success', text: 'Cập nhật tên thành công!' });
+      setMsg({ type: 'success', text: tx('Cập nhật tên thành công!', 'Display name updated successfully!') });
       setEditing(false);
       onUpdated();
     } catch (err: unknown) {
@@ -390,7 +393,7 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
     try {
       const url = await apiClient.upload<string>('/api/owner/avatar', formData);
       if (url) syncOwnerSummary({ avatarUrl: url });
-      setMsg({ type: 'success', text: 'Tải lên ảnh đại diện mới thành công!' });
+      setMsg({ type: 'success', text: tx('Tải lên ảnh đại diện mới thành công!', 'New avatar uploaded successfully!') });
       onUpdated();
     } catch (err: unknown) {
       setMsg({ type: 'error', text: (err as Error).message });
@@ -409,12 +412,12 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
 
   const formatDate = (dt: string | null) => {
     if (!dt) return '—';
-    return new Date(dt).toLocaleDateString('vi-VN', { dateStyle: 'long' });
+    return new Date(dt).toLocaleDateString(intlLocale, { dateStyle: 'long' });
   };
 
   return (
     <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs">
-      <SectionHeader icon={UserCircle} title="Hồ sơ cá nhân" subtitle="Quản lý thông tin hiển thị và ảnh đại diện" />
+      <SectionHeader icon={UserCircle} title={tx('Hồ sơ cá nhân', 'Personal Profile')} subtitle={tx('Quản lý thông tin hiển thị và ảnh đại diện', 'Manage your display name and profile photo')} />
 
       {msg && <Alert type={msg.type} message={msg.text} />}
 
@@ -435,6 +438,7 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
+            aria-label={tx('Đổi ảnh đại diện', 'Change avatar')}
             className="absolute inset-0 bg-slate-900/60 text-white rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer disabled:cursor-wait"
           >
             {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5" />}
@@ -454,9 +458,9 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
             onClick={() => fileRef.current?.click()}
             className="mt-2 text-xs font-bold text-slate-900 hover:underline flex items-center gap-1.5 cursor-pointer"
           >
-            <Camera className="w-3.5 h-3.5" /> Đổi ảnh đại diện
+            <Camera className="w-3.5 h-3.5" /> {tx('Đổi ảnh đại diện', 'Change avatar')}
           </button>
-          <p className="text-[10px] text-slate-400 mt-1">Định dạng JPG, PNG, WEBP, GIF · Tối đa 2MB</p>
+          <p className="text-[10px] text-slate-400 mt-1">{tx('Định dạng JPG, PNG, WEBP, GIF · Tối đa 2MB', 'JPG, PNG, WEBP, GIF · Max 2MB')}</p>
         </div>
       </div>
 
@@ -465,7 +469,7 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
         {/* Full Name Edit */}
         <div className="sm:col-span-2">
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-            Họ và tên hiển thị
+            {tx('Họ và tên hiển thị', 'Display Name')}
           </label>
           <div className="flex gap-2">
             <div className="relative flex-1">
@@ -485,10 +489,11 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
                   className="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 active:scale-95 transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 >
                   {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                  Lưu
+                  {tx('Lưu', 'Save')}
                 </button>
                 <button
                   onClick={() => { setEditing(false); setFullName(profile?.fullName || ''); }}
+                  aria-label={tx('Hủy', 'Cancel')}
                   className="px-3 py-2.5 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -499,7 +504,7 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
                 onClick={() => { setEditing(true); setFullName(profile?.fullName || ''); }}
                 className="px-4 py-2.5 bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 hover:text-slate-900 transition-all cursor-pointer flex items-center gap-1.5"
               >
-                <Pencil className="w-3.5 h-3.5" /> Chỉnh sửa
+                <Pencil className="w-3.5 h-3.5" /> {tx('Chỉnh sửa', 'Edit')}
               </button>
             )}
           </div>
@@ -507,7 +512,7 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
 
         {/* Read-only Information */}
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Địa chỉ Email</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Địa chỉ Email', 'Email Address')}</label>
           <div className="relative">
             <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={profile?.email || ''} disabled className="w-full bg-slate-100/70 border border-slate-200/80 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm text-slate-500 font-medium cursor-not-allowed" />
@@ -515,7 +520,7 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Số điện thoại</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Số điện thoại', 'Phone Number')}</label>
           <div className="relative">
             <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={profile?.phone || '—'} disabled className="w-full bg-slate-100/70 border border-slate-200/80 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm text-slate-500 font-medium cursor-not-allowed" />
@@ -523,7 +528,7 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Tên đăng nhập</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Tên đăng nhập', 'Username')}</label>
           <div className="relative">
             <Shield className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={`@${profile?.username || ''}`} disabled className="w-full bg-slate-100/70 border border-slate-200/80 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm text-slate-500 font-medium cursor-not-allowed" />
@@ -531,7 +536,7 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Trạng thái tài khoản</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Trạng thái tài khoản', 'Account Status')}</label>
           <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold border ${profile?.status === 'ACTIVE'
             ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
             : profile?.status === 'LOCKED'
@@ -539,12 +544,12 @@ function ProfileTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
               : 'bg-rose-50 border-rose-200 text-rose-700'
             }`}>
             <div className={`w-2 h-2 rounded-full ${profile?.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-            {profile?.status === 'ACTIVE' ? 'Đang hoạt động' : profile?.status === 'LOCKED' ? 'Đã khóa' : 'Vô hiệu hóa'}
+            {profile?.status === 'ACTIVE' ? tx('Đang hoạt động', 'Active') : profile?.status === 'LOCKED' ? tx('Đã khóa', 'Locked') : tx('Vô hiệu hóa', 'Deactivated')}
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Ngày khởi tạo</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Ngày khởi tạo', 'Created Date')}</label>
           <div className="relative">
             <Calendar className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={formatDate(profile?.createdAt || null)} disabled className="w-full bg-slate-100/70 border border-slate-200/80 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm text-slate-500 font-medium cursor-not-allowed" />
@@ -571,6 +576,7 @@ function PersonalInfoTab({ profile, onUpdated }: { profile: OwnerProfile | null;
 // Sub-tab / Section: Change Password
 // ─────────────────────────────────────────────────────────────────────────────
 function PasswordTab() {
+  const { tx } = useI18n();
   const [current, setCurrent] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -583,8 +589,8 @@ function PasswordTab() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
-    if (newPwd !== confirm) { setMsg({ type: 'error', text: 'Mật khẩu xác nhận không khớp' }); return; }
-    if (newPwd.length < 6) { setMsg({ type: 'error', text: 'Mật khẩu mới phải có ít nhất 6 ký tự' }); return; }
+    if (newPwd !== confirm) { setMsg({ type: 'error', text: tx('Mật khẩu xác nhận không khớp', 'Confirmation password does not match') }); return; }
+    if (newPwd.length < 6) { setMsg({ type: 'error', text: tx('Mật khẩu mới phải có ít nhất 6 ký tự', 'New password must be at least 6 characters') }); return; }
 
     setLoading(true);
     try {
@@ -593,7 +599,7 @@ function PasswordTab() {
         newPassword: newPwd,
         confirmPassword: confirm,
       });
-      setMsg({ type: 'success', text: 'Cập nhật mật khẩu thành công!' });
+      setMsg({ type: 'success', text: tx('Cập nhật mật khẩu thành công!', 'Password updated successfully!') });
       setCurrent(''); setNewPwd(''); setConfirm('');
     } catch (err: unknown) {
       setMsg({ type: 'error', text: (err as Error).message });
@@ -621,6 +627,7 @@ function PasswordTab() {
         <button
           type="button"
           onClick={() => setShow(!show)}
+          aria-label={show ? tx('Ẩn mật khẩu', 'Hide password') : tx('Hiện mật khẩu', 'Show password')}
           className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
         >
           {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -631,13 +638,13 @@ function PasswordTab() {
 
   return (
     <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs">
-      <SectionHeader icon={Lock} title="Đổi mật khẩu" subtitle="Vui lòng đặt mật khẩu phức tạp để bảo vệ tài khoản" />
+      <SectionHeader icon={Lock} title={tx('Đổi mật khẩu', 'Change Password')} subtitle={tx('Vui lòng đặt mật khẩu phức tạp để bảo vệ tài khoản', 'Use a strong password to protect your account')} />
       {msg && <Alert type={msg.type} message={msg.text} />}
 
       <form onSubmit={handleSubmit} className="space-y-4 max-w-lg">
-        <PwdField label="Mật khẩu hiện tại" value={current} onChange={setCurrent} show={showCurrent} setShow={setShowCurrent} id="pwd-current" />
-        <PwdField label="Mật khẩu mới" value={newPwd} onChange={setNewPwd} show={showNew} setShow={setShowNew} id="pwd-new" />
-        <PwdField label="Xác nhận mật khẩu mới" value={confirm} onChange={setConfirm} show={showConfirm} setShow={setShowConfirm} id="pwd-confirm" />
+        <PwdField label={tx('Mật khẩu hiện tại', 'Current Password')} value={current} onChange={setCurrent} show={showCurrent} setShow={setShowCurrent} id="pwd-current" />
+        <PwdField label={tx('Mật khẩu mới', 'New Password')} value={newPwd} onChange={setNewPwd} show={showNew} setShow={setShowNew} id="pwd-new" />
+        <PwdField label={tx('Xác nhận mật khẩu mới', 'Confirm New Password')} value={confirm} onChange={setConfirm} show={showConfirm} setShow={setShowConfirm} id="pwd-confirm" />
 
         <div className="pt-2">
           <button
@@ -646,7 +653,7 @@ function PasswordTab() {
             className="px-6 py-3 bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-800 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {loading ? 'Đang lưu...' : 'Lưu mật khẩu mới'}
+            {loading ? tx('Đang lưu...', 'Saving...') : tx('Lưu mật khẩu mới', 'Save New Password')}
           </button>
         </div>
       </form>
@@ -658,6 +665,7 @@ function PasswordTab() {
 // TAB 3: Change Email & Phone
 // ═══════════════════════════════════════════════════════════════════════════════
 function ContactTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUpdated: () => void }) {
+  const { tx } = useI18n();
   const [otpTarget, setOtpTarget] = useState<OtpTarget>(null);
 
   // Email states
@@ -699,7 +707,7 @@ function ContactTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
     try {
       await apiClient.post('/api/owner/email/initiate', { currentPassword: emailPwd, newEmail });
       setOtpTarget('email');
-      setMsg({ type: 'success', text: 'Mã OTP 6 số đã được gửi đến email mới của bạn.' });
+      setMsg({ type: 'success', text: tx('Mã OTP 6 số đã được gửi đến email mới của bạn.', 'A 6-digit OTP has been sent to your new email.') });
     } catch (err: unknown) { setMsg({ type: 'error', text: (err as Error).message }); }
     finally { setLoading(false); }
   };
@@ -709,7 +717,7 @@ function ContactTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
     try {
       const code = emailOtp.join('');
       await apiClient.post(`/api/owner/email/confirm?newEmail=${encodeURIComponent(newEmail)}`, { otp: code });
-      setMsg({ type: 'success', text: 'Đổi địa chỉ Email thành công!' });
+      setMsg({ type: 'success', text: tx('Đổi địa chỉ Email thành công!', 'Email address updated successfully!') });
       setOtpTarget(null); setEmailPwd(''); setNewEmail(''); setEmailOtp(['', '', '', '', '', '']);
       onUpdated();
     } catch (err: unknown) { setMsg({ type: 'error', text: (err as Error).message }); }
@@ -721,7 +729,7 @@ function ContactTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
     try {
       await apiClient.post('/api/owner/phone/initiate', { currentPassword: phonePwd, newPhone });
       setOtpTarget('phone');
-      setMsg({ type: 'success', text: 'Mã OTP 6 số đã được gửi.' });
+      setMsg({ type: 'success', text: tx('Mã OTP 6 số đã được gửi.', 'A 6-digit OTP has been sent.') });
     } catch (err: unknown) { setMsg({ type: 'error', text: (err as Error).message }); }
     finally { setLoading(false); }
   };
@@ -731,7 +739,7 @@ function ContactTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
     try {
       const code = phoneOtp.join('');
       await apiClient.post(`/api/owner/phone/confirm?newPhone=${encodeURIComponent(newPhone)}`, { otp: code });
-      setMsg({ type: 'success', text: 'Đổi số điện thoại thành công!' });
+      setMsg({ type: 'success', text: tx('Đổi số điện thoại thành công!', 'Phone number updated successfully!') });
       setOtpTarget(null); setPhonePwd(''); setNewPhone(''); setPhoneOtp(['', '', '', '', '', '']);
       onUpdated();
     } catch (err: unknown) { setMsg({ type: 'error', text: (err as Error).message }); }
@@ -744,27 +752,27 @@ function ContactTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
 
       {/* Change Email */}
       <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs">
-        <SectionHeader icon={Mail} title="Cập nhật Email liên hệ" subtitle={`Email hiện tại: ${profile?.email || '—'}`} />
+        <SectionHeader icon={Mail} title={tx('Cập nhật Email liên hệ', 'Update Contact Email')} subtitle={`${tx('Email hiện tại:', 'Current email:')} ${profile?.email || '—'}`} />
         {otpTarget !== 'email' ? (
           <form onSubmit={initiateEmail} className="space-y-4 max-w-lg">
-            <InputField label="Mật khẩu hiện tại" value={emailPwd} onChange={setEmailPwd} type="password" icon={Lock} placeholder="Xác nhận mật khẩu" />
-            <InputField label="Địa chỉ Email mới" value={newEmail} onChange={setNewEmail} type="email" icon={Mail} placeholder="email-moi@example.com" />
+            <InputField label={tx('Mật khẩu hiện tại', 'Current Password')} value={emailPwd} onChange={setEmailPwd} type="password" icon={Lock} placeholder={tx('Xác nhận mật khẩu', 'Confirm password')} />
+            <InputField label={tx('Địa chỉ Email mới', 'New Email Address')} value={newEmail} onChange={setNewEmail} type="email" icon={Mail} placeholder={tx('email-moi@example.com', 'new-email@example.com')} />
             <button type="submit" disabled={loading} className="px-5 py-2.5 bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-800 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-              Gửi mã xác thực OTP
+              {tx('Gửi mã xác thực OTP', 'Send OTP Code')}
             </button>
           </form>
         ) : (
           <form onSubmit={confirmEmail} className="space-y-4 max-w-lg">
-            <p className="text-xs sm:text-sm text-slate-600 font-medium">Nhập mã OTP 6 số đã gửi đến <span className="font-bold text-slate-900">{newEmail}</span>:</p>
+            <p className="text-xs sm:text-sm text-slate-600 font-medium">{tx('Nhập mã OTP 6 số đã gửi đến', 'Enter the 6-digit OTP sent to')} <span className="font-bold text-slate-900">{newEmail}</span>:</p>
             <OtpRow otp={emailOtp} onChange={emailHandlers.onChange} onKeyDown={emailHandlers.onKeyDown} onPaste={emailHandlers.onPaste} refs={emailOtpRefs} />
             <div className="flex gap-2 pt-2">
               <button type="submit" disabled={loading} className="px-5 py-2.5 bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-800 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs">
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                Xác nhận thay đổi
+                {tx('Xác nhận thay đổi', 'Confirm Change')}
               </button>
               <button type="button" onClick={() => setOtpTarget(null)} className="px-4 py-2.5 bg-slate-100 text-slate-600 text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer">
-                Hủy
+                {tx('Hủy', 'Cancel')}
               </button>
             </div>
           </form>
@@ -773,27 +781,27 @@ function ContactTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUp
 
       {/* Change Phone */}
       <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs">
-        <SectionHeader icon={Phone} title="Cập nhật Số điện thoại" subtitle={`SĐT hiện tại: ${profile?.phone || '—'}`} />
+        <SectionHeader icon={Phone} title={tx('Cập nhật Số điện thoại', 'Update Phone Number')} subtitle={`${tx('SĐT hiện tại:', 'Current phone:')} ${profile?.phone || '—'}`} />
         {otpTarget !== 'phone' ? (
           <form onSubmit={initiatePhone} className="space-y-4 max-w-lg">
-            <InputField label="Mật khẩu hiện tại" value={phonePwd} onChange={setPhonePwd} type="password" icon={Lock} placeholder="Xác nhận mật khẩu" />
-            <InputField label="Số điện thoại mới" value={newPhone} onChange={setNewPhone} type="tel" icon={Phone} placeholder="0912345678" />
+            <InputField label={tx('Mật khẩu hiện tại', 'Current Password')} value={phonePwd} onChange={setPhonePwd} type="password" icon={Lock} placeholder={tx('Xác nhận mật khẩu', 'Confirm password')} />
+            <InputField label={tx('Số điện thoại mới', 'New Phone Number')} value={newPhone} onChange={setNewPhone} type="tel" icon={Phone} placeholder="0912345678" />
             <button type="submit" disabled={loading} className="px-5 py-2.5 bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-800 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Phone className="w-4 h-4" />}
-              Gửi mã xác thực OTP
+              {tx('Gửi mã xác thực OTP', 'Send OTP Code')}
             </button>
           </form>
         ) : (
           <form onSubmit={confirmPhone} className="space-y-4 max-w-lg">
-            <p className="text-xs sm:text-sm text-slate-600 font-medium">Nhập mã OTP 6 số đã gửi đến số <span className="font-bold text-slate-900">{newPhone}</span>:</p>
+            <p className="text-xs sm:text-sm text-slate-600 font-medium">{tx('Nhập mã OTP 6 số đã gửi đến số', 'Enter the 6-digit OTP sent to')} <span className="font-bold text-slate-900">{newPhone}</span>:</p>
             <OtpRow otp={phoneOtp} onChange={phoneHandlers.onChange} onKeyDown={phoneHandlers.onKeyDown} onPaste={phoneHandlers.onPaste} refs={phoneOtpRefs} />
             <div className="flex gap-2 pt-2">
               <button type="submit" disabled={loading} className="px-5 py-2.5 bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-800 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs">
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                Xác nhận thay đổi
+                {tx('Xác nhận thay đổi', 'Confirm Change')}
               </button>
               <button type="button" onClick={() => setOtpTarget(null)} className="px-4 py-2.5 bg-slate-100 text-slate-600 text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer">
-                Hủy
+                {tx('Hủy', 'Cancel')}
               </button>
             </div>
           </form>
@@ -817,6 +825,7 @@ function CancelConfirmationModal({
   cancelling: boolean;
   cancelError: string | null;
 }) {
+  const { tx } = useI18n();
   const [reason, setReason] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -829,7 +838,7 @@ function CancelConfirmationModal({
 
   const handleSubmit = () => {
     if (!reason.trim()) {
-      setLocalError('Lý do hủy không được để trống.');
+      setLocalError(tx('Lý do hủy không được để trống.', 'Cancellation reason cannot be empty.'));
       return;
     }
     setLocalError(null);
@@ -858,11 +867,12 @@ function CancelConfirmationModal({
             {/* Header */}
             <div className="bg-rose-50 border-b border-rose-200 px-6 py-4 flex items-center justify-between">
               <h3 className="text-base sm:text-lg font-bold text-rose-900 flex items-center gap-2">
-                <ShieldAlert className="w-5 h-5 text-rose-500" /> Xác nhận hủy gói dịch vụ
+                <ShieldAlert className="w-5 h-5 text-rose-500" /> {tx('Xác nhận hủy gói dịch vụ', 'Confirm Subscription Cancellation')}
               </h3>
               <button
                 disabled={cancelling}
                 onClick={onClose}
+                aria-label={tx('Đóng', 'Close')}
                 className="p-1.5 hover:bg-rose-100 rounded-lg text-rose-400 hover:text-rose-700 cursor-pointer disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
@@ -874,23 +884,23 @@ function CancelConfirmationModal({
               <div className="p-4 bg-rose-50/60 border border-rose-100 rounded-xl flex gap-3">
                 <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs sm:text-sm text-rose-800 font-bold">Lưu ý quan trọng</p>
+                  <p className="text-xs sm:text-sm text-rose-800 font-bold">{tx('Lưu ý quan trọng', 'Important Notice')}</p>
                   <p className="text-xs text-rose-700 font-medium mt-1 leading-relaxed">
-                    Hủy gói dịch vụ sẽ ngắt hiệu lực <strong>ngay lập tức</strong>. Bạn sẽ có thể đăng ký gói dịch vụ mới sau khi hủy thành công.
+                    {tx('Hủy gói dịch vụ sẽ ngắt hiệu lực ', 'Cancelling your subscription takes effect ')}<strong>{tx('ngay lập tức', 'immediately')}</strong>{tx('. Bạn sẽ có thể đăng ký gói dịch vụ mới sau khi hủy thành công.', '. You can subscribe to a new plan after cancellation.')}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  Lý do hủy <span className="text-rose-500">*</span>
+                  {tx('Lý do hủy', 'Cancellation Reason')} <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={3}
                   value={reason}
                   onChange={(e) => { setReason(e.target.value); setLocalError(null); }}
                   disabled={cancelling}
-                  placeholder="VD: Không còn nhu cầu sử dụng, đổi sang gói khác..."
+                  placeholder={tx('VD: Không còn nhu cầu sử dụng, đổi sang gói khác...', 'e.g. No longer needed, switching to another plan...')}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 font-medium focus:bg-white focus:outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition-all disabled:opacity-60 resize-none"
                 />
               </div>
@@ -911,7 +921,7 @@ function CancelConfirmationModal({
                 onClick={onClose}
                 className="px-4 py-2.5 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
               >
-                Không, giữ lại
+                {tx('Không, giữ lại', 'No, keep plan')}
               </button>
               <button
                 type="button"
@@ -921,11 +931,11 @@ function CancelConfirmationModal({
               >
                 {cancelling ? (
                   <>
-                    <Clock className="w-4 h-4 animate-spin" /> Đang hủy...
+                    <Clock className="w-4 h-4 animate-spin" /> {tx('Đang hủy...', 'Cancelling...')}
                   </>
                 ) : (
                   <>
-                    <Send className="w-4 h-4" /> Xác nhận hủy
+                    <Send className="w-4 h-4" /> {tx('Xác nhận hủy', 'Confirm Cancel')}
                   </>
                 )}
               </button>
@@ -942,6 +952,7 @@ function CancelConfirmationModal({
 // ═══════════════════════════════════════════════════════════════════════════════
 function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null; onUpdated: () => void }) {
   const router = useRouter();
+  const { tx, intlLocale } = useI18n();
   const [months, setMonths] = useState(1);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -965,7 +976,8 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
       setHistories(data || []);
       setHistoriesError('');
     } catch (err: unknown) {
-      setHistoriesError((err as Error).message || 'Lỗi khi tải lịch sử');
+      const fallback = getStoredLocale() === 'en' ? 'Failed to load history' : 'Lỗi khi tải lịch sử';
+      setHistoriesError((err as Error).message || fallback);
     } finally {
       setHistoriesLoading(false);
     }
@@ -989,8 +1001,8 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
   const packageType = profile?.packageType;
 
   const formatExpiry = (dt: string | null) => {
-    if (!dt) return 'Chưa kích hoạt gói dịch vụ';
-    return new Date(dt).toLocaleDateString('vi-VN', { dateStyle: 'full' });
+    if (!dt) return tx('Chưa kích hoạt gói dịch vụ', 'No active subscription');
+    return new Date(dt).toLocaleDateString(intlLocale, { dateStyle: 'full' });
   };
 
   const daysRemaining = expiresAt
@@ -1016,7 +1028,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
 
   const handleConfirmRenewalPayment = async (couponCode?: string) => {
     if (!couponCode && renewalAmount > 0) {
-      setMsg({ type: 'error', text: 'Thanh toán không thành công! Hệ thống chưa nhận được tiền thanh toán. Vui lòng sử dụng mã giảm giá.' });
+      setMsg({ type: 'error', text: tx('Thanh toán không thành công! Hệ thống chưa nhận được tiền thanh toán. Vui lòng sử dụng mã giảm giá.', 'Payment unsuccessful! No payment received yet. Please use a coupon code.') });
       return;
     }
     setLoading(true); setMsg(null);
@@ -1054,16 +1066,16 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
         subId = current?.id;
       }
       if (!subId) {
-        throw new Error('Không tìm thấy thông tin gói dịch vụ hiện tại để hủy.');
+        throw new Error(tx('Không tìm thấy thông tin gói dịch vụ hiện tại để hủy.', 'Current subscription not found to cancel.'));
       }
       await apiClient.post(`/api/owner/subscriptions/${subId}/cancel`, { reason });
       setShowCancelModal(false);
-      setMsg({ type: 'success', text: 'Gói dịch vụ đã được hủy thành công. Bạn có thể chọn đăng ký gói mới.' });
+      setMsg({ type: 'success', text: tx('Gói dịch vụ đã được hủy thành công. Bạn có thể chọn đăng ký gói mới.', 'Subscription cancelled successfully. You can now choose a new plan.') });
       onUpdated();
       loadHistories();
       fetchCurrentSubscription();
     } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : 'Lỗi khi hủy gói dịch vụ.';
+      const errorMsg = err instanceof Error ? err.message : tx('Lỗi khi hủy gói dịch vụ.', 'Failed to cancel subscription.');
       setCancelError(errorMsg);
     } finally {
       setCancelling(false);
@@ -1076,13 +1088,13 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
     : `${packageType || 'SUB'}-RENEW-${months}M`;
 
   const packageLabel = packageType === 'VIP'
-    ? 'Gói VIP (Pro)'
+    ? tx('Gói VIP (Pro)', 'VIP Plan (Pro)')
     : packageType === 'STANDARD'
-      ? 'Gói Standard'
+      ? tx('Gói Standard', 'Standard Plan')
       : packageType === 'FREE'
-        ? 'Gói Miễn Phí'
+        ? tx('Gói Miễn Phí', 'Free Plan')
         : packageType
-          ? `Gói ${packageType}`
+          ? tx(`Gói ${packageType}`, `${packageType} Plan`)
           : null;
 
   const packageBadgeClass = packageType === 'VIP'
@@ -1097,7 +1109,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
     <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <SectionHeader icon={CreditCard} title="Gói dịch vụ &amp; Gia hạn" subtitle="Quản lý thời hạn truy cập nền tảng HBDT Digital" />
+          <SectionHeader icon={CreditCard} title={tx('Gói dịch vụ & Gia hạn', 'Subscription & Renewal')} subtitle={tx('Quản lý thời hạn truy cập nền tảng HBDT Digital', 'Manage your HBDT Digital platform access period')} />
         </div>
         {hasActiveSubscription && (
           <div className="flex items-center gap-2 shrink-0">
@@ -1107,7 +1119,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
               className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 active:scale-95 transition-all cursor-pointer shadow-xs"
             >
               <Crown className="w-3.5 h-3.5" />
-              Chọn gói dịch vụ khác
+              {tx('Chọn gói dịch vụ khác', 'Change Plan')}
             </button>
             <button
               type="button"
@@ -1118,7 +1130,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
               className="inline-flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl active:scale-95 transition-all cursor-pointer shadow-2xs"
             >
               <Ban className="w-3.5 h-3.5" />
-              Hủy gói
+              {tx('Hủy gói', 'Cancel Plan')}
             </button>
           </div>
         )}
@@ -1128,7 +1140,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
       {/* Package Name Badge */}
       {packageType && packageLabel ? (
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-1000">Gói dịch vụ hiện tại:</span>
+          <span className="text-xs text-slate-1000">{tx('Gói dịch vụ hiện tại:', 'Current plan:')}</span>
           <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border ${packageBadgeClass}`}>
             <Crown className="w-3.5 h-3.5" />
             {packageLabel}
@@ -1138,15 +1150,15 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
         <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl">
           <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm font-bold text-amber-800">Chưa đăng ký gói dịch vụ</p>
-            <p className="text-xs text-amber-700 mt-0.5">Vui lòng chọn gói để sử dụng đầy đủ tính năng nền tảng.</p>
+            <p className="text-sm font-bold text-amber-800">{tx('Chưa đăng ký gói dịch vụ', 'No Subscription Plan')}</p>
+            <p className="text-xs text-amber-700 mt-0.5">{tx('Vui lòng chọn gói để sử dụng đầy đủ tính năng nền tảng.', 'Please select a plan to access all platform features.')}</p>
             <div className="flex gap-2 mt-3">
               <button
                 type="button"
                 onClick={() => router.push('/owner/account/change-plan')}
                 className="px-4 py-2 bg-amber-600 text-white text-xs font-bold rounded-xl hover:bg-amber-700 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
               >
-                <Crown className="w-3.5 h-3.5" /> Chọn gói ngay
+                <Crown className="w-3.5 h-3.5" /> {tx('Chọn gói ngay', 'Choose a Plan')}
               </button>
             </div>
           </div>
@@ -1159,12 +1171,12 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
           <div className="flex items-center gap-2">
             <div className={`w-2.5 h-2.5 rounded-full ${hasActiveSubscription ? 'bg-emerald-500' : 'bg-slate-400'} animate-pulse`} />
             <span className={`text-xs sm:text-sm font-bold ${hasActiveSubscription ? 'text-emerald-800' : 'text-slate-600'}`}>
-              {hasActiveSubscription ? 'Gói hoạt động' : 'Gói hết hạn / Chưa kích hoạt'}
+              {hasActiveSubscription ? tx('Gói hoạt động', 'Active Plan') : tx('Gói hết hạn / Chưa kích hoạt', 'Expired / Inactive')}
             </span>
           </div>
           {hasActiveSubscription && (
             <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300/60">
-              Còn {daysRemaining} ngày
+              {tx(`Còn ${daysRemaining} ngày`, `${daysRemaining} days left`)}
             </span>
           )}
         </div>
@@ -1175,7 +1187,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
       {/* Renew Options */}
       <div className="space-y-4 pt-2">
         <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-          Chọn số tháng gia hạn
+          {tx('Chọn số tháng gia hạn', 'Select Renewal Duration')}
         </label>
         <div className="flex flex-wrap gap-2.5">
           {[1, 3, 6, 12, 24].map((m) => (
@@ -1187,7 +1199,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
                 }`}
             >
-              {m} tháng
+              {tx(`${m} tháng`, m === 1 ? '1 month' : `${m} months`)}
             </button>
           ))}
         </div>
@@ -1198,16 +1210,16 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
           className="mt-4 px-6 py-3 bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-800 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-          {loading ? 'Đang gia hạn...' : `Xác nhận gia hạn ${months} tháng`}
+          {loading ? tx('Đang gia hạn...', 'Renewing...') : tx(`Xác nhận gia hạn ${months} tháng`, `Confirm Renewal (${months} ${months === 1 ? 'month' : 'months'})`)}
         </button>
       </div>
 
       {/* Subscription History */}
       <div className="pt-6 border-t border-slate-100">
-        <h3 className="text-sm font-bold text-slate-900 mb-4">Lịch sử gói dịch vụ</h3>
+        <h3 className="text-sm font-bold text-slate-900 mb-4">{tx('Lịch sử gói dịch vụ', 'Subscription History')}</h3>
         {historiesLoading ? (
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Loader2 className="w-4 h-4 animate-spin" /> Đang tải lịch sử...
+            <Loader2 className="w-4 h-4 animate-spin" /> {tx('Đang tải lịch sử...', 'Loading history...')}
           </div>
         ) : historiesError ? (
           <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-medium">
@@ -1215,7 +1227,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
           </div>
         ) : histories.length === 0 ? (
           <div className="p-6 bg-slate-50 border border-slate-100 text-slate-500 rounded-2xl text-sm text-center italic font-medium">
-            Chưa có lịch sử thay đổi gói dịch vụ
+            {tx('Chưa có lịch sử thay đổi gói dịch vụ', 'No subscription history yet')}
           </div>
         ) : (
           <div className="space-y-3">
@@ -1231,7 +1243,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
                       {item.action}
                     </span>
                     <span className="text-xs text-slate-400 font-medium">
-                      {new Date(item.changedAt).toLocaleString('vi-VN')}
+                      {new Date(item.changedAt).toLocaleString(intlLocale)}
                     </span>
                   </div>
                   <p className="text-sm font-bold text-slate-700">
@@ -1239,7 +1251,7 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
                   </p>
                 </div>
                 <div className="text-xs text-slate-500 font-medium sm:text-right">
-                  Người thực hiện:<br />
+                  {tx('Người thực hiện:', 'Changed by:')}<br />
                   <span className="text-slate-700 font-bold">{item.changedBy}</span>
                 </div>
               </div>
@@ -1252,9 +1264,9 @@ function SubscriptionTab({ profile, onUpdated }: { profile: OwnerProfile | null;
         isOpen={showRenewPaymentModal}
         amount={renewalAmount}
         transferSyntax={transferSyntax}
-        title="Thanh toán gia hạn dịch vụ"
-        successTitle={paymentSuccess ? 'Gia hạn thành công!' : ''}
-        successMessage={`Dịch vụ đã được gia hạn thêm ${months} tháng.`}
+        title={tx('Thanh toán gia hạn dịch vụ', 'Subscription Renewal Payment')}
+        successTitle={paymentSuccess ? tx('Gia hạn thành công!', 'Renewal Successful!') : ''}
+        successMessage={tx(`Dịch vụ đã được gia hạn thêm ${months} tháng.`, `Your subscription has been renewed for ${months} ${months === 1 ? 'month' : 'months'}.`)}
         loading={loading}
         error={msg?.type === 'error' ? msg.text : null}
         packageType={currentSubscription?.planCode || 'VIP'}
@@ -1296,6 +1308,7 @@ interface ConsentRecord {
 }
 
 function ConsentTab() {
+  const { tx, intlLocale } = useI18n();
   const [records, setRecords] = useState<ConsentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -1307,7 +1320,8 @@ function ConsentTab() {
       const data = await apiClient.get<ConsentRecord[]>('/api/owner/consent/history');
       setRecords(data || []);
     } catch (err: unknown) {
-      setError((err as Error).message || 'Không thể tải lịch sử chấp thuận');
+      const fallback = getStoredLocale() === 'en' ? 'Unable to load consent history' : 'Không thể tải lịch sử chấp thuận';
+      setError((err as Error).message || fallback);
     } finally {
       setLoading(false);
     }
@@ -1316,12 +1330,12 @@ function ConsentTab() {
   useEffect(() => { load(); }, [load]);
 
   const items: { key: keyof ConsentRecord; label: string }[] = [
-    { key: 'termsAccepted', label: 'Điều khoản sử dụng' },
-    { key: 'privacyAccepted', label: 'Chính sách bảo mật' },
-    { key: 'dataProcessingAccepted', label: 'Xử lý dữ liệu kinh doanh' },
-    { key: 'circular88Accepted', label: 'Thông tư 88 (S1, S2, S4)' },
-    { key: 'infoAccurateConfirmed', label: 'Thông tin chính xác & đầy đủ' },
-    { key: 'inaccuracyUnderstood', label: 'Hiểu rủi ro sổ kế toán sai' },
+    { key: 'termsAccepted', label: tx('Điều khoản sử dụng', 'Terms of Use') },
+    { key: 'privacyAccepted', label: tx('Chính sách bảo mật', 'Privacy Policy') },
+    { key: 'dataProcessingAccepted', label: tx('Xử lý dữ liệu kinh doanh', 'Business Data Processing') },
+    { key: 'circular88Accepted', label: tx('Thông tư 88 (S1, S2, S4)', 'Circular 88 (S1, S2, S4)') },
+    { key: 'infoAccurateConfirmed', label: tx('Thông tin chính xác & đầy đủ', 'Accurate & Complete Information') },
+    { key: 'inaccuracyUnderstood', label: tx('Hiểu rủi ro sổ kế toán sai', 'Inaccurate Accounting Risk Understood') },
   ];
 
   const formatDate = (s: string) => {
@@ -1329,7 +1343,7 @@ function ConsentTab() {
     const d = new Date(s);
     return isNaN(d.getTime())
       ? s
-      : d.toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' });
+      : d.toLocaleString(intlLocale, { dateStyle: 'medium', timeStyle: 'short' });
   };
 
   return (
@@ -1341,8 +1355,8 @@ function ConsentTab() {
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-6">
         <SectionHeader
           icon={ShieldCheck}
-          title="Lịch sử chấp thuận Chính sách & Điều khoản"
-          subtitle="Bản ghi lưu vết các lần tài khoản xác nhận Điều khoản sử dụng, Chính sách bảo mật và cam kết pháp lý"
+          title={tx('Lịch sử chấp thuận Chính sách & Điều khoản', 'Policy & Terms Consent History')}
+          subtitle={tx('Bản ghi lưu vết các lần tài khoản xác nhận Điều khoản sử dụng, Chính sách bảo mật và cam kết pháp lý', 'Audit trail of your acceptances of Terms of Use, Privacy Policy, and legal commitments')}
         />
 
         {error && <Alert type="error" message={error} />}
@@ -1350,14 +1364,14 @@ function ConsentTab() {
         {loading ? (
           <div className="py-10 flex flex-col items-center justify-center gap-3">
             <Loader2 className="w-6 h-6 text-slate-900 animate-spin" />
-            <span className="text-slate-500 text-xs font-semibold">Đang tải lịch sử chấp thuận...</span>
+            <span className="text-slate-500 text-xs font-semibold">{tx('Đang tải lịch sử chấp thuận...', 'Loading consent history...')}</span>
           </div>
         ) : records.length === 0 ? (
           <div className="py-10 text-center">
             <ShieldCheck className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <p className="text-sm text-slate-500 font-medium">Chưa có bản ghi chấp thuận nào.</p>
+            <p className="text-sm text-slate-500 font-medium">{tx('Chưa có bản ghi chấp thuận nào.', 'No consent records found.')}</p>
             <p className="text-xs text-slate-400 mt-1">
-              Bản ghi sẽ được lưu lại khi bạn đăng ký tài khoản và xác nhận điều khoản.
+              {tx('Bản ghi sẽ được lưu lại khi bạn đăng ký tài khoản và xác nhận điều khoản.', 'Records are saved when you register and accept the terms.')}
             </p>
           </div>
         ) : (
@@ -1367,7 +1381,7 @@ function ConsentTab() {
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <span className="text-sm font-bold text-slate-900">{formatDate(r.acceptedAt)}</span>
                   <span className="text-[11px] text-slate-500 font-medium bg-slate-100 border border-slate-200 rounded-full px-2.5 py-0.5">
-                    Điều khoản v{r.termsVersion} · Bảo mật v{r.privacyVersion}
+                    {tx(`Điều khoản v${r.termsVersion} · Bảo mật v${r.privacyVersion}`, `Terms v${r.termsVersion} · Privacy v${r.privacyVersion}`)}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1400,6 +1414,7 @@ function ConsentTab() {
 // TAB 5: Danger Zone
 // ═══════════════════════════════════════════════════════════════════════════════
 function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
+  const { tx } = useI18n();
   const [deletePwd, setDeletePwd] = useState('');
   const [showLockConfirm, setShowLockConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -1410,7 +1425,7 @@ function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
     setLoading('lock'); setMsg(null);
     try {
       await apiClient.post('/api/owner/account/lock');
-      setMsg({ type: 'success', text: 'Tài khoản đã được tạm khóa. Đang đăng xuất...' });
+      setMsg({ type: 'success', text: tx('Tài khoản đã được tạm khóa. Đang đăng xuất...', 'Account has been temporarily locked. Signing out...') });
       setTimeout(() => {
         clearAuth();
         router.push('/login');
@@ -1425,7 +1440,7 @@ function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
     setLoading('delete'); setMsg(null);
     try {
       await apiClient.delete('/api/owner/account', { currentPassword: deletePwd });
-      setMsg({ type: 'success', text: 'Tài khoản đã bị xóa vĩnh viễn.' });
+      setMsg({ type: 'success', text: tx('Tài khoản đã bị xóa vĩnh viễn.', 'Account has been permanently deleted.') });
       setTimeout(() => {
         clearAuth();
         router.push('/');
@@ -1447,8 +1462,8 @@ function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
             <Lock className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-bold text-slate-900 text-base">Tạm khóa tài khoản</h3>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">Tài khoản sẽ bị vô hiệu hóa tạm thời cho đến khi đăng nhập mở khóa lại.</p>
+            <h3 className="font-bold text-slate-900 text-base">{tx('Tạm khóa tài khoản', 'Temporarily Lock Account')}</h3>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">{tx('Tài khoản sẽ bị vô hiệu hóa tạm thời cho đến khi đăng nhập mở khóa lại.', 'Your account will be temporarily disabled until you sign in again to unlock it.')}</p>
           </div>
         </div>
 
@@ -1457,11 +1472,11 @@ function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
             onClick={() => setShowLockConfirm(true)}
             className="px-5 py-2.5 bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-bold rounded-xl hover:bg-amber-100 active:scale-95 transition-all cursor-pointer flex items-center gap-2"
           >
-            <Lock className="w-4 h-4" /> Khóa tạm thời
+            <Lock className="w-4 h-4" /> {tx('Khóa tạm thời', 'Lock Temporarily')}
           </button>
         ) : (
           <div className="space-y-3 pt-2">
-            <p className="text-xs sm:text-sm font-medium text-slate-700">Xác nhận muốn tạm khóa tài khoản của bạn?</p>
+            <p className="text-xs sm:text-sm font-medium text-slate-700">{tx('Xác nhận muốn tạm khóa tài khoản của bạn?', 'Are you sure you want to temporarily lock your account?')}</p>
             <div className="flex gap-2">
               <button
                 onClick={handleLock}
@@ -1469,10 +1484,10 @@ function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
                 className="px-5 py-2.5 bg-amber-600 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-amber-700 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs"
               >
                 {loading === 'lock' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
-                Xác nhận tạm khóa
+                {tx('Xác nhận tạm khóa', 'Confirm Lock')}
               </button>
               <button onClick={() => setShowLockConfirm(false)} className="px-4 py-2.5 bg-slate-100 text-slate-600 text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer">
-                Hủy
+                {tx('Hủy', 'Cancel')}
               </button>
             </div>
           </div>
@@ -1486,8 +1501,8 @@ function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
             <Trash2 className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-bold text-slate-900 text-base">Xóa tài khoản vĩnh viễn</h3>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">Mọi thông tin tài khoản sẽ bị chuyển sang trạng thái đã xóa và không thể hoàn tác.</p>
+            <h3 className="font-bold text-slate-900 text-base">{tx('Xóa tài khoản vĩnh viễn', 'Permanently Delete Account')}</h3>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">{tx('Mọi thông tin tài khoản sẽ bị chuyển sang trạng thái đã xóa và không thể hoàn tác.', 'All account data will be marked as deleted and this action cannot be undone.')}</p>
           </div>
         </div>
 
@@ -1496,20 +1511,20 @@ function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
             onClick={() => setShowDeleteConfirm(true)}
             className="px-5 py-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-bold rounded-xl hover:bg-rose-100 active:scale-95 transition-all cursor-pointer flex items-center gap-2"
           >
-            <Trash2 className="w-4 h-4" /> Xóa vĩnh viễn
+            <Trash2 className="w-4 h-4" /> {tx('Xóa vĩnh viễn', 'Delete Permanently')}
           </button>
         ) : (
           <div className="space-y-3 pt-2 max-w-md">
             <p className="text-xs sm:text-sm font-medium text-slate-700">
-              Vui lòng nhập mật khẩu hiện tại để xác nhận hành động xóa tài khoản:
+              {tx('Vui lòng nhập mật khẩu hiện tại để xác nhận hành động xóa tài khoản:', 'Please enter your current password to confirm account deletion:')}
             </p>
             <InputField
               id="danger-pwd"
               type="password"
-              label="Mật khẩu hiện tại"
+              label={tx('Mật khẩu hiện tại', 'Current Password')}
               value={deletePwd}
               onChange={setDeletePwd}
-              placeholder="Nhập mật khẩu để xác nhận"
+              placeholder={tx('Nhập mật khẩu để xác nhận', 'Enter password to confirm')}
               icon={Lock}
             />
             <div className="flex gap-2 pt-2">
@@ -1519,10 +1534,10 @@ function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
                 className="px-5 py-2.5 bg-rose-600 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-rose-700 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2 cursor-pointer shadow-xs"
               >
                 {loading === 'delete' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                Xác nhận xóa tài khoản
+                {tx('Xác nhận xóa tài khoản', 'Confirm Account Deletion')}
               </button>
               <button onClick={() => { setShowDeleteConfirm(false); setDeletePwd(''); }} className="px-4 py-2.5 bg-slate-100 text-slate-600 text-xs sm:text-sm font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer">
-                Hủy
+                {tx('Hủy', 'Cancel')}
               </button>
             </div>
           </div>
@@ -1535,15 +1550,15 @@ function DangerTab({ router }: { router: ReturnType<typeof useRouter> }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // TAB 6: Business Profile Management (SCRUM-15)
 // ═══════════════════════════════════════════════════════════════════════════════
-const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
-  INDIVIDUAL: 'Cá nhân kinh doanh',
-  HOUSEHOLD: 'Hộ kinh doanh',
-  COOPERATIVE: 'Hợp tác xã',
-  SMALL_ENTERPRISE: 'Doanh nghiệp nhỏ',
-};
-
 function BusinessProfileTab() {
   const router = useRouter();
+  const { tx } = useI18n();
+  const businessTypeLabels: Record<BusinessType, string> = {
+    INDIVIDUAL: tx('Cá nhân kinh doanh', 'Individual Business'),
+    HOUSEHOLD: tx('Hộ kinh doanh', 'Household Business'),
+    COOPERATIVE: tx('Hợp tác xã', 'Cooperative'),
+    SMALL_ENTERPRISE: tx('Doanh nghiệp nhỏ', 'Small Enterprise'),
+  };
   const [bp, setBp] = useState<BusinessProfileResponse | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
@@ -1655,7 +1670,7 @@ function BusinessProfileTab() {
     try {
       const url = await uploadStoreLogo(file);
       setLogoUrl(url);
-      setMsg({ type: 'success', text: 'Upload logo thành công!' });
+      setMsg({ type: 'success', text: tx('Upload logo thành công!', 'Logo uploaded successfully!') });
     } catch (err: unknown) {
       setMsg({ type: 'error', text: (err as Error).message });
     } finally {
@@ -1670,7 +1685,7 @@ function BusinessProfileTab() {
     try {
       const url = await uploadStoreCoverImage(file);
       setCoverImageUrl(url);
-      setMsg({ type: 'success', text: 'Upload ảnh bìa thành công!' });
+      setMsg({ type: 'success', text: tx('Upload ảnh bìa thành công!', 'Cover image uploaded successfully!') });
     } catch (err: unknown) {
       setMsg({ type: 'error', text: (err as Error).message });
     } finally {
@@ -1693,7 +1708,7 @@ function BusinessProfileTab() {
     try {
       const updated = await saveBusinessProfile(payload);
       setBp(updated);
-      setMsg({ type: 'success', text: 'Hồ sơ kinh doanh đã được cập nhật thành công!' });
+      setMsg({ type: 'success', text: tx('Hồ sơ kinh doanh đã được cập nhật thành công!', 'Business profile updated successfully!') });
     } catch (err: unknown) {
       setMsg({ type: 'error', text: (err as Error).message });
     } finally {
@@ -1706,7 +1721,7 @@ function BusinessProfileTab() {
     return (
       <div className="bg-white border border-slate-200/80 rounded-2xl p-12 flex items-center justify-center shadow-xs">
         <Loader2 className="w-6 h-6 text-slate-400 animate-spin mr-3" />
-        <span className="text-slate-500 text-sm font-medium">Đang tải hồ sơ kinh doanh...</span>
+        <span className="text-slate-500 text-sm font-medium">{tx('Đang tải hồ sơ kinh doanh...', 'Loading business profile...')}</span>
       </div>
     );
   }
@@ -1719,16 +1734,16 @@ function BusinessProfileTab() {
           <Building2 className="w-8 h-8 text-slate-400" />
         </div>
         <div>
-          <h3 className="text-lg font-bold text-slate-900">Chưa có hồ sơ kinh doanh</h3>
+          <h3 className="text-lg font-bold text-slate-900">{tx('Chưa có hồ sơ kinh doanh', 'No Business Profile Yet')}</h3>
           <p className="text-sm text-slate-500 mt-1.5 max-w-sm mx-auto">
-            Bạn chưa khởi tạo hồ sơ doanh nghiệp. Hãy hoàn tất bước Onboarding để bắt đầu sử dụng nền tảng.
+            {tx('Bạn chưa khởi tạo hồ sơ doanh nghiệp. Hãy hoàn tất bước Onboarding để bắt đầu sử dụng nền tảng.', 'You have not set up a business profile yet. Complete onboarding to start using the platform.')}
           </p>
         </div>
         <button
           onClick={() => router.push('/onboarding/business-profile')}
           className="inline-flex items-center gap-2 px-6 py-3 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-slate-700 active:scale-95 transition-all cursor-pointer shadow-sm"
         >
-          <Building2 className="w-4 h-4" /> Khởi tạo hồ sơ ngay
+          <Building2 className="w-4 h-4" /> {tx('Khởi tạo hồ sơ ngay', 'Create Profile Now')}
         </button>
       </div>
     );
@@ -1741,8 +1756,8 @@ function BusinessProfileTab() {
     <div className="space-y-6">
       <SectionHeader
         icon={Building2}
-        title="Hồ sơ kinh doanh"
-        subtitle="Thông tin hộ kinh doanh / doanh nghiệp — tách biệt với thông tin tài khoản cá nhân"
+        title={tx('Hồ sơ kinh doanh', 'Business Profile')}
+        subtitle={tx('Thông tin hộ kinh doanh / doanh nghiệp — tách biệt với thông tin tài khoản cá nhân', 'Household business / enterprise details — separate from your personal account')}
       />
 
       {msg && <Alert type={msg.type} message={msg.text} />}
@@ -1751,47 +1766,47 @@ function BusinessProfileTab() {
       <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs">
         <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
           <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center font-bold">1</span>
-          Thông tin hộ kinh doanh
+          {tx('Thông tin hộ kinh doanh', 'Business Information')}
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div className="sm:col-span-2">
             <InputField
-              label="Tên cửa hàng / Hộ kinh doanh"
+              label={tx('Tên cửa hàng / Hộ kinh doanh', 'Store / Business Name')}
               value={businessName}
               onChange={setBusinessName}
-              placeholder="Ví dụ: Cửa hàng tạp hoá Minh Tâm"
+              placeholder={tx('Ví dụ: Cửa hàng tạp hoá Minh Tâm', 'e.g. Minh Tam Grocery Store')}
               icon={Building2}
             />
           </div>
 
           <InputField
-            label="Mã số thuế"
+            label={tx('Mã số thuế', 'Tax Code')}
             value={taxCode}
             onChange={setTaxCode}
-            placeholder="10 hoặc 13 chữ số"
+            placeholder={tx('10 hoặc 13 chữ số', '10 or 13 digits')}
           />
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              Loại hình kinh doanh
+              {tx('Loại hình kinh doanh', 'Business Type')}
             </label>
             <select
               value={businessType}
               onChange={(e) => setBusinessType(e.target.value as BusinessType)}
               className={selectClass}
             >
-              {(Object.keys(BUSINESS_TYPE_LABELS) as BusinessType[]).map((t) => (
-                <option key={t} value={t} className="text-gray-900 bg-white">{BUSINESS_TYPE_LABELS[t]}</option>
+              {(Object.keys(businessTypeLabels) as BusinessType[]).map((t) => (
+                <option key={t} value={t} className="text-gray-900 bg-white">{businessTypeLabels[t]}</option>
               ))}
             </select>
           </div>
 
           {/* Address Cascade */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Tỉnh / Thành phố</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Tỉnh / Thành phố', 'Province / City')}</label>
             <select value={provinceCode} onChange={(e) => handleProvinceChange(e.target.value)} className={selectClass}>
-              <option value="">-- Chọn Tỉnh/Thành --</option>
+              <option value="">{tx('-- Chọn Tỉnh/Thành --', '-- Select Province/City --')}</option>
               {provinces.map((p) => (
                 <option key={p.code} value={p.code} className="text-gray-900 bg-white">{p.name}</option>
               ))}
@@ -1799,9 +1814,9 @@ function BusinessProfileTab() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Quận / Huyện</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Quận / Huyện', 'District')}</label>
             <select value={districtCode} onChange={(e) => handleDistrictChange(e.target.value)} disabled={!provinceCode} className={selectClass}>
-              <option value="">-- Chọn Quận/Huyện --</option>
+              <option value="">{tx('-- Chọn Quận/Huyện --', '-- Select District --')}</option>
               {districts.map((d) => (
                 <option key={d.code} value={d.code} className="text-gray-900 bg-white">{d.name}</option>
               ))}
@@ -1809,9 +1824,9 @@ function BusinessProfileTab() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Xã / Phường</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Xã / Phường', 'Ward / Commune')}</label>
             <select value={wardCode} onChange={(e) => setWardCode(e.target.value)} disabled={!districtCode} className={selectClass}>
-              <option value="">-- Chọn Xã/Phường --</option>
+              <option value="">{tx('-- Chọn Xã/Phường --', '-- Select Ward/Commune --')}</option>
               {wards.map((w) => (
                 <option key={w.code} value={w.code} className="text-gray-900 bg-white">{w.name}</option>
               ))}
@@ -1820,10 +1835,10 @@ function BusinessProfileTab() {
 
           <div className="sm:col-span-2">
             <InputField
-              label="Địa chỉ chi tiết"
+              label={tx('Địa chỉ chi tiết', 'Street Address')}
               value={detailAddress}
               onChange={setDetailAddress}
-              placeholder="Số nhà, tên đường, khu vực..."
+              placeholder={tx('Số nhà, tên đường, khu vực...', 'House number, street, area...')}
             />
           </div>
         </div>
@@ -1833,21 +1848,21 @@ function BusinessProfileTab() {
       <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs">
         <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
           <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center font-bold">2</span>
-          Thông tin người đại diện
+          {tx('Thông tin người đại diện', 'Representative Information')}
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div className="sm:col-span-2">
             <InputField
-              label="Họ và tên người đại diện"
+              label={tx('Họ và tên người đại diện', 'Representative Full Name')}
               value={repFullName}
               onChange={setRepFullName}
-              placeholder="Nguyễn Văn A"
+              placeholder={tx('Nguyễn Văn A', 'Nguyen Van A')}
               icon={UserCircle}
             />
           </div>
           <InputField
-            label="Số điện thoại cửa hàng"
+            label={tx('Số điện thoại cửa hàng', 'Store Phone')}
             value={repPhone}
             onChange={setRepPhone}
             placeholder="0912345678"
@@ -1855,10 +1870,10 @@ function BusinessProfileTab() {
             type="tel"
           />
           <InputField
-            label="Email cửa hàng"
+            label={tx('Email cửa hàng', 'Store Email')}
             value={repEmail}
             onChange={setRepEmail}
-            placeholder="cuahang@example.com"
+            placeholder={tx('cuahang@example.com', 'store@example.com')}
             icon={Mail}
             type="email"
           />
@@ -1869,20 +1884,20 @@ function BusinessProfileTab() {
       <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs">
         <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
           <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center font-bold">3</span>
-          Thương hiệu & Hình ảnh cửa hàng
+          {tx('Thương hiệu & Hình ảnh cửa hàng', 'Store Branding & Images')}
         </h3>
 
         <InputField
-          label="Tên cửa hàng (hiển thị)"
+          label={tx('Tên cửa hàng (hiển thị)', 'Store Display Name')}
           value={storeName}
           onChange={setStoreName}
-          placeholder="Tên thương hiệu hiển thị cho khách hàng"
+          placeholder={tx('Tên thương hiệu hiển thị cho khách hàng', 'Brand name shown to customers')}
           icon={Building2}
         />
 
         {/* Logo Upload */}
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Logo cửa hàng</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">{tx('Logo cửa hàng', 'Store Logo')}</label>
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl border-2 border-slate-200 bg-slate-50 overflow-hidden flex-shrink-0 flex items-center justify-center">
               {logoUrl
@@ -1898,9 +1913,9 @@ function BusinessProfileTab() {
                 className="px-4 py-2 text-xs font-bold bg-slate-100 text-slate-700 rounded-xl border border-slate-200 hover:bg-slate-200 active:scale-95 transition-all cursor-pointer flex items-center gap-2 disabled:opacity-60"
               >
                 {uploadingLogo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-                {uploadingLogo ? 'Đang upload...' : 'Tải lên Logo'}
+                {uploadingLogo ? tx('Đang upload...', 'Uploading...') : tx('Tải lên Logo', 'Upload Logo')}
               </button>
-              <p className="text-[10px] text-slate-400 mt-1">JPG, PNG, WEBP · Tối đa 5MB</p>
+              <p className="text-[10px] text-slate-400 mt-1">{tx('JPG, PNG, WEBP · Tối đa 5MB', 'JPG, PNG, WEBP · Max 5MB')}</p>
             </div>
           </div>
           <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleLogoUpload} className="hidden" />
@@ -1908,14 +1923,14 @@ function BusinessProfileTab() {
 
         {/* Cover Image Upload */}
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Ảnh bìa cửa hàng</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">{tx('Ảnh bìa cửa hàng', 'Store Cover Image')}</label>
           <div className="relative w-full h-32 rounded-2xl border-2 border-slate-200 bg-slate-50 overflow-hidden group cursor-pointer" onClick={() => coverRef.current?.click()}>
             {coverImageUrl
               ? <img src={coverImageUrl} alt="Cover" className="w-full h-full object-cover" />
               : (
                 <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 gap-1">
                   <Camera className="w-8 h-8" />
-                  <span className="text-xs font-medium text-slate-400">Nhấp để tải ảnh bìa</span>
+                  <span className="text-xs font-medium text-slate-400">{tx('Nhấp để tải ảnh bìa', 'Click to upload cover image')}</span>
                 </div>
               )
             }
@@ -1926,7 +1941,7 @@ function BusinessProfileTab() {
               }
             </div>
           </div>
-          <p className="text-[10px] text-slate-400 mt-1">Kích thước đề nghị: 1200×400px · JPG, PNG, WEBP · Tối đa 5MB</p>
+          <p className="text-[10px] text-slate-400 mt-1">{tx('Kích thước đề nghị: 1200×400px · JPG, PNG, WEBP · Tối đa 5MB', 'Recommended: 1200×400px · JPG, PNG, WEBP · Max 5MB')}</p>
           <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCoverUpload} className="hidden" />
         </div>
       </div>
@@ -1936,9 +1951,9 @@ function BusinessProfileTab() {
         <div className="flex items-center gap-3 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl">
           <Shield className="w-4 h-4 text-slate-500" />
           <span className="text-xs font-medium text-slate-600">
-            Trạng thái hồ sơ:&nbsp;
+            {tx('Trạng thái hồ sơ:', 'Profile status:')}&nbsp;
             <span className={`font-bold ${bp.status === 'ACTIVE' ? 'text-emerald-700' : bp.status === 'REJECTED' ? 'text-rose-700' : 'text-amber-700'}`}>
-              {bp.status === 'ACTIVE' ? 'Đã xác minh' : bp.status === 'REJECTED' ? 'Bị từ chối' : bp.status === 'SUSPENDED' ? 'Tạm đình chỉ' : 'Đang chờ xét duyệt'}
+              {bp.status === 'ACTIVE' ? tx('Đã xác minh', 'Verified') : bp.status === 'REJECTED' ? tx('Bị từ chối', 'Rejected') : bp.status === 'SUSPENDED' ? tx('Tạm đình chỉ', 'Suspended') : tx('Đang chờ xét duyệt', 'Pending Review')}
             </span>
           </span>
         </div>
@@ -1952,7 +1967,7 @@ function BusinessProfileTab() {
         className="w-full sm:w-auto px-8 py-3 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-slate-700 active:scale-95 disabled:opacity-60 transition-all flex items-center gap-2 cursor-pointer shadow-sm"
       >
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-        {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+        {saving ? tx('Đang lưu...', 'Saving...') : tx('Lưu thay đổi', 'Save Changes')}
       </button>
     </div>
   );
