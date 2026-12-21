@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { BusinessProfileResponse } from '@/app/lib/business-profile';
+import { getIntlLocale, getStoredLocale, type Locale } from '@/app/lib/i18n';
 import { formatBusinessAddress } from '@/app/lib/invoice-format';
 
 export interface SalesInvoiceItem {
@@ -25,23 +26,24 @@ export interface SalesInvoiceDetail {
   subtotal?: number;
 }
 
-const formatMoney = (val: unknown) => {
+const formatMoney = (val: unknown, intlLocale: string, isEn: boolean) => {
   const num = typeof val === 'number' && Number.isFinite(val) ? val : 0;
-  return `${num.toLocaleString('vi-VN')} đ`;
+  return `${num.toLocaleString(intlLocale)} ${isEn ? 'VND' : 'đ'}`;
 };
 
-const formatQuantity = (val: unknown) => {
+const formatQuantity = (val: unknown, intlLocale: string) => {
   const num = typeof val === 'number' && Number.isFinite(val) ? val : 0;
-  return num.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+  return num.toLocaleString(intlLocale, { maximumFractionDigits: 3 });
 };
 
-const formatDate = (val: string) => {
+const formatDate = (val: string, intlLocale: string, unknownLabel: string) => {
   const date = new Date(val);
-  if (Number.isNaN(date.getTime())) return 'Không xác định';
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
+  if (Number.isNaN(date.getTime())) return unknownLabel;
+  return new Intl.DateTimeFormat(intlLocale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
 };
 
 const formatTime = (val: string) => {
@@ -78,8 +80,14 @@ async function loadFont(doc: jsPDF, fontUrl: string, fontName: string, fontStyle
 
 export async function downloadSalesInvoicePdf(
   detail: SalesInvoiceDetail,
-  profile: BusinessProfileResponse | null
+  profile: BusinessProfileResponse | null,
+  locale?: Locale
 ): Promise<void> {
+  const activeLocale: Locale = locale ?? getStoredLocale();
+  const isEn = activeLocale === 'en';
+  const intlLocale = getIntlLocale(activeLocale);
+  const tx = (vi: string, en: string) => (isEn ? en : vi);
+
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -101,18 +109,19 @@ export async function downloadSalesInvoicePdf(
 
   const address = formatBusinessAddress(profile);
   const phone = profile?.representative?.phoneNumber?.trim() || '';
+  const unknownLabel = tx('Không xác định', 'Unknown');
 
   // Title
   setFont('bold', 16);
-  doc.text('HÓA ĐƠN BÁN HÀNG', marginX + pageWidth / 2, y, { align: 'center' });
+  doc.text(tx('HÓA ĐƠN BÁN HÀNG', 'SALES INVOICE'), marginX + pageWidth / 2, y, { align: 'center' });
   y += 7;
 
   // Code & Date & Time (ngày và thời gian được tách riêng, thời gian có label)
   setFont('normal', 9);
-  const codeText = `Mã hóa đơn: ${detail.orderCode || 'Không xác định'}`;
-  const dateText = `Ngày tạo: ${formatDate(detail.createdAt)}`;
+  const codeText = `${tx('Mã hóa đơn:', 'Invoice No.:')} ${detail.orderCode || unknownLabel}`;
+  const dateText = `${tx('Ngày tạo:', 'Date:')} ${formatDate(detail.createdAt, intlLocale, unknownLabel)}`;
   const timeText = formatTime(detail.createdAt);
-  const dateTimeText = timeText ? `${dateText}    Thời gian: ${timeText}` : dateText;
+  const dateTimeText = timeText ? `${dateText}    ${tx('Thời gian:', 'Time:')} ${timeText}` : dateText;
   doc.text(codeText, marginX, y);
   doc.text(dateTimeText, marginX + pageWidth, y, { align: 'right' });
   y += 5;
@@ -124,20 +133,29 @@ export async function downloadSalesInvoicePdf(
 
   // Customer & Seller section
   setFont('bold', 8.5);
-  doc.text('KHÁCH HÀNG', marginX, y);
+  doc.text(tx('KHÁCH HÀNG', 'CUSTOMER'), marginX, y);
   y += 4.5;
 
   setFont('normal', 9);
-  doc.text(`Mã khách hàng: ${detail.customerId ? `#${detail.customerId}` : 'Khách lẻ'}`, marginX, y);
+  doc.text(
+    `${tx('Mã khách hàng:', 'Customer ID:')} ${detail.customerId ? `#${detail.customerId}` : tx('Khách lẻ', 'Walk-in customer')}`,
+    marginX,
+    y
+  );
   if (detail.sellerName?.trim()) {
-    doc.text(`Nhân viên bán hàng: ${detail.sellerName.trim()}`, marginX + pageWidth, y, {
-      align: 'right',
-    });
+    doc.text(
+      `${tx('Nhân viên bán hàng:', 'Salesperson:')} ${detail.sellerName.trim()}`,
+      marginX + pageWidth,
+      y,
+      {
+        align: 'right',
+      }
+    );
   }
   y += 4.5;
 
   if (address) {
-    const addressLabel = 'Địa chỉ: ';
+    const addressLabel = tx('Địa chỉ: ', 'Address: ');
     const labelWidth = doc.getTextWidth(addressLabel);
     const splitAddress = doc.splitTextToSize(address, pageWidth - labelWidth);
     doc.text(addressLabel, marginX, y);
@@ -146,7 +164,7 @@ export async function downloadSalesInvoicePdf(
   }
 
   if (phone) {
-    doc.text(`Số điện thoại: ${phone}`, marginX, y);
+    doc.text(`${tx('Số điện thoại:', 'Phone:')} ${phone}`, marginX, y);
     y += 4.5;
   }
 
@@ -158,12 +176,12 @@ export async function downloadSalesInvoicePdf(
   // Product Table
   // Columns: STT (12), Sản phẩm (68), ĐVT (20), SL (20), Đơn giá (28), Thành tiền (32)
   const cols = [
-    { header: 'STT', width: 12, align: 'center' },
-    { header: 'Sản phẩm', width: 68, align: 'left' },
-    { header: 'ĐVT', width: 20, align: 'center' },
-    { header: 'SL', width: 20, align: 'center' },
-    { header: 'Đơn giá', width: 28, align: 'right' },
-    { header: 'Thành tiền', width: 32, align: 'right' },
+    { header: tx('STT', 'No.'), width: 12, align: 'center' },
+    { header: tx('Sản phẩm', 'Product'), width: 68, align: 'left' },
+    { header: tx('ĐVT', 'Unit'), width: 20, align: 'center' },
+    { header: tx('SL', 'Qty'), width: 20, align: 'center' },
+    { header: tx('Đơn giá', 'Unit Price'), width: 28, align: 'right' },
+    { header: tx('Thành tiền', 'Amount'), width: 32, align: 'right' },
   ];
 
   // Table Header
@@ -188,7 +206,7 @@ export async function downloadSalesInvoicePdf(
   const items = Array.isArray(detail.items) ? detail.items : [];
 
   items.forEach((item, index) => {
-    const productName = item.productName || 'Sản phẩm';
+    const productName = item.productName || tx('Sản phẩm', 'Product');
     const splitName = doc.splitTextToSize(productName, cols[1].width - 4);
     const rowHeight = Math.max(7, splitName.length * 4 + 3);
 
@@ -215,15 +233,15 @@ export async function downloadSalesInvoicePdf(
     rowX += cols[2].width;
 
     // Số lượng (center)
-    doc.text(formatQuantity(item.quantity), rowX + cols[3].width / 2, y + 4.5, { align: 'center' });
+    doc.text(formatQuantity(item.quantity, intlLocale), rowX + cols[3].width / 2, y + 4.5, { align: 'center' });
     rowX += cols[3].width;
 
     // Đơn giá
-    doc.text(formatMoney(item.unitPrice), rowX + cols[4].width - 2, y + 4.5, { align: 'right' });
+    doc.text(formatMoney(item.unitPrice, intlLocale, isEn), rowX + cols[4].width - 2, y + 4.5, { align: 'right' });
     rowX += cols[4].width;
 
     // Thành tiền
-    doc.text(formatMoney(item.lineTotal), rowX + cols[5].width - 2, y + 4.5, { align: 'right' });
+    doc.text(formatMoney(item.lineTotal, intlLocale, isEn), rowX + cols[5].width - 2, y + 4.5, { align: 'right' });
 
     y += rowHeight;
   });
@@ -245,14 +263,16 @@ export async function downloadSalesInvoicePdf(
   setFont('normal', 9);
 
   // Subtotal
-  doc.text('Tổng tiền hàng:', summaryX, y);
-  doc.text(formatMoney(detail.subtotal ?? detail.totalAmount), marginX + pageWidth, y, { align: 'right' });
+  doc.text(tx('Tổng tiền hàng:', 'Subtotal:'), summaryX, y);
+  doc.text(formatMoney(detail.subtotal ?? detail.totalAmount, intlLocale, isEn), marginX + pageWidth, y, {
+    align: 'right',
+  });
   y += 5;
 
   // Discount if present
   if (typeof detail.discount === 'number' && Number.isFinite(detail.discount)) {
-    doc.text('Giảm giá:', summaryX, y);
-    doc.text(formatMoney(detail.discount), marginX + pageWidth, y, { align: 'right' });
+    doc.text(tx('Giảm giá:', 'Discount:'), summaryX, y);
+    doc.text(formatMoney(detail.discount, intlLocale, isEn), marginX + pageWidth, y, { align: 'right' });
     y += 5;
   }
 
@@ -260,14 +280,14 @@ export async function downloadSalesInvoicePdf(
   doc.line(summaryX, y, marginX + pageWidth, y);
   y += 4;
   setFont('bold', 11);
-  doc.text('Tổng thanh toán:', summaryX, y);
-  doc.text(formatMoney(detail.totalAmount), marginX + pageWidth, y, { align: 'right' });
+  doc.text(tx('Tổng thanh toán:', 'Total Due:'), summaryX, y);
+  doc.text(formatMoney(detail.totalAmount, intlLocale, isEn), marginX + pageWidth, y, { align: 'right' });
   y += 6;
 
   // Payment Method if present
   if (detail.paymentMethod?.trim()) {
     setFont('normal', 9);
-    doc.text('Phương thức TT:', summaryX, y);
+    doc.text(tx('Phương thức TT:', 'Payment:'), summaryX, y);
     doc.text(detail.paymentMethod.trim(), marginX + pageWidth, y, { align: 'right' });
     y += 5;
   }
@@ -276,9 +296,9 @@ export async function downloadSalesInvoicePdf(
   if (detail.note?.trim()) {
     y += 4;
     setFont('normal', 9);
-    doc.text(`Ghi chú: ${detail.note.trim()}`, marginX, y);
+    doc.text(`${tx('Ghi chú:', 'Note:')} ${detail.note.trim()}`, marginX, y);
   }
 
-  const safeCode = (detail.orderCode || 'hoa-don').replace(/[/\\?%*:|"<>]/g, '_');
+  const safeCode = (detail.orderCode || tx('hoa-don', 'invoice')).replace(/[/\\?%*:|"<>]/g, '_');
   doc.save(`${safeCode}.pdf`);
 }

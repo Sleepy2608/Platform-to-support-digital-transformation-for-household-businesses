@@ -16,6 +16,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { apiClient } from '@/app/lib/apiClient';
+import { useI18n } from '@/app/lib/i18n';
 import { useDebounce } from '@/app/lib/useDebounce';
 
 export interface CustomerOption {
@@ -32,8 +33,8 @@ interface CustomerSelectProps {
   requiredDebtWarning?: boolean;
 }
 
-function formatVnd(value?: number) {
-  return `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
+function formatVnd(value: number | undefined, intlLocale: string) {
+  return `${Number(value || 0).toLocaleString(intlLocale)} ₫`;
 }
 
 export function CustomerSelect({
@@ -41,6 +42,7 @@ export function CustomerSelect({
   onChange,
   requiredDebtWarning = false,
 }: CustomerSelectProps) {
+  const { tx, intlLocale } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [keyword, setKeyword] = useState('');
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
@@ -110,16 +112,16 @@ export function CustomerSelect({
       <div className="flex items-center justify-between">
         <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
           <User className="h-3.5 w-3.5 text-slate-400" />
-          Khách hàng
+          {tx('Khách hàng', 'Customer')}
         </label>
         <button
           type="button"
           onClick={() => setShowQuickModal(true)}
           className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
-          title="Tạo nhanh khách hàng mới"
+          title={tx('Tạo nhanh khách hàng mới', 'Quick create customer')}
         >
           <UserPlus className="h-3.5 w-3.5" />
-          <span>+ Thêm nhanh</span>
+          <span>{tx('+ Thêm nhanh', '+ Quick add')}</span>
         </button>
       </div>
 
@@ -142,12 +144,16 @@ export function CustomerSelect({
 
                 </div>
                 <div className="min-w-0">
-                  <p className="font-semibold text-slate-800 text-sm truncate">Khách lẻ (Khách vãng lai)</p>
-                  <p className="text-[11px] text-slate-400">Không lưu công nợ</p>
+                  <p className="font-semibold text-slate-800 text-sm truncate">
+                    {tx('Khách lẻ (Khách vãng lai)', 'Walk-in customer')}
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    {tx('Không lưu công nợ', 'No debt tracking')}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-1 text-slate-400">
-                <span className="text-xs font-semibold hidden sm:inline">Chọn</span>
+                <span className="text-xs font-semibold hidden sm:inline">{tx('Chọn', 'Select')}</span>
                 <ChevronsUpDown className="h-4 w-4" />
               </div>
             </button>
@@ -155,7 +161,10 @@ export function CustomerSelect({
           {requiredDebtWarning && (
             <p className="flex items-center gap-1.5 text-xs font-bold text-amber-700">
               <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
-              Đơn còn nợ bắt buộc phải chọn khách hàng cụ thể!
+              {tx(
+                'Đơn còn nợ bắt buộc phải chọn khách hàng cụ thể!',
+                'Orders with debt require selecting a specific customer!'
+              )}
             </p>
           )}
         </div>
@@ -186,15 +195,16 @@ export function CustomerSelect({
                 type="button"
                 onClick={handleOpenDropdown}
                 className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
-                title="Đổi khách hàng khác"
+                title={tx('Đổi khách hàng khác', 'Change customer')}
               >
-                Đổi
+                {tx('Đổi', 'Change')}
               </button>
               <button
                 type="button"
                 onClick={() => handleSelectCustomer(null)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
-                title="Bỏ chọn (chuyển về Khách lẻ)"
+                title={tx('Bỏ chọn (chuyển về Khách lẻ)', 'Clear (switch to Walk-in)')}
+                aria-label={tx('Bỏ chọn (chuyển về Khách lẻ)', 'Clear (switch to Walk-in)')}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -211,14 +221,14 @@ export function CustomerSelect({
           >
             <span className="flex items-center gap-1.5 text-slate-600">
               <CreditCard className="h-3.5 w-3.5 text-slate-400" />
-              Công nợ hiện tại:
+              {tx('Công nợ hiện tại:', 'Current debt:')}
             </span>
             <strong
               className={
                 Number(value.debtBalance || 0) > 0 ? 'text-amber-700 font-bold' : 'text-slate-700'
               }
             >
-              {formatVnd(value.debtBalance)}
+              {formatVnd(value.debtBalance, intlLocale)}
             </strong>
           </div>
         </div>
@@ -242,13 +252,14 @@ export function CustomerSelect({
                 type="text"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Gõ tên, SĐT hoặc mã KH..."
+                placeholder={tx('Gõ tên, SĐT hoặc mã KH...', 'Search name, phone, or code...')}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-8 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-slate-400 focus:bg-white transition-all"
               />
               {keyword && (
                 <button
                   type="button"
                   onClick={() => setKeyword('')}
+                  aria-label={tx('Xóa tìm kiếm', 'Clear search')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -271,8 +282,12 @@ export function CustomerSelect({
                     <User className="h-3.5 w-3.5" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold">Khách lẻ (Khách vãng lai)</p>
-                    <p className="text-[10px] text-slate-400">Không quản lý công nợ</p>
+                    <p className="text-xs font-bold">
+                      {tx('Khách lẻ (Khách vãng lai)', 'Walk-in customer')}
+                    </p>
+                    <p className="text-[10px] text-slate-400">
+                      {tx('Không quản lý công nợ', 'No debt tracking')}
+                    </p>
                   </div>
                 </div>
                 {!value && <Check className="h-4 w-4 text-slate-600" />}
@@ -282,7 +297,7 @@ export function CustomerSelect({
               {loading && (
                 <div className="flex items-center justify-center py-4 text-slate-400 gap-2 text-xs font-semibold">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Đang tìm kiếm...
+                  {tx('Đang tìm kiếm...', 'Searching...')}
                 </div>
               )}
 
@@ -311,7 +326,7 @@ export function CustomerSelect({
                           {c.phone && <span>{c.phone}</span>}
                           {hasDebt && (
                             <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-600">
-                              Nợ: {formatVnd(c.debtBalance)}
+                              {tx('Nợ:', 'Debt:')} {formatVnd(c.debtBalance, intlLocale)}
                             </span>
                           )}
                         </div>
@@ -324,14 +339,19 @@ export function CustomerSelect({
               {/* No results */}
               {!loading && customers.length === 0 && keyword.trim() && (
                 <div className="py-4 text-center">
-                  <p className="text-xs text-slate-400">Không tìm thấy khách hàng &quot;{keyword}&quot;</p>
+                  <p className="text-xs text-slate-400">
+                    {tx(
+                      `Không tìm thấy khách hàng "${keyword}"`,
+                      `No customer found for "${keyword}"`
+                    )}
+                  </p>
                   <button
                     type="button"
                     onClick={() => setShowQuickModal(true)}
                     className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
-                    Thêm &quot;{keyword}&quot; làm khách mới
+                    {tx(`Thêm "${keyword}" làm khách mới`, `Add "${keyword}" as new customer`)}
                   </button>
                 </div>
               )}
@@ -367,6 +387,7 @@ function QuickCustomerModal({
   onClose,
   onSuccess,
 }: QuickCustomerModalProps) {
+  const { tx } = useI18n();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
@@ -388,7 +409,7 @@ function QuickCustomerModal({
     e.preventDefault();
     e.stopPropagation();
     if (!name.trim()) {
-      setError('Vui lòng nhập tên khách hàng');
+      setError(tx('Vui lòng nhập tên khách hàng', 'Please enter customer name'));
       return;
     }
 
@@ -401,7 +422,11 @@ function QuickCustomerModal({
       });
       onSuccess(created);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tạo khách hàng');
+      setError(
+        err instanceof Error
+          ? err.message
+          : tx('Không thể tạo khách hàng', 'Unable to create customer')
+      );
     } finally {
       setLoading(false);
     }
@@ -426,11 +451,14 @@ function QuickCustomerModal({
                 <div className="rounded-lg bg-emerald-100 p-2 text-emerald-700">
                   <UserPlus className="h-4 w-4" />
                 </div>
-                <h3 className="font-bold text-slate-900 text-sm">Thêm nhanh khách hàng</h3>
+                <h3 className="font-bold text-slate-900 text-sm">
+                  {tx('Thêm nhanh khách hàng', 'Quick Add Customer')}
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={onClose}
+                aria-label={tx('Đóng', 'Close')}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
@@ -447,27 +475,29 @@ function QuickCustomerModal({
 
               <label className="block">
                 <span className="mb-1 block text-xs font-bold text-slate-700">
-                  Họ và tên <span className="text-red-500">*</span>
+                  {tx('Họ và tên', 'Full name')} <span className="text-red-500">*</span>
                 </span>
                 <input
                   required
                   maxLength={150}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ví dụ: Nguyễn Văn An"
+                  placeholder={tx('Ví dụ: Nguyễn Văn An', 'e.g. John Doe')}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-slate-400 transition-all"
                   autoFocus
                 />
               </label>
 
               <label className="block">
-                <span className="mb-1 block text-xs font-bold text-slate-700">Số điện thoại</span>
+                <span className="mb-1 block text-xs font-bold text-slate-700">
+                  {tx('Số điện thoại', 'Phone number')}
+                </span>
                 <input
                   maxLength={20}
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Ví dụ: 0912345678"
+                  placeholder={tx('Ví dụ: 0912345678', 'e.g. 0912345678')}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-slate-400 transition-all"
                 />
               </label>
@@ -478,7 +508,7 @@ function QuickCustomerModal({
                   onClick={onClose}
                   className="flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors"
                 >
-                  Hủy
+                  {tx('Hủy', 'Cancel')}
                 </button>
                 <button
                   type="submit"
@@ -486,7 +516,7 @@ function QuickCustomerModal({
                   className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50 transition-colors"
                 >
                   {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  {loading ? 'Đang tạo...' : 'Tạo & Chọn'}
+                  {loading ? tx('Đang tạo...', 'Creating...') : tx('Tạo & Chọn', 'Create & Select')}
                 </button>
               </div>
             </form>

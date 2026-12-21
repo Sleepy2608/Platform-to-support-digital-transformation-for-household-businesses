@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Plus, Check, Package } from 'lucide-react';
 import { apiClient } from '@/app/lib/apiClient';
+import { useI18n } from '@/app/lib/i18n';
 import { useDebounce } from '@/app/lib/useDebounce';
 
 export interface SearchProduct {
@@ -50,6 +51,7 @@ export function ProductSearchPicker({
   categories = [],
   className = '',
 }: ProductSearchPickerProps) {
+  const { tx, intlLocale } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 300);
   const [categoryId, setCategoryId] = useState<string>('');
@@ -79,11 +81,15 @@ export function ProductSearchPicker({
       setTotalPages(res.totalPages || 1);
       setTotalCount(res.totalElements ?? res.total ?? items.length);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tìm kiếm sản phẩm');
+      setError(
+        err instanceof Error
+          ? err.message
+          : tx('Không thể tìm kiếm sản phẩm', 'Unable to search products')
+      );
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, categoryId, statusFilter, page]);
+  }, [debouncedSearch, categoryId, statusFilter, page, tx]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void fetchProducts(), 0);
@@ -104,7 +110,7 @@ export function ProductSearchPicker({
               setSearchTerm(e.target.value);
               setPage(0); // Reset page directly in onChange to avoid useEffect loop
             }}
-            placeholder="Tìm tức thời theo tên hoặc mã SP..."
+            placeholder={tx('Tìm tức thời theo tên hoặc mã SP...', 'Search by product name or code...')}
             className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-slate-500 focus:ring-1 focus:ring-slate-500"
           />
         </div>
@@ -120,7 +126,7 @@ export function ProductSearchPicker({
                 }}
                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none hover:border-slate-300"
               >
-                <option value="">Tất cả danh mục</option>
+                <option value="">{tx('Tất cả danh mục', 'All categories')}</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.categoryName}
@@ -138,9 +144,9 @@ export function ProductSearchPicker({
             }}
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none hover:border-slate-300"
           >
-            <option value="">Tất cả trạng thái</option>
-            <option value="ACTIVE">Đang bán</option>
-            <option value="INACTIVE">Ngừng bán</option>
+            <option value="">{tx('Tất cả trạng thái', 'All statuses')}</option>
+            <option value="ACTIVE">{tx('Đang bán', 'Active')}</option>
+            <option value="INACTIVE">{tx('Ngừng bán', 'Inactive')}</option>
           </select>
         </div>
       </div>
@@ -166,21 +172,25 @@ export function ProductSearchPicker({
               onClick={() => void fetchProducts()}
               className="mt-2 font-semibold underline text-slate-700 hover:text-slate-900"
             >
-              Thử lại
+              {tx('Thử lại', 'Retry')}
             </button>
           </div>
         ) : products.length === 0 ? (
           <div className="flex h-36 flex-col items-center justify-center text-center text-slate-400">
             <Package className="mb-2 h-8 w-8 stroke-1 text-slate-300" />
-            <p className="text-xs font-semibold text-slate-500">Không tìm thấy sản phẩm</p>
-            <p className="text-[11px] text-slate-400">Thử thay đổi từ khóa hoặc bộ lọc</p>
+            <p className="text-xs font-semibold text-slate-500">
+              {tx('Không tìm thấy sản phẩm', 'No products found')}
+            </p>
+            <p className="text-[11px] text-slate-400">
+              {tx('Thử thay đổi từ khóa hoặc bộ lọc', 'Try changing keywords or filters')}
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {products.map((p) => {
               const isSelected = selectedIds.includes(p.id);
               const price = Number(p.salePrice || 0);
-              const unit = p.saleUnitName || p.baseUnitName || 'SP';
+              const unit = p.saleUnitName || p.baseUnitName || tx('SP', 'Unit');
 
               return (
                 <div
@@ -202,7 +212,7 @@ export function ProductSearchPicker({
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-400">
-                          SP
+                          {tx('SP', 'IMG')}
                         </div>
                       )}
                     </div>
@@ -222,13 +232,13 @@ export function ProductSearchPicker({
                       </div>
                       <div className="mt-1 flex items-center gap-2">
                         <span className="text-xs font-black text-emerald-700">
-                          {price.toLocaleString('vi-VN')} đ
+                          {price.toLocaleString(intlLocale)} ₫
                         </span>
                         <span className="text-[10px] font-medium text-slate-500">
                           / {unit}
                         </span>
                         <span className="text-[10px] text-slate-400">
-                          (Tồn: {p.quantityOnHand ?? 0})
+                          ({tx('Tồn:', 'Stock:')} {Number(p.quantityOnHand ?? 0).toLocaleString(intlLocale)})
                         </span>
                       </div>
                     </div>
@@ -236,6 +246,11 @@ export function ProductSearchPicker({
 
                   <button
                     type="button"
+                    aria-label={
+                      isSelected
+                        ? tx('Đã chọn sản phẩm', 'Product selected')
+                        : tx('Chọn sản phẩm', 'Select product')
+                    }
                     className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg transition-all ${
                       isSelected
                         ? 'bg-emerald-600 text-white'
@@ -254,14 +269,14 @@ export function ProductSearchPicker({
       {/* Pagination Footer */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-500">
-          <span>{totalCount} sản phẩm</span>
+          <span>{tx(`${totalCount} sản phẩm`, `${totalCount} products`)}</span>
           <div className="flex items-center gap-1">
             <button
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               className="rounded-lg border border-slate-200 px-2.5 py-1 font-semibold disabled:opacity-30 hover:bg-slate-50"
             >
-              Trước
+              {tx('Trước', 'Prev')}
             </button>
             <span className="px-2 font-medium">
               {page + 1} / {totalPages}
@@ -271,7 +286,7 @@ export function ProductSearchPicker({
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               className="rounded-lg border border-slate-200 px-2.5 py-1 font-semibold disabled:opacity-30 hover:bg-slate-50"
             >
-              Sau
+              {tx('Sau', 'Next')}
             </button>
           </div>
         </div>

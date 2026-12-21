@@ -23,6 +23,7 @@ import {
   calculateProjectedCustomerDebt,
   validateOrderCheckout,
 } from '@/app/lib/debtBookkeepingViewModel';
+import { useI18n } from '@/app/lib/i18n';
 import { downloadQrImage } from '@/app/lib/qrDownload';
 
 export type { CustomerOption };
@@ -101,6 +102,7 @@ export function OrderCartDrawer({
   onClearCart,
   onCheckout,
 }: OrderCartDrawerProps) {
+  const { tx, intlLocale } = useI18n();
   const [orderCode, setOrderCode] = useState(initialCheckout?.orderCode || '');
   const [source, setSource] = useState<'POS' | 'ONLINE'>('POS');
   const [paidAmount, setPaidAmount] = useState(initialCheckout?.paymentType === 'DEBT' ? '0' : '');
@@ -137,21 +139,41 @@ export function OrderCartDrawer({
 
   const hasInvalidItem = items.some((item) => !item.resolved || item.resolving || Boolean(item.error));
 
+  const translateValidationError = (err?: string) => {
+    switch (err) {
+      case 'Tổng tiền đơn hàng không hợp lệ':
+        return tx(err, 'Invalid order total amount');
+      case 'Số tiền khách trả không được nhỏ hơn 0':
+        return tx(err, 'Paid amount cannot be negative');
+      case 'Số tiền thanh toán ghi nhận vào đơn không được vượt quá tổng tiền đơn hàng':
+        return tx(err, 'Paid amount cannot exceed order total');
+      case 'Đơn hàng còn nợ bắt buộc phải chọn khách hàng cụ thể để ghi nhận công nợ':
+        return tx(err, 'Orders with remaining debt require selecting a specific customer');
+      default:
+        return err || tx('Dữ liệu đơn hàng không hợp lệ', 'Invalid order data');
+    }
+  };
+
   const handleCheckout = async (event: React.FormEvent) => {
     event.preventDefault();
     setCheckoutError('');
     if (!orderCode.trim()) {
-      setCheckoutError('Vui lòng nhập mã đơn hàng');
+      setCheckoutError(tx('Vui lòng nhập mã đơn hàng', 'Please enter an order code'));
       return;
     }
     if (items.length === 0 || hasInvalidItem) {
-      setCheckoutError('Có sản phẩm chưa được thiết lập giá hoặc đang chờ tính giá');
+      setCheckoutError(
+        tx(
+          'Có sản phẩm chưa được thiết lập giá hoặc đang chờ tính giá',
+          'Some items have no price or are still calculating'
+        )
+      );
       return;
     }
 
     const validation = validateOrderCheckout(totalAmount, paid, selectedCustomer?.id);
     if (!validation.valid) {
-      setCheckoutError(validation.error || 'Dữ liệu đơn hàng không hợp lệ');
+      setCheckoutError(translateValidationError(validation.error));
       return;
     }
 
@@ -164,14 +186,23 @@ export function OrderCartDrawer({
         note: note.trim(),
         customerId: selectedCustomer ? selectedCustomer.id : undefined,
       });
-      setSuccessMessage(`Đã tạo đơn ${result.orderCode} thành công`);
+      setSuccessMessage(
+        tx(
+          `Đã tạo đơn ${result.orderCode} thành công`,
+          `Order ${result.orderCode} created successfully`
+        )
+      );
       setOrderCode('');
       setPaidAmount('');
       setNote('');
       setSelectedCustomer(null);
       onClearCart();
     } catch (error) {
-      setCheckoutError(error instanceof Error ? error.message : 'Không thể tạo đơn hàng');
+      setCheckoutError(
+        error instanceof Error
+          ? error.message
+          : tx('Không thể tạo đơn hàng', 'Unable to create order')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -183,7 +214,7 @@ export function OrderCartDrawer({
         <div className="fixed inset-0 z-[90] flex justify-end overflow-hidden">
           <motion.button
             type="button"
-            aria-label="Đóng giỏ hàng"
+            aria-label={tx('Đóng giỏ hàng', 'Close cart')}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -204,13 +235,16 @@ export function OrderCartDrawer({
                   <ShoppingBag className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="font-black text-slate-950">Đơn hàng mới</h2>
+                  <h2 className="font-black text-slate-950">{tx('Đơn hàng mới', 'New Order')}</h2>
                   <p className="text-xs text-slate-500">
-                    {formatQuantity(totalQuantity)} sản phẩm · {items.length} dòng
+                    {tx(
+                      `${formatQuantity(totalQuantity, intlLocale)} sản phẩm · ${items.length} dòng`,
+                      `${formatQuantity(totalQuantity, intlLocale)} items · ${items.length} lines`
+                    )}
                   </p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Đóng">
+              <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title={tx('Đóng', 'Close')} aria-label={tx('Đóng', 'Close')}>
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -230,14 +264,25 @@ export function OrderCartDrawer({
               {items.length === 0 ? (
                 <div className="flex min-h-72 flex-col items-center justify-center text-center">
                   <ShoppingBag className="mb-3 h-12 w-12 stroke-1 text-slate-300" />
-                  <p className="text-sm font-bold text-slate-700">Chưa có sản phẩm trong đơn</p>
-                  <p className="mt-1 max-w-xs text-xs text-slate-400">Đóng giỏ hàng và chọn sản phẩm để bắt đầu tạo đơn.</p>
+                  <p className="text-sm font-bold text-slate-700">
+                    {tx('Chưa có sản phẩm trong đơn', 'No items in order')}
+                  </p>
+                  <p className="mt-1 max-w-xs text-xs text-slate-400">
+                    {tx(
+                      'Đóng giỏ hàng và chọn sản phẩm để bắt đầu tạo đơn.',
+                      'Close the cart and select products to start creating an order.'
+                    )}
+                  </p>
                 </div>
               ) : (
                 <>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Sản phẩm đã chọn</span>
-                    <button type="button" onClick={onClearCart} className="text-xs font-bold text-red-600 hover:underline">Xóa tất cả</button>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      {tx('Sản phẩm đã chọn', 'Selected items')}
+                    </span>
+                    <button type="button" onClick={onClearCart} className="text-xs font-bold text-red-600 hover:underline">
+                      {tx('Xóa tất cả', 'Clear all')}
+                    </button>
                   </div>
 
                   <div className="space-y-3">
@@ -258,7 +303,9 @@ export function OrderCartDrawer({
                               {item.imageUrl ? (
                                 <img src={item.imageUrl} alt={item.productName} className="h-full w-full object-cover" />
                               ) : (
-                                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-300">SP</div>
+                                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-300">
+                                  {tx('SP', 'IMG')}
+                                </div>
                               )}
                             </div>
 
@@ -268,25 +315,29 @@ export function OrderCartDrawer({
                                   <h3 className="truncate text-sm font-black text-slate-900">{item.productName}</h3>
                                   <p className="text-xs font-mono text-slate-400">{item.productCode}</p>
                                 </div>
-                                <button type="button" onClick={() => onRemoveItem(item.key)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title="Xóa sản phẩm">
+                                <button type="button" onClick={() => onRemoveItem(item.key)} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title={tx('Xóa sản phẩm', 'Remove item')} aria-label={tx('Xóa sản phẩm', 'Remove item')}>
                                   <Trash2 className="h-4 w-4" />
                                 </button>
                               </div>
 
                               <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_150px]">
                                 <label>
-                                  <span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">Đơn vị</span>
+                                  <span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">
+                                    {tx('Đơn vị', 'Unit')}
+                                  </span>
                                   <select value={item.unitId} onChange={(event) => onChangeUnit(item.key, Number(event.target.value))} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-slate-500">
                                     {item.units.map((unit) => <option key={unit.id} value={unit.unitId}>{unit.unitName}</option>)}
                                   </select>
                                 </label>
 
                                 <label>
-                                  <span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">Số lượng</span>
+                                  <span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">
+                                    {tx('Số lượng', 'Quantity')}
+                                  </span>
                                   <div className="flex rounded-lg border border-slate-200 bg-white">
-                                    <button type="button" onClick={() => onChangeQuantity(item.key, steppedQuantity(item.quantity, -1, allowsFraction))} className="px-2 text-slate-500 hover:bg-slate-100" aria-label="Giảm số lượng"><Minus className="h-3.5 w-3.5" /></button>
+                                    <button type="button" onClick={() => onChangeQuantity(item.key, steppedQuantity(item.quantity, -1, allowsFraction))} className="px-2 text-slate-500 hover:bg-slate-100" aria-label={tx('Giảm số lượng', 'Decrease quantity')}><Minus className="h-3.5 w-3.5" /></button>
                                     <input value={item.quantity} onChange={(event) => onChangeQuantity(item.key, event.target.value)} inputMode={allowsFraction ? 'decimal' : 'numeric'} type="text" pattern={allowsFraction ? '\\d+(?:[.,]\\d{0,3})?' : '\\d+'} className="min-w-0 flex-1 bg-transparent px-1 py-2 text-center text-xs font-bold outline-none" />
-                                    <button type="button" disabled={reachedStockLimit} onClick={() => onChangeQuantity(item.key, steppedQuantity(item.quantity, 1, allowsFraction))} className="px-2 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30" aria-label="Tăng số lượng"><Plus className="h-3.5 w-3.5" /></button>
+                                    <button type="button" disabled={reachedStockLimit} onClick={() => onChangeQuantity(item.key, steppedQuantity(item.quantity, 1, allowsFraction))} className="px-2 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30" aria-label={tx('Tăng số lượng', 'Increase quantity')}><Plus className="h-3.5 w-3.5" /></button>
                                   </div>
                                 </label>
                               </div>
@@ -294,13 +345,17 @@ export function OrderCartDrawer({
                               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <div>
                                   <span className="font-bold text-slate-700">
-                                    {item.resolving ? 'Đang tính giá...' : item.resolved ? `${formatVnd(item.resolved.unitPrice)} / ${item.resolved.unitName}` : 'Chưa có giá'}
+                                    {item.resolving
+                                      ? tx('Đang tính giá...', 'Calculating price...')
+                                      : item.resolved
+                                      ? `${formatVnd(item.resolved.unitPrice, intlLocale)} / ${item.resolved.unitName}`
+                                      : tx('Chưa có giá', 'No price')}
                                   </span>
                                   <span className="ml-2 rounded-md bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">
-                                    Tồn: {formatQuantity(stockInSelectedUnit)} {selectedUnit?.unitName || item.baseUnitName || ''}
+                                    {tx('Tồn:', 'Stock:')} {formatQuantity(stockInSelectedUnit, intlLocale)} {selectedUnit?.unitName || item.baseUnitName || ''}
                                   </span>
                                 </div>
-                                <strong className="text-sm text-emerald-700">= {formatVnd(item.resolved?.lineTotal || 0)}</strong>
+                                <strong className="text-sm text-emerald-700">= {formatVnd(item.resolved?.lineTotal || 0, intlLocale)}</strong>
                               </div>
                               {item.error && <p className="mt-2 text-xs font-semibold text-red-600">{item.error}</p>}
                               {item.stockWarning && <p className="mt-2 text-xs font-semibold text-amber-700">{item.stockWarning}</p>}
@@ -318,8 +373,10 @@ export function OrderCartDrawer({
               <form onSubmit={handleCheckout} className="space-y-4 border-t border-slate-200 bg-slate-50/90 px-5 py-5 pb-10 sm:px-7">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label>
-                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Mã đơn hàng</span>
-                    <input required maxLength={50} value={orderCode} onChange={(event) => setOrderCode(event.target.value)} placeholder="Ví dụ: DH-001" className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-slate-500" />
+                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                      {tx('Mã đơn hàng', 'Order code')}
+                    </span>
+                    <input required maxLength={50} value={orderCode} onChange={(event) => setOrderCode(event.target.value)} placeholder={tx('Ví dụ: DH-001', 'e.g. ORD-001')} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-slate-500" />
                   </label>
                   <div className="sm:col-span-2 space-y-2">
                     <CustomerSelect
@@ -331,75 +388,88 @@ export function OrderCartDrawer({
                       <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs space-y-1 text-amber-900">
                         <div className="flex items-center gap-1.5 font-bold text-amber-800">
                           <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
-                          <span>Cảnh báo công nợ phát sinh</span>
+                          <span>{tx('Cảnh báo công nợ phát sinh', 'New debt notice')}</span>
                         </div>
                         <div className="flex justify-between text-[11px] text-amber-800/80">
-                          <span>Công nợ hiện tại:</span>
-                          <span className="font-semibold">{formatVnd(selectedCustomer.debtBalance || 0)}</span>
+                          <span>{tx('Công nợ hiện tại:', 'Current debt:')}</span>
+                          <span className="font-semibold">{formatVnd(selectedCustomer.debtBalance || 0, intlLocale)}</span>
                         </div>
                         <div className="flex justify-between text-[11px] text-amber-800/80">
-                          <span>Ghi nợ mới từ đơn này:</span>
-                          <span className="font-semibold text-rose-600">+{formatVnd(debtAmount)}</span>
+                          <span>{tx('Ghi nợ mới từ đơn này:', 'Debt from this order:')}</span>
+                          <span className="font-semibold text-rose-600">+{formatVnd(debtAmount, intlLocale)}</span>
                         </div>
                         <div className="flex justify-between border-t border-amber-200/60 pt-1 text-xs font-bold text-amber-950">
-                          <span>Dự kiến số dư nợ sau đơn:</span>
-                          <span className="font-black text-rose-700">{formatVnd(projectedCustomerDebt)}</span>
+                          <span>{tx('Dự kiến số dư nợ sau đơn:', 'Projected balance after order:')}</span>
+                          <span className="font-black text-rose-700">{formatVnd(projectedCustomerDebt, intlLocale)}</span>
                         </div>
                       </div>
                     )}
                   </div>
                   <label>
-                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Nguồn đơn</span>
+                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                      {tx('Nguồn đơn', 'Order source')}
+                    </span>
                     <select value={source} onChange={(event) => setSource(event.target.value as 'POS' | 'ONLINE')} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-slate-500">
-                      <option value="POS">Bán tại quầy</option>
-                      <option value="ONLINE">Đơn trực tuyến</option>
+                      <option value="POS">{tx('Bán tại quầy', 'In-store (POS)')}</option>
+                      <option value="ONLINE">{tx('Đơn trực tuyến', 'Online')}</option>
                     </select>
                   </label>
                   <label>
-                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Khách đã trả</span>
+                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                      {tx('Khách đã trả', 'Amount paid')}
+                    </span>
                     <div className="relative">
-                      <input value={formatMoneyInput(paidAmount)} onChange={(event) => setPaidAmount(event.target.value.replace(/\D/g, '').slice(0, 16))} inputMode="numeric" type="text" pattern="[\d.]*" placeholder={`Mặc định: ${formatVnd(totalAmount)}`} className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-10 text-sm font-semibold outline-none focus:border-slate-500" />
+                      <input value={formatMoneyInput(paidAmount, intlLocale)} onChange={(event) => setPaidAmount(event.target.value.replace(/\D/g, '').slice(0, 16))} inputMode="numeric" type="text" pattern="[\d.,]*" placeholder={tx(`Mặc định: ${formatVnd(totalAmount, intlLocale)}`, `Default: ${formatVnd(totalAmount, intlLocale)}`)} className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-10 text-sm font-semibold outline-none focus:border-slate-500" />
                       <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-bold text-slate-400">₫</span>
                     </div>
-                    {paidAmount && <span className="mt-1 block text-xs font-semibold text-slate-500">{formatMoneyInput(paidAmount)} ₫</span>}
+                    {paidAmount && <span className="mt-1 block text-xs font-semibold text-slate-500">{formatMoneyInput(paidAmount, intlLocale)} ₫</span>}
                   </label>
                   <label className="sm:col-span-2">
-                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">Ghi chú</span>
-                    <input maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ghi chú giao hàng hoặc thỏa thuận công nợ..." className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-slate-500" />
+                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                      {tx('Ghi chú', 'Note')}
+                    </span>
+                    <input maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder={tx('Ghi chú giao hàng hoặc thỏa thuận công nợ...', 'Delivery note or credit terms...')} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-slate-500" />
                   </label>
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
                   <div className="flex justify-between text-xs text-slate-500">
-                    <span>Số lượng sản phẩm</span>
-                    <strong>{formatQuantity(totalQuantity)} món</strong>
+                    <span>{tx('Số lượng sản phẩm', 'Total quantity')}</span>
+                    <strong>
+                      {tx(
+                        `${formatQuantity(totalQuantity, intlLocale)} món`,
+                        `${formatQuantity(totalQuantity, intlLocale)} items`
+                      )}
+                    </strong>
                   </div>
                   <div className="flex justify-between text-xs text-slate-500">
-                    <span>Tổng tiền hàng</span>
-                    <strong className="text-slate-800">{formatVnd(totalAmount)}</strong>
+                    <span>{tx('Tổng tiền hàng', 'Subtotal')}</span>
+                    <strong className="text-slate-800">{formatVnd(totalAmount, intlLocale)}</strong>
                   </div>
                   <div className="flex justify-between text-xs text-slate-500">
-                    <span>Khách trả trước</span>
-                    <strong className="text-emerald-700">{formatVnd(paid)}</strong>
+                    <span>{tx('Khách trả trước', 'Paid upfront')}</span>
+                    <strong className="text-emerald-700">{formatVnd(paid, intlLocale)}</strong>
                   </div>
                   <div className="flex justify-between text-xs text-slate-500">
-                    <span>Ghi nợ đơn này</span>
+                    <span>{tx('Ghi nợ đơn này', 'Order debt')}</span>
                     <strong className={debtAmount > 0 ? 'text-amber-700 font-bold' : 'text-slate-700'}>
-                      {formatVnd(debtAmount)}
+                      {formatVnd(debtAmount, intlLocale)}
                     </strong>
                   </div>
                   <div className="flex items-end justify-between border-t border-slate-100 pt-2.5">
                     <div>
-                      <span className="block font-bold text-slate-800">Tổng thanh toán</span>
+                      <span className="block font-bold text-slate-800">
+                        {tx('Tổng thanh toán', 'Total due')}
+                      </span>
                       <span className="text-[10px] font-semibold text-slate-400">
                         {paymentStatus === 'PAID'
-                          ? '✓ Khách trả đủ'
+                          ? tx('✓ Khách trả đủ', '✓ Paid in full')
                           : paymentStatus === 'PARTIALLY_PAID'
-                          ? '⚠️ Trả một phần'
-                          : '⚠️ Mua chịu toàn bộ'}
+                          ? tx('⚠️ Trả một phần', '⚠️ Partially paid')
+                          : tx('⚠️ Mua chịu toàn bộ', '⚠️ Full credit')}
                       </span>
                     </div>
-                    <strong className="text-xl font-black text-emerald-700">{formatVnd(totalAmount)}</strong>
+                    <strong className="text-xl font-black text-emerald-700">{formatVnd(totalAmount, intlLocale)}</strong>
                   </div>
                 </div>
 
@@ -412,7 +482,11 @@ export function OrderCartDrawer({
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition cursor-pointer"
                     >
                       <QrCode className="h-4 w-4 text-blue-600" />
-                      <span>{showQr ? 'Ẩn mã QR thanh toán' : 'Hiển thị mã QR thanh toán'}</span>
+                      <span>
+                        {showQr
+                          ? tx('Ẩn mã QR thanh toán', 'Hide payment QR')
+                          : tx('Hiển thị mã QR thanh toán', 'Show payment QR')}
+                      </span>
                     </button>
                     {showQr && (
                       <button
@@ -429,7 +503,7 @@ export function OrderCartDrawer({
                         className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 transition cursor-pointer active:scale-95 disabled:opacity-50"
                       >
                         {downloadingQr ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5 text-amber-400" />}
-                        <span>{downloadingQr ? 'Đang tải...' : 'Tải mã QR'}</span>
+                        <span>{downloadingQr ? tx('Đang tải...', 'Downloading...') : tx('Tải mã QR', 'Download QR')}</span>
                       </button>
                     )}
                   </div>
@@ -442,14 +516,16 @@ export function OrderCartDrawer({
                     return (
                       <div className="rounded-2xl bg-slate-900 p-4 text-white shadow-lg space-y-3">
                         <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                          <span className="text-xs font-bold text-slate-300 uppercase tracking-wide">Quét mã QR để thanh toán</span>
-                          <span className="text-xs font-black text-amber-400">{formatVnd(amountForQr)}</span>
+                          <span className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                            {tx('Quét mã QR để thanh toán', 'Scan QR to pay')}
+                          </span>
+                          <span className="text-xs font-black text-amber-400">{formatVnd(amountForQr, intlLocale)}</span>
                         </div>
                         <div className="flex flex-col sm:flex-row items-center gap-3">
                           <div className="bg-white p-2 rounded-xl shrink-0 shadow-inner">
                             <img
                               src={qrUrl}
-                              alt="Mã QR thanh toán đơn hàng"
+                              alt={tx('Mã QR thanh toán đơn hàng', 'Order payment QR code')}
                               className="h-32 w-32 object-contain rounded-lg"
                               onError={(e) => {
                                 const target = e.currentTarget as HTMLImageElement;
@@ -461,11 +537,11 @@ export function OrderCartDrawer({
                           </div>
                           <div className="w-full space-y-1 text-xs text-slate-300">
                             <div className="flex justify-between border-b border-slate-800 pb-1">
-                              <span>Ngân hàng:</span>
+                              <span>{tx('Ngân hàng:', 'Bank:')}</span>
                               <strong className="text-white">VietinBank</strong>
                             </div>
                             <div className="flex justify-between items-center border-b border-slate-800 pb-1">
-                              <span>Số TK:</span>
+                              <span>{tx('Số TK:', 'Account No.:')}</span>
                               <div className="flex items-center gap-1">
                                 <strong className="font-mono text-white">107882760609</strong>
                                 <button
@@ -475,6 +551,7 @@ export function OrderCartDrawer({
                                     setCopiedAcc(true);
                                     setTimeout(() => setCopiedAcc(false), 2000);
                                   }}
+                                  aria-label={tx('Sao chép số tài khoản', 'Copy account number')}
                                   className="text-slate-400 hover:text-white p-0.5"
                                 >
                                   {copiedAcc ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
@@ -482,11 +559,11 @@ export function OrderCartDrawer({
                               </div>
                             </div>
                             <div className="flex justify-between border-b border-slate-800 pb-1">
-                              <span>Chủ TK:</span>
+                              <span>{tx('Chủ TK:', 'Account Holder:')}</span>
                               <strong className="text-white">NGUYEN LE HUY TAM</strong>
                             </div>
                             <div className="flex justify-between items-center">
-                              <span>Nội dung:</span>
+                              <span>{tx('Nội dung:', 'Reference:')}</span>
                               <div className="flex items-center gap-1">
                                 <span className="font-mono font-bold text-blue-300 bg-blue-900/50 px-1.5 py-0.5 rounded text-[11px]">
                                   {syntax}
@@ -498,6 +575,7 @@ export function OrderCartDrawer({
                                     setCopiedSyntax(true);
                                     setTimeout(() => setCopiedSyntax(false), 2000);
                                   }}
+                                  aria-label={tx('Sao chép nội dung chuyển khoản', 'Copy transfer reference')}
                                   className="text-slate-400 hover:text-white p-0.5"
                                 >
                                   {copiedSyntax ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
@@ -513,7 +591,12 @@ export function OrderCartDrawer({
 
                 <button type="submit" disabled={submitting || hasInvalidItem} className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3.5 text-sm font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 shadow-sm transition-all active:scale-[0.99] cursor-pointer">
                   <ShoppingBag className="h-4 w-4" />
-                  {submitting ? 'Đang tạo đơn...' : `Xác nhận tạo đơn (${formatVnd(totalAmount)})`}
+                  {submitting
+                    ? tx('Đang tạo đơn...', 'Creating order...')
+                    : tx(
+                        `Xác nhận tạo đơn (${formatVnd(totalAmount, intlLocale)})`,
+                        `Confirm order (${formatVnd(totalAmount, intlLocale)})`
+                      )}
                   {!submitting && <ArrowRight className="h-4 w-4" />}
                 </button>
               </form>
@@ -547,15 +630,16 @@ function allowsFractionalQuantity(unitCode?: string) {
 }
 
 
-function formatVnd(value: number) {
-  return `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
+function formatVnd(value: number, intlLocale: string) {
+  return `${Number(value || 0).toLocaleString(intlLocale)} ₫`;
 }
 
-function formatMoneyInput(value: string) {
+function formatMoneyInput(value: string, intlLocale: string) {
   if (!value) return '';
-  return value.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const sep = intlLocale === 'en-US' ? ',' : '.';
+  return value.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 }
 
-function formatQuantity(value: number) {
-  return Number(value || 0).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+function formatQuantity(value: number, intlLocale: string) {
+  return Number(value || 0).toLocaleString(intlLocale, { maximumFractionDigits: 3 });
 }
