@@ -3,6 +3,8 @@
  * Centralized HTTP client with automatic JWT refresh token handling and multi-tab auth synchronization.
  */
 
+import { getStoredLocale } from './i18n';
+
 const BASE_URL = 'http://localhost:8080';
 
 const AUTH_STORAGE_KEYS = [
@@ -320,7 +322,11 @@ async function request<T = unknown>(
             : '/login';
           window.location.href = loginPath;
         }
-        throw new Error('Session expired. Please log in again.');
+        throw new Error(
+          getStoredLocale() === 'en'
+            ? 'Session expired. Please log in again.'
+            : 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+        );
       }
     }
   }
@@ -331,7 +337,12 @@ async function request<T = unknown>(
     if (contentType.includes('application/json')) {
       const errorJson = await response.json();
       if (response.status === 403) {
-        throw new Error(errorJson.message || 'Bạn không có quyền thực hiện thao tác này.');
+        throw new Error(
+          errorJson.message ||
+            (getStoredLocale() === 'en'
+              ? 'You do not have permission to perform this action.'
+              : 'Bạn không có quyền thực hiện thao tác này.')
+        );
       }
       if (errorJson.data && typeof errorJson.data === 'object' && Object.keys(errorJson.data).length > 0) {
         const details = Object.values(errorJson.data).join(', ');

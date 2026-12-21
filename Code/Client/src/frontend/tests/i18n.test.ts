@@ -11,6 +11,11 @@ import {
   translate,
 } from '../app/lib/i18n/core.ts';
 import { DEFAULT_LOCALE } from '../app/lib/i18n/types.ts';
+import { getConsentItems, getLegalDoc } from '../app/lib/legal-content.ts';
+import { getTransactionTypeMeta, validatePaymentAmount } from '../app/lib/debtBookkeepingViewModel.ts';
+import { validateMinimumStock } from '../app/lib/lowStockViewModel.ts';
+import { previewStockAdjustment, validateAdjustmentForm } from '../app/lib/inventoryAdjustmentViewModel.ts';
+import { getTransactionTypeBadge } from '../app/lib/inventoryBookkeepingViewModel.ts';
 
 describe('i18n locale normalization', () => {
   test('chuẩn hóa đúng vi và en', () => {
@@ -85,5 +90,39 @@ describe('i18n formatting helpers', () => {
     });
     assert.equal(formatted, 'May 15, 2026');
     assert.equal(formatLocaleDate('invalid-date', 'en'), '');
+  });
+});
+
+describe('i18n localized ViewModels & legal content', () => {
+  test('legal-content trả về đúng tài liệu và mục đồng ý theo locale', () => {
+    const viTerms = getLegalDoc('terms', 'vi');
+    const enTerms = getLegalDoc('terms', 'en');
+    assert.notEqual(viTerms.title, enTerms.title);
+    assert.equal(getConsentItems('vi').length, getConsentItems('en').length);
+  });
+
+  test('debtBookkeepingViewModel trả nhãn và lỗi bằng tiếng Anh khi locale=en', () => {
+    const enMeta = getTransactionTypeMeta('DEBT_INCREASE', 'en');
+    const viMeta = getTransactionTypeMeta('DEBT_INCREASE', 'vi');
+    assert.notEqual(enMeta.label, viMeta.label);
+    const enResult = validatePaymentAmount(0, 100000, 100000, 'en');
+    assert.equal(enResult.valid, false);
+    assert.ok(enResult.error && /[A-Za-z]/.test(enResult.error));
+  });
+
+  test('lowStock & inventoryAdjustment & inventoryBookkeeping hỗ trợ locale=en', () => {
+    const minResult = validateMinimumStock('-5', 'en');
+    assert.equal(minResult.valid, false);
+    assert.ok(minResult.message && minResult.message.includes('negative'));
+
+    const preview = previewStockAdjustment(10, 5, 1, 'SET', 'en');
+    const adjResult = validateAdjustmentForm(1, 1, 5, '', preview, 'en');
+    assert.equal(adjResult.isValid, false);
+    assert.ok(adjResult.error && adjResult.error.includes('reason'));
+
+    const enBadge = getTransactionTypeBadge('STOCK_IN', 'en');
+    const viBadge = getTransactionTypeBadge('STOCK_IN', 'vi');
+    assert.equal(enBadge.label, 'Stock In');
+    assert.equal(viBadge.label, 'Nhập kho');
   });
 });

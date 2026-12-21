@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '@/app/lib/apiClient';
+import { getStoredLocale, useI18n } from '@/app/lib/i18n';
 
 type CouponStatus = 'ACTIVE' | 'DISABLED' | 'DEPLETED' | 'EXPIRED';
 
@@ -75,6 +76,7 @@ interface SpringPage<T> {
 }
 
 export default function CouponManagementPage() {
+  const { tx, intlLocale, formatCurrency } = useI18n();
   const [keys, setKeys] = useState<Coupon[]>([]);
   const [summary, setSummary] = useState<CouponSummary | null>(null);
   const [keyword, setKeyword] = useState('');
@@ -142,7 +144,14 @@ export default function CouponManagementPage() {
       setKeys(data.content || []);
       setTotalPages(data.totalPages || 0);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Không thể tải danh sách mã giảm giá', 'error');
+      showToast(
+        err instanceof Error
+          ? err.message
+          : getStoredLocale() === 'en'
+            ? 'Unable to load coupons'
+            : 'Không thể tải danh sách mã giảm giá',
+        'error'
+      );
     } finally {
       setLoading(false);
     }
@@ -253,11 +262,11 @@ export default function CouponManagementPage() {
       });
 
       setCreateModalOpen(false);
-      showToast('Tạo mã giảm giá mới thành công!');
+      showToast(tx('Tạo mã giảm giá mới thành công!', 'Coupon created successfully!'));
       void loadSummary();
       void loadKeys();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Tạo mã giảm giá thất bại', 'error');
+      showToast(err instanceof Error ? err.message : tx('Tạo mã giảm giá thất bại', 'Failed to create coupon'), 'error');
     } finally {
       setActionLoading(false);
     }
@@ -268,11 +277,15 @@ export default function CouponManagementPage() {
     setActionLoading(true);
     try {
       await apiClient.put(`/api/platform/coupons/${key.id}/status`, { status: newStatus });
-      showToast(`Đã ${newStatus === 'ACTIVE' ? 'kích hoạt' : 'tạm khóa'} key ${key.keyCode}`);
+      showToast(
+        newStatus === 'ACTIVE'
+          ? tx(`Đã kích hoạt mã ${key.keyCode}`, `Activated coupon ${key.keyCode}`)
+          : tx(`Đã tạm khóa mã ${key.keyCode}`, `Disabled coupon ${key.keyCode}`)
+      );
       void loadSummary();
       void loadKeys();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái', 'error');
+      showToast(err instanceof Error ? err.message : tx('Không thể cập nhật trạng thái', 'Unable to update status'), 'error');
     } finally {
       setActionLoading(false);
     }
@@ -285,11 +298,11 @@ export default function CouponManagementPage() {
       await apiClient.delete(`/api/platform/coupons/${keyToDelete.id}`);
       setDeleteModalOpen(false);
       setKeyToDelete(null);
-      showToast('Đã xóa mã giảm giá thành công');
+      showToast(tx('Đã xóa mã giảm giá thành công', 'Coupon deleted successfully'));
       void loadSummary();
       void loadKeys();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Không thể xóa mã giảm giá', 'error');
+      showToast(err instanceof Error ? err.message : tx('Không thể xóa mã giảm giá', 'Unable to delete coupon'), 'error');
     } finally {
       setActionLoading(false);
     }
@@ -303,7 +316,7 @@ export default function CouponManagementPage() {
       const data = await apiClient.get<CouponUsage[]>(`/api/platform/coupons/${key.id}/usages`);
       setUsages(data || []);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Không thể tải lịch sử sử dụng', 'error');
+      showToast(err instanceof Error ? err.message : tx('Không thể tải lịch sử sử dụng', 'Unable to load usage history'), 'error');
     } finally {
       setLoadingUsages(false);
     }
@@ -316,9 +329,9 @@ export default function CouponManagementPage() {
   };
 
   const formatDateTime = (dateStr: string | null) => {
-    if (!dateStr) return 'Không thời hạn';
+    if (!dateStr) return tx('Không thời hạn', 'No expiration');
     try {
-      return new Date(dateStr).toLocaleString('vi-VN', {
+      return new Date(dateStr).toLocaleString(intlLocale, {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -336,25 +349,25 @@ export default function CouponManagementPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Đang hoạt động
+            {tx('Đang hoạt động', 'Active')}
           </span>
         );
       case 'DEPLETED':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-zinc-700/50 text-zinc-300 border border-zinc-600">
-            Hết lượt dùng
+            {tx('Hết lượt dùng', 'Depleted')}
           </span>
         );
       case 'DISABLED':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
-            Tạm khóa
+            {tx('Tạm khóa', 'Disabled')}
           </span>
         );
       case 'EXPIRED':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">
-            Đã hết hạn
+            {tx('Đã hết hạn', 'Expired')}
           </span>
         );
     }
@@ -392,10 +405,13 @@ export default function CouponManagementPage() {
             <div className="p-2 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-400">
               <KeyRound className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-white">Quản lý mã giảm giá</h1>
+            <h1 className="text-2xl font-black tracking-tight text-white">{tx('Quản lý mã giảm giá', 'Coupon Management')}</h1>
           </div>
           <p className="text-sm text-zinc-400 mt-1">
-            Tạo mã giảm giá gói dịch vụ và theo dõi lịch sử sử dụng.
+            {tx(
+              'Tạo mã giảm giá gói dịch vụ và theo dõi lịch sử sử dụng.',
+              'Create subscription discount coupons and track redemption history.'
+            )}
           </p>
         </div>
 
@@ -405,29 +421,29 @@ export default function CouponManagementPage() {
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-zinc-950 hover:bg-zinc-200 active:scale-95 font-bold text-sm rounded-xl transition shadow-lg shadow-white/5 cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Tạo mã giảm giá mới</span>
+          <span>{tx('Tạo mã giảm giá mới', 'Create New Coupon')}</span>
         </button>
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-5">
-          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Tổng số Key</span>
+          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">{tx('Tổng số Key', 'Total Coupons')}</span>
           <div className="text-2xl font-black text-white mt-1.5">{summary?.totalKeys ?? 0}</div>
         </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-5">
-          <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Đang hoạt động</span>
+          <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">{tx('Đang hoạt động', 'Active')}</span>
           <div className="text-2xl font-black text-emerald-400 mt-1.5">{summary?.activeKeys ?? 0}</div>
         </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-5">
-          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Đã hết lượt dùng</span>
+          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">{tx('Đã hết lượt dùng', 'Depleted')}</span>
           <div className="text-2xl font-black text-zinc-300 mt-1.5">{summary?.depletedKeys ?? 0}</div>
         </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-5">
-          <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Tổng lượt đã dùng</span>
+          <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">{tx('Tổng lượt đã dùng', 'Total Redemptions')}</span>
           <div className="text-2xl font-black text-amber-400 mt-1.5">{summary?.totalUsages ?? 0}</div>
         </div>
       </div>
@@ -443,7 +459,7 @@ export default function CouponManagementPage() {
               setKeyword(e.target.value);
               setPage(0);
             }}
-            placeholder="Tìm theo mã 20 số hoặc ghi chú..."
+            placeholder={tx('Tìm theo mã 20 ký tự hoặc ghi chú...', 'Search by 20-char code or note...')}
             className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
           />
           {keyword && (
@@ -462,11 +478,11 @@ export default function CouponManagementPage() {
             }}
             className="px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 text-zinc-200 text-sm rounded-xl outline-none focus:border-zinc-600 transition"
           >
-            <option value="">Tất cả trạng thái</option>
-            <option value="ACTIVE">Đang hoạt động</option>
-            <option value="DISABLED">Tạm khóa</option>
-            <option value="DEPLETED">Hết lượt dùng</option>
-            <option value="EXPIRED">Đã hết hạn</option>
+            <option value="">{tx('Tất cả trạng thái', 'All statuses')}</option>
+            <option value="ACTIVE">{tx('Đang hoạt động', 'Active')}</option>
+            <option value="DISABLED">{tx('Tạm khóa', 'Disabled')}</option>
+            <option value="DEPLETED">{tx('Hết lượt dùng', 'Depleted')}</option>
+            <option value="EXPIRED">{tx('Đã hết hạn', 'Expired')}</option>
           </select>
 
           <button
@@ -477,7 +493,7 @@ export default function CouponManagementPage() {
             }}
             disabled={loading}
             className="p-2.5 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl transition cursor-pointer"
-            title="Làm mới"
+            title={tx('Làm mới', 'Refresh')}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -490,13 +506,13 @@ export default function CouponManagementPage() {
           <table className="w-full text-left text-sm text-zinc-300">
             <thead className="bg-zinc-900 border-b border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-400 font-bold">
               <tr>
-                <th className="px-6 py-4">Mã giảm giá</th>
-                <th className="px-6 py-4">Lượt dùng</th>
-                <th className="px-6 py-4">Ưu đãi</th>
-                <th className="px-6 py-4">Trạng thái</th>
-                <th className="px-6 py-4">Ghi chú & Thời hạn</th>
-                <th className="px-6 py-4">Ngày tạo</th>
-                <th className="px-6 py-4 text-right">Thao tác</th>
+                <th className="px-6 py-4">{tx('Mã giảm giá', 'Coupon Code')}</th>
+                <th className="px-6 py-4">{tx('Lượt dùng', 'Usage')}</th>
+                <th className="px-6 py-4">{tx('Ưu đãi', 'Discount')}</th>
+                <th className="px-6 py-4">{tx('Trạng thái', 'Status')}</th>
+                <th className="px-6 py-4">{tx('Ghi chú & Thời hạn', 'Note & Expiration')}</th>
+                <th className="px-6 py-4">{tx('Ngày tạo', 'Created')}</th>
+                <th className="px-6 py-4 text-right">{tx('Thao tác', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/60">
@@ -504,15 +520,17 @@ export default function CouponManagementPage() {
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-zinc-500">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-zinc-400" />
-                    <span>Đang tải danh sách mã giảm giá...</span>
+                    <span>{tx('Đang tải danh sách mã giảm giá...', 'Loading coupons...')}</span>
                   </td>
                 </tr>
               ) : keys.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-zinc-500">
                     <KeyRound className="w-8 h-8 mx-auto mb-2 text-zinc-600 opacity-60" />
-                    <p className="font-semibold text-zinc-400">Chưa có mã giảm giá nào</p>
-                    <p className="text-xs text-zinc-600 mt-1">Bấm &quot;Tạo mã giảm giá mới&quot; để phát hành mã đầu tiên.</p>
+                    <p className="font-semibold text-zinc-400">{tx('Chưa có mã giảm giá nào', 'No coupons yet')}</p>
+                    <p className="text-xs text-zinc-600 mt-1">
+                      {tx('Bấm "Tạo mã giảm giá mới" để phát hành mã đầu tiên.', 'Click "Create New Coupon" to issue your first coupon.')}
+                    </p>
                   </td>
                 </tr>
               ) : (
@@ -530,7 +548,7 @@ export default function CouponManagementPage() {
                             type="button"
                             onClick={() => copyToClipboard(key.keyCode)}
                             className="p-1.5 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-lg transition"
-                            title="Sao chép mã"
+                            title={tx('Sao chép mã', 'Copy code')}
                           >
                             {copiedKey === key.keyCode ? (
                               <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -547,7 +565,7 @@ export default function CouponManagementPage() {
                           <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-200">
                             <span>{key.usedCount}</span>
                             <span className="text-zinc-500">/</span>
-                            <span className="text-zinc-400">{key.maxUses} lượt</span>
+                            <span className="text-zinc-400">{key.maxUses} {tx('lượt', 'uses')}</span>
                           </div>
                           <div className="w-24 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                             <div
@@ -564,7 +582,7 @@ export default function CouponManagementPage() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
                           <Tag className="w-3 h-3" />
-                          Giảm {key.discountPercent}%
+                          {tx(`Giảm ${key.discountPercent}%`, `${key.discountPercent}% off`)}
                         </span>
                       </td>
 
@@ -574,7 +592,7 @@ export default function CouponManagementPage() {
                       {/* Note & Expires */}
                       <td className="px-6 py-4">
                         <div className="max-w-xs space-y-0.5">
-                          <p className="text-xs font-medium text-zinc-300 truncate">{key.note || 'Không có ghi chú'}</p>
+                          <p className="text-xs font-medium text-zinc-300 truncate">{key.note || tx('Không có ghi chú', 'No note')}</p>
                           <p className="text-[11px] text-zinc-500 flex items-center gap-1">
                             <Clock className="w-3 h-3 shrink-0" />
                             {formatDateTime(key.expiresAt)}
@@ -594,7 +612,7 @@ export default function CouponManagementPage() {
                             type="button"
                             onClick={() => openUsagesModal(key)}
                             className="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-lg transition cursor-pointer"
-                            title="Xem lịch sử sử dụng"
+                            title={tx('Xem lịch sử sử dụng', 'View usage history')}
                           >
                             <History className="w-4 h-4" />
                           </button>
@@ -608,7 +626,7 @@ export default function CouponManagementPage() {
                                 ? 'text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950/30'
                                 : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800'
                             }`}
-                            title={key.status === 'ACTIVE' ? 'Tạm khóa key này' : 'Kích hoạt lại'}
+                            title={key.status === 'ACTIVE' ? tx('Tạm khóa key này', 'Disable this coupon') : tx('Kích hoạt lại', 'Re-enable')}
                           >
                             {key.status === 'ACTIVE' ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                           </button>
@@ -621,7 +639,7 @@ export default function CouponManagementPage() {
                             }}
                             disabled={actionLoading}
                             className="p-2 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-lg transition cursor-pointer"
-                            title="Xóa key"
+                            title={tx('Xóa key', 'Delete coupon')}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -638,7 +656,7 @@ export default function CouponManagementPage() {
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="p-4 border-t border-zinc-800 flex items-center justify-between text-xs text-zinc-400">
-            <span>Trang {page + 1} / {totalPages}</span>
+            <span>{tx('Trang', 'Page')} {page + 1} / {totalPages}</span>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -646,7 +664,7 @@ export default function CouponManagementPage() {
                 disabled={page === 0}
                 className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg disabled:opacity-40"
               >
-                Trước
+                {tx('Trước', 'Prev')}
               </button>
               <button
                 type="button"
@@ -654,7 +672,7 @@ export default function CouponManagementPage() {
                 disabled={page >= totalPages - 1}
                 className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg disabled:opacity-40"
               >
-                Sau
+                {tx('Sau', 'Next')}
               </button>
             </div>
           </div>
@@ -676,7 +694,7 @@ export default function CouponManagementPage() {
                   <div className="p-2 bg-amber-500/10 text-amber-400 rounded-xl border border-amber-500/20">
                     <KeyRound className="w-5 h-5" />
                   </div>
-                  <h3 className="font-extrabold text-white text-base">Tạo mã giảm giá mới</h3>
+                  <h3 className="font-extrabold text-white text-base">{tx('Tạo mã giảm giá mới', 'Create New Coupon')}</h3>
                 </div>
                 <button
                   type="button"
@@ -692,16 +710,16 @@ export default function CouponManagementPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
-                      Mã giảm giá (20 ký tự chữ và số)
+                      {tx('Mã giảm giá (20 ký tự chữ và số)', 'Coupon Code (20 alphanumeric chars)')}
                     </label>
                     <button
                       type="button"
                       onClick={fetchRandomCode}
-                      title="Đổi sang mã 20 ký tự khác"
+                      title={tx('Đổi sang mã 20 ký tự khác', 'Generate another 20-char code')}
                       className="inline-flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 font-semibold cursor-pointer active:scale-95 transition"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${generatingCode ? 'animate-spin' : ''}`} />
-                      <span>Đổi mã khác</span>
+                      <span>{tx('Đổi mã khác', 'Regenerate')}</span>
                     </button>
                   </div>
                   <div className="relative">
@@ -721,13 +739,16 @@ export default function CouponManagementPage() {
                     />
                   </div>
                   <p className="text-[11px] text-zinc-500">
-                    Hệ thống tự động sinh 20 ký tự ngẫu nhiên an toàn. Bạn cũng có thể tự chỉnh sửa nếu muốn.
+                    {tx(
+                      'Hệ thống tự động sinh 20 ký tự ngẫu nhiên an toàn. Bạn cũng có thể tự chỉnh sửa nếu muốn.',
+                      'Automatically generates a secure 20-character code. You can also edit it manually.'
+                    )}
                   </p>
                 </div>
 
                 <div className="space-y-2">
                   <label htmlFor="coupon-discount" className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
-                    Phần trăm giảm giá
+                    {tx('Phần trăm giảm giá', 'Discount Percentage')}
                   </label>
                   <input
                     id="coupon-discount"
@@ -745,7 +766,7 @@ export default function CouponManagementPage() {
                 {/* Max Uses */}
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
-                    Số lần sử dụng tối đa
+                    {tx('Số lần sử dụng tối đa', 'Maximum Uses')}
                   </label>
                   <input
                     type="text"
@@ -779,7 +800,7 @@ export default function CouponManagementPage() {
                             : 'bg-zinc-800/60 border-zinc-700 text-zinc-400 hover:text-white'
                         }`}
                       >
-                        {num} lần
+                        {num} {tx('lần', num === 1 ? 'use' : 'uses')}
                       </button>
                     ))}
                   </div>
@@ -788,14 +809,17 @@ export default function CouponManagementPage() {
                 {/* Note */}
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
-                    Ghi chú / Mục đích sử dụng (Tùy chọn)
+                    {tx('Ghi chú / Mục đích sử dụng (Tùy chọn)', 'Note / Purpose (Optional)')}
                   </label>
                   <input
                     type="text"
                     maxLength={255}
                     value={createForm.note}
                     onChange={(e) => setCreateForm({ ...createForm, note: e.target.value })}
-                    placeholder="Ví dụ: Cấp cho Hộ kinh doanh Anh Minh thử nghiệm gói VIP"
+                    placeholder={tx(
+                      'Ví dụ: Cấp cho Hộ kinh doanh Anh Minh thử nghiệm gói VIP',
+                      'e.g. Issued to Anh Minh Store for VIP plan trial'
+                    )}
                     className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-white outline-none focus:border-amber-500 transition text-sm placeholder:text-zinc-600"
                   />
                 </div>
@@ -803,7 +827,7 @@ export default function CouponManagementPage() {
                 {/* Expiry Date */}
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
-                    Thời hạn sử dụng (Tùy chọn)
+                    {tx('Thời hạn sử dụng (Tùy chọn)', 'Expiration Date (Optional)')}
                   </label>
                   <input
                     type="datetime-local"
@@ -811,7 +835,7 @@ export default function CouponManagementPage() {
                     onChange={(e) => setCreateForm({ ...createForm, expiresAt: e.target.value })}
                     className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-white outline-none focus:border-amber-500 transition text-sm"
                   />
-                  <p className="text-[11px] text-zinc-500">Để trống nếu không có thời hạn hết hiệu lực.</p>
+                  <p className="text-[11px] text-zinc-500">{tx('Để trống nếu không có thời hạn hết hiệu lực.', 'Leave blank for no expiration date.')}</p>
                 </div>
 
                 {/* Submit button */}
@@ -821,7 +845,7 @@ export default function CouponManagementPage() {
                     onClick={() => setCreateModalOpen(false)}
                     className="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-semibold rounded-xl transition"
                   >
-                    Hủy
+                    {tx('Hủy', 'Cancel')}
                   </button>
                   <button
                     type="submit"
@@ -829,7 +853,7 @@ export default function CouponManagementPage() {
                     className="px-5 py-2.5 bg-white hover:bg-zinc-200 active:scale-95 text-zinc-950 text-sm font-bold rounded-xl transition shadow-lg flex items-center gap-2 disabled:opacity-50 cursor-pointer"
                   >
                     {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                    <span>{actionLoading ? 'Đang tạo...' : 'Tạo mã giảm giá'}</span>
+                    <span>{actionLoading ? tx('Đang tạo...', 'Creating...') : tx('Tạo mã giảm giá', 'Create Coupon')}</span>
                   </button>
                 </div>
               </form>
@@ -852,10 +876,10 @@ export default function CouponManagementPage() {
                 <div>
                   <h3 className="font-extrabold text-white text-base flex items-center gap-2">
                     <History className="w-5 h-5 text-amber-400" />
-                    Lịch sử sử dụng mã giảm giá
+                    {tx('Lịch sử sử dụng mã giảm giá', 'Coupon Usage History')}
                   </h3>
                   <p className="text-xs text-zinc-400 mt-0.5">
-                    Mã khóa: <span className="font-mono text-white font-bold">{selectedKeyForUsage?.keyCode}</span>
+                    {tx('Mã khóa:', 'Coupon code:')} <span className="font-mono text-white font-bold">{selectedKeyForUsage?.keyCode}</span>
                   </p>
                 </div>
                 <button
@@ -871,14 +895,17 @@ export default function CouponManagementPage() {
                 {loadingUsages ? (
                   <div className="py-12 text-center text-zinc-500">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-zinc-400" />
-                    <span>Đang tải nhật ký sử dụng...</span>
+                    <span>{tx('Đang tải nhật ký sử dụng...', 'Loading usage history...')}</span>
                   </div>
                 ) : usages.length === 0 ? (
                   <div className="py-12 text-center text-zinc-500">
                     <Clock className="w-8 h-8 mx-auto mb-2 text-zinc-600 opacity-60" />
-                    <p className="font-semibold text-zinc-400">Chưa có ai sử dụng mã key này</p>
+                    <p className="font-semibold text-zinc-400">{tx('Chưa có ai sử dụng mã key này', 'No one has redeemed this coupon yet')}</p>
                     <p className="text-xs text-zinc-600 mt-1">
-                      Khi có người dùng nhập mã này khi thanh toán, lịch sử sẽ xuất hiện tại đây.
+                      {tx(
+                        'Khi có người dùng nhập mã này khi thanh toán, lịch sử sẽ xuất hiện tại đây.',
+                        'Redemptions will appear here once users apply this code at checkout.'
+                      )}
                     </p>
                   </div>
                 ) : (
@@ -892,15 +919,15 @@ export default function CouponManagementPage() {
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-white text-sm">{u.username}</span>
                             <span className="text-[10px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded font-mono">
-                              HKD #{u.businessId}
+                              {tx('HKD', 'Biz')} #{u.businessId}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 text-xs text-zinc-400 mt-1">
-                            <span>Gói: <strong className="text-amber-400">{u.packageType}</strong></span>
+                            <span>{tx('Gói:', 'Plan:')} <strong className="text-amber-400">{u.packageType}</strong></span>
                             <span>•</span>
-                            <span>{u.billingCycle === 'YEARLY' ? 'Theo năm' : 'Theo tháng'}</span>
+                            <span>{u.billingCycle === 'YEARLY' ? tx('Theo năm', 'Yearly') : tx('Theo tháng', 'Monthly')}</span>
                             <span>•</span>
-                            <span>Đã giảm <strong className="text-emerald-400">{u.discountAmount.toLocaleString('vi-VN')}đ</strong></span>
+                            <span>{tx('Đã giảm', 'Saved')} <strong className="text-emerald-400">{formatCurrency(u.discountAmount)}</strong></span>
                           </div>
                         </div>
 
@@ -931,10 +958,14 @@ export default function CouponManagementPage() {
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-lg">Xác nhận xóa mã giảm giá</h3>
+                <h3 className="font-bold text-white text-lg">{tx('Xác nhận xóa mã giảm giá', 'Confirm Coupon Deletion')}</h3>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Bạn có chắc chắn muốn xóa mã khóa <span className="font-mono font-bold text-white">{keyToDelete.keyCode}</span>?
-                  Lưu ý: Nếu key đã có lượt sử dụng thực tế, hệ thống sẽ ngăn chặn việc xóa để đảm bảo toàn vẹn dữ liệu kế toán.
+                  {tx('Bạn có chắc chắn muốn xóa mã khóa', 'Are you sure you want to delete coupon')}{' '}
+                  <span className="font-mono font-bold text-white">{keyToDelete.keyCode}</span>?{' '}
+                  {tx(
+                    'Lưu ý: Nếu key đã có lượt sử dụng thực tế, hệ thống sẽ ngăn chặn việc xóa để đảm bảo toàn vẹn dữ liệu kế toán.',
+                    'Note: Coupons with existing redemptions cannot be deleted to preserve accounting integrity.'
+                  )}
                 </p>
               </div>
 
@@ -944,7 +975,7 @@ export default function CouponManagementPage() {
                   onClick={() => setDeleteModalOpen(false)}
                   className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold rounded-xl transition"
                 >
-                  Hủy
+                  {tx('Hủy', 'Cancel')}
                 </button>
                 <button
                   type="button"
@@ -953,7 +984,7 @@ export default function CouponManagementPage() {
                   className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                  <span>Xóa vĩnh viễn</span>
+                  <span>{tx('Xóa vĩnh viễn', 'Delete Permanently')}</span>
                 </button>
               </div>
             </motion.div>
