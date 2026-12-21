@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Search, UserCircle, ChevronRight, RefreshCw, Phone, Hash } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@/app/lib/apiClient';
+import { useI18n, getStoredLocale } from '@/app/lib/i18n';
 
 interface CustomerOption {
   id: number;
@@ -13,6 +14,7 @@ interface CustomerOption {
 }
 
 export default function EmployeeCustomerDirectoryPage() {
+  const { locale, tx } = useI18n();
   const [keyword, setKeyword] = useState('');
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -26,7 +28,13 @@ export default function EmployeeCustomerDirectoryPage() {
       if (q.trim()) params.set('keyword', q.trim());
       setCustomers(await apiClient.get<CustomerOption[]>(`/api/customers/options?${params}`));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách khách hàng');
+      setError(
+        err instanceof Error
+          ? err.message
+          : getStoredLocale() === 'en'
+            ? 'Failed to load customer list'
+            : 'Không thể tải danh sách khách hàng',
+      );
     } finally {
       setLoading(false);
     }
@@ -45,15 +53,15 @@ export default function EmployeeCustomerDirectoryPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>
-              Tra cứu khách hàng
+              {tx('Tra cứu khách hàng', 'Customer Lookup')}
             </h1>
             <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-              Tìm kiếm khách hàng theo tên hoặc số điện thoại để xem lịch sử giao dịch
+              {tx('Tìm kiếm khách hàng theo tên hoặc số điện thoại để xem lịch sử giao dịch', 'Search customers by name or phone number to view transaction history')}
             </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
-              Khách hàng
+              {tx('Khách hàng', 'Customers')}
             </span>
           </div>
         </div>
@@ -68,10 +76,10 @@ export default function EmployeeCustomerDirectoryPage() {
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900 select-none" style={{ userSelect: 'none', cursor: 'default' }}>
-                Danh sách khách hàng
+                {tx('Danh sách khách hàng', 'Customer Directory')}
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-0.5 select-none" style={{ userSelect: 'none' }}>
-                Tìm kiếm và chọn khách hàng để xem thông tin lịch sử mua hàng
+                {tx('Tìm kiếm và chọn khách hàng để xem thông tin lịch sử mua hàng', 'Search and select a customer to view their purchase history')}
               </p>
             </div>
           </div>
@@ -84,7 +92,7 @@ export default function EmployeeCustomerDirectoryPage() {
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Nhập tên khách hàng, số điện thoại hoặc mã KH..."
+              placeholder={tx('Nhập tên khách hàng, số điện thoại hoặc mã KH...', 'Enter customer name, phone number, or code...')}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-slate-400 focus:ring-2 focus:ring-slate-100 transition-all"
             />
           </div>
@@ -99,12 +107,12 @@ export default function EmployeeCustomerDirectoryPage() {
           <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white">
             {loading ? (
               <div className="flex h-48 items-center justify-center gap-2 text-sm text-slate-500 font-medium">
-                <RefreshCw className="h-4 w-4 animate-spin" /> Đang tìm kiếm...
+                <RefreshCw className="h-4 w-4 animate-spin" /> {tx('Đang tìm kiếm...', 'Searching...')}
               </div>
             ) : customers.length === 0 ? (
               <div className="flex h-48 flex-col items-center justify-center gap-2 text-slate-400">
                 <UserCircle className="h-10 w-10 opacity-40" />
-                <p className="font-semibold text-sm">{keyword ? 'Không tìm thấy khách hàng phù hợp' : 'Nhập từ khóa để tìm kiếm'}</p>
+                <p className="font-semibold text-sm">{keyword ? tx('Không tìm thấy khách hàng phù hợp', 'No matching customers found') : tx('Nhập từ khóa để tìm kiếm', 'Enter a keyword to search')}</p>
               </div>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -133,7 +141,7 @@ export default function EmployeeCustomerDirectoryPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-slate-900 transition-colors">
-                        <span>Xem lịch sử</span>
+                        <span>{tx('Xem lịch sử', 'View history')}</span>
                         <ChevronRight className="h-4 w-4" />
                       </div>
                     </Link>
@@ -143,7 +151,11 @@ export default function EmployeeCustomerDirectoryPage() {
             )}
             {customers.length > 0 && (
               <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-xs font-medium text-slate-500 flex items-center justify-between">
-                <span>Hiển thị {customers.length} khách hàng {keyword && `cho "${keyword}"`}</span>
+                <span>
+                  {locale === 'en'
+                    ? `Showing ${customers.length} ${customers.length === 1 ? 'customer' : 'customers'}${keyword ? ` for "${keyword}"` : ''}`
+                    : `Hiển thị ${customers.length} khách hàng${keyword ? ` cho "${keyword}"` : ''}`}
+                </span>
               </div>
             )}
           </div>
