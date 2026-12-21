@@ -30,6 +30,10 @@ export interface I18nContextValue {
 }
 
 const LOCALE_CHANGE_EVENT = 'hbdt-locale-change';
+const DEFAULT_DOCUMENT_TITLE: Record<Locale, string> = {
+  vi: 'HBDT.DIGITAL - Nền Tảng Chuyển Đổi Số Hộ Kinh Doanh',
+  en: 'HBDT.DIGITAL - Digital Transformation Platform for Household Businesses',
+};
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 let memoryLocale: Locale | null = null;
@@ -76,6 +80,13 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    if (
+      !document.title ||
+      document.title === DEFAULT_DOCUMENT_TITLE.vi ||
+      document.title === DEFAULT_DOCUMENT_TITLE.en
+    ) {
+      document.title = DEFAULT_DOCUMENT_TITLE[locale];
+    }
   }, [locale]);
 
   const setLocale = useCallback((nextLocale: Locale) => {
