@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { X, FileText, Check, Download, ExternalLink } from 'lucide-react';
 import type { LegalDoc, LegalDocKey, LegalSection } from '@/app/lib/legal-content';
+import { useI18n } from '@/app/lib/i18n';
 
 interface PolicyModalProps {
   /** Doc đang mở; null/undefined = đóng modal. */
@@ -58,8 +59,10 @@ export default function PolicyModal({
   doc,
   onClose,
   onAccept,
-  acceptLabel = 'Tôi đã đọc và đồng ý',
+  acceptLabel,
 }: PolicyModalProps) {
+  const { tx } = useI18n();
+  const resolvedAcceptLabel = acceptLabel ?? tx('Tôi đã đọc và đồng ý', 'I Have Read & Agree');
   // Đóng bằng phím Escape + khóa scroll nền khi mở
   useEffect(() => {
     if (!doc) return;
@@ -103,7 +106,7 @@ export default function PolicyModal({
               <h2 className="text-base sm:text-lg font-bold text-white leading-tight">{doc.title}</h2>
               {doc.version && (
                 <p className="text-[11px] text-zinc-400 font-medium mt-0.5">
-                  Phiên bản {doc.version}
+                  {tx('Phiên bản', 'Version')} {doc.version}
                 </p>
               )}
             </div>
@@ -112,7 +115,7 @@ export default function PolicyModal({
             type="button"
             onClick={onClose}
             className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer flex-shrink-0"
-            aria-label="Đóng"
+            aria-label={tx('Đóng', 'Close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -123,8 +126,18 @@ export default function PolicyModal({
           {docKey === 'circular88' && (
             <div className="mb-5 p-3.5 bg-blue-950/50 border border-blue-800/60 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="text-xs text-blue-200">
-                <span className="font-semibold text-white block">Tài liệu văn bản gốc Thông tư 88/2021/TT-BTC</span>
-                <span>Tải hoặc đọc trực tiếp định dạng PDF của Bộ Tài chính</span>
+                <span className="font-semibold text-white block">
+                  {tx(
+                    'Tài liệu văn bản gốc Thông tư 88/2021/TT-BTC',
+                    'Original Circular 88/2021/TT-BTC Document',
+                  )}
+                </span>
+                <span>
+                  {tx(
+                    'Tải hoặc đọc trực tiếp định dạng PDF của Bộ Tài chính',
+                    'Download or view the official Ministry of Finance PDF',
+                  )}
+                </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <a
@@ -133,7 +146,7 @@ export default function PolicyModal({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-semibold rounded-lg shadow transition-all cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Tải PDF</span>
+                  <span>{tx('Tải PDF', 'Download PDF')}</span>
                 </a>
                 <a
                   href="/docs/88-btc.pdf"
@@ -142,7 +155,7 @@ export default function PolicyModal({
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white/10 hover:bg-white/20 active:scale-95 text-zinc-200 hover:text-white text-xs font-medium rounded-lg border border-white/10 transition-all cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Xem</span>
+                  <span>{tx('Xem', 'View')}</span>
                 </a>
               </div>
             </div>
@@ -165,14 +178,14 @@ export default function PolicyModal({
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl text-sm font-semibold text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
-            Đóng
+            {tx('Đóng', 'Close')}
           </button>
           <button
             type="button"
             onClick={() => onAccept(docKey)}
             className="px-6 py-2.5 bg-white text-zinc-950 rounded-xl text-sm font-bold hover:bg-zinc-200 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
           >
-            <Check className="w-4 h-4" /> {acceptLabel}
+            <Check className="w-4 h-4" /> {resolvedAcceptLabel}
           </button>
         </div>
       </div>
