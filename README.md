@@ -17,7 +17,7 @@
       <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/Changelog-v1.0.0-green.svg" alt="Changelog: v1.0.0" />
+      <img src="https://img.shields.io/badge/Changelog-v1.1.0-green.svg" alt="Changelog: v1.1.0" />
     </a>
   </p>
   <p>
@@ -121,6 +121,7 @@
 | 10 | **Quản lý Nhân viên & Phân quyền** | Tạo tài khoản nhân viên, đặt lại mật khẩu, khoá/mở tài khoản. Bốn cấp quyền rõ ràng và dữ liệu tách biệt tuyệt đối theo từng hộ kinh doanh. |
 | 11 | **Gói thuê bao & Thanh toán SePay** | Chọn gói Miễn phí, Cơ bản hoặc VIP, gia hạn linh hoạt; tích hợp **Cổng thanh toán tự động SePay** (quét mã VietQR động, nhận diện webhook ngân hàng tức thời, tự động kích hoạt gói & sinh hóa đơn `ServiceInvoice`, real-time polling không cần tải lại trang) và mã ưu đãi **Bypass Key**. |
 | 12 | **Thông báo thời gian thực** | Chuông thông báo báo ngay khi AI tạo đơn nháp, khi đơn đổi trạng thái hoặc khi kho sắp hết hàng — không bỏ lỡ đơn nào. |
+| 13 | **Đa ngôn ngữ giao diện (`VI \| EN`)** | Nút chuyển đổi nhanh `VI \| EN` trên toàn bộ 56 trang và 4 cổng vai trò (Owner, Employee, Manager, Admin), tự động lưu lựa chọn, đồng bộ định dạng ngày/số/tiền tệ (`₫` ↔ `VND`) và xuất hóa đơn PDF theo ngôn ngữ đang chọn. |
 
 > Danh sách tính năng đã hoàn thành chi tiết theo từng Epic xem tại [`docs/project-progress-and-feature/feature.md`](docs/project-progress-and-feature/feature.md).
 
