@@ -17,7 +17,15 @@ import { getConsentItems, getLegalDoc } from '../app/lib/legal-content.ts';
 import { getTransactionTypeMeta, validatePaymentAmount } from '../app/lib/debtBookkeepingViewModel.ts';
 import { validateMinimumStock } from '../app/lib/lowStockViewModel.ts';
 import { previewStockAdjustment, validateAdjustmentForm } from '../app/lib/inventoryAdjustmentViewModel.ts';
-import { getTransactionTypeBadge } from '../app/lib/inventoryBookkeepingViewModel.ts';
+import { getTransactionTypeBadge, formatCurrency as formatBookkeepingCurrency } from '../app/lib/inventoryBookkeepingViewModel.ts';
+import {
+  localizeSystemFeatureName,
+  localizeSystemNotificationContent,
+  localizeSystemNotificationTitle,
+  localizeSystemPlanName,
+  localizeSystemReportTemplate,
+  localizeSystemTaxGroup,
+} from '../app/lib/i18n/systemLabels.ts';
 
 describe('i18n locale normalization', () => {
   test('chuẩn hóa đúng vi và en', () => {
@@ -77,9 +85,13 @@ describe('i18n formatting helpers', () => {
     assert.equal(getIntlLocale('en'), 'en-US');
   });
 
-  test('định dạng số và tiền tệ theo locale', () => {
+  test('định dạng số và tiền tệ theo locale (EN hiển thị 0đ, không hiển thị ₫0/đ0)', () => {
     assert.equal(formatLocaleNumber(1250000, 'en'), '1,250,000');
-    assert.equal(formatLocaleCurrency(150000, 'en'), '150,000 VND');
+    assert.equal(formatLocaleCurrency(0, 'en'), '0đ');
+    assert.equal(formatLocaleCurrency(150000, 'en'), '150,000đ');
+    assert.equal(formatBookkeepingCurrency(0, 'en'), '0đ');
+    assert.equal(formatBookkeepingCurrency(500000, 'en'), '500,000đ');
+    assert.ok(!/^[₫đ]/.test(formatLocaleCurrency(0, 'en')));
     assert.ok(formatLocaleCurrency(150000, 'vi').endsWith('₫'));
   });
 
@@ -179,5 +191,47 @@ describe('i18n static regression guards', () => {
         `Expected LanguageToggle in ${rel}`,
       );
     }
+  });
+
+  test('không còn dùng Intl style:currency cho VND trong .tsx (tránh lỗi ₫0 ở EN)', () => {
+    const files = walkTsxFiles(appRoot);
+    const badCurrencyRe = /style:\s*['"]currency['"]\s*,\s*currency:\s*['"]VND['"]/;
+    const offenders: string[] = [];
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, 'utf8');
+      if (badCurrencyRe.test(content)) {
+        offenders.push(path.relative(appRoot, file));
+      }
+    }
+
+    assert.deepEqual(offenders, []);
+  });
+});
+
+describe('i18n system labels vs user-entered data', () => {
+  test('dịch nhãn hệ thống sang tiếng Anh nhưng giữ nguyên dữ liệu do người dùng nhập', () => {
+    assert.equal(localizeSystemPlanName('Gói Cao Cấp', 'VIP', 'en'), 'VIP Plan');
+    assert.equal(localizeSystemPlanName('SIU VIP', 'VERY VIP', 'en'), 'SIU VIP');
+    assert.equal(
+      localizeSystemTaxGroup('Phân phối, cung cấp hàng hóa', 'DISTRIBUTION_GOODS', 'en'),
+      'Goods Distribution & Supply',
+    );
+    assert.equal(localizeSystemFeatureName('Trợ lý AI', 'AI_ASSISTANT', 'en'), 'AI Assistant');
+    assert.equal(
+      localizeSystemReportTemplate('Thông tư 88/2021/TT-BTC', 'en'),
+      'Circular 88/2021/TT-BTC',
+    );
+    assert.equal(
+      localizeSystemNotificationTitle('Cảnh báo tồn kho thấp · SP002', 'en'),
+      'Low stock alert · SP002',
+    );
+    assert.equal(
+      localizeSystemNotificationContent(
+        'Sản phẩm Xi măng Hà Tiên (SP002) chỉ còn 5, thấp hơn ngưỡng 10.',
+        'en',
+      ),
+      'Product Xi măng Hà Tiên (SP002) only has 5 left, below threshold 10.',
+    );
   });
 });
