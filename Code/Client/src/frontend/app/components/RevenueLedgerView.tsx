@@ -25,7 +25,13 @@ import {
   BookOpenCheck
 } from 'lucide-react';
 import { apiClient } from '@/app/lib/apiClient';
-import { getStoredLocale, useI18n } from '@/app/lib/i18n';
+import {
+  getStoredLocale,
+  localizeSystemAccountingStandard,
+  localizeSystemReportTemplate,
+  localizeSystemTaxGroup,
+  useI18n,
+} from '@/app/lib/i18n';
 import { FeatureGate } from '@/app/components/FeatureGate';
 
 interface RevenueSummary {
@@ -220,7 +226,7 @@ type DatePreset = 'all' | 'today' | 'yesterday' | '7days' | 'thisMonth';
 type ViewMode = 'sales' | 'imports' | 'inventory' | 'tax' | 'debts' | 'operations' | 'templates';
 
 export default function RevenueLedgerView({ role }: { role: 'owner' | 'employee' }) {
-  const { tx, intlLocale } = useI18n();
+  const { locale, tx, intlLocale, formatCurrency: formatLocaleVnd } = useI18n();
   const [data, setData] = useState<RevenuePageResponse | null>(null);
   const [statutoryBooks, setStatutoryBooks] = useState<StatutoryBooks | null>(null);
   const [filledTemplates, setFilledTemplates] = useState<FilledTemplateReport[]>([]);
@@ -538,9 +544,7 @@ export default function RevenueLedgerView({ role }: { role: 'owner' | 'employee'
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'VND' }).format(amount || 0);
-  };
+  const formatCurrency = (amount: number) => formatLocaleVnd(amount || 0);
 
   const formatDateTime = (dateStr: string) => {
     if (!dateStr) return '—';
@@ -918,7 +922,7 @@ export default function RevenueLedgerView({ role }: { role: 'owner' | 'employee'
 
           {data?.accountingStandard && (
             <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-medium text-blue-900">
-              <strong>{tx('Phạm vi báo cáo:', 'Report scope:')}</strong> {data.accountingStandard}.{' '}
+              <strong>{tx('Phạm vi báo cáo:', 'Report scope:')}</strong> {localizeSystemAccountingStandard(data.accountingStandard, locale)}.{' '}
               {tx(
                 'Số liệu chỉ lấy từ giao dịch đã xác nhận; hãy sửa giao dịch nguồn nếu phát hiện sai trước khi chốt báo cáo.',
                 'Figures are compiled strictly from confirmed transactions; correct source transactions before finalizing the report.'
@@ -1047,7 +1051,9 @@ export default function RevenueLedgerView({ role }: { role: 'owner' | 'employee'
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                 {statutoryBooks?.s1RevenueByTaxGroup.map((group) => (
                   <div key={group.activityCode} className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-                    <p className="text-xs font-extrabold text-blue-950">{group.activityName}</p>
+                    <p className="text-xs font-extrabold text-blue-950">
+                      {localizeSystemTaxGroup(group.activityName, group.activityCode, locale)}
+                    </p>
                     <p className="mt-2 text-lg font-black text-slate-900">{formatCurrency(group.revenue)}</p>
                     <p className="mt-1 text-[11px] text-blue-800">
                       {tx('GTGT', 'VAT')} {group.vatRate}%: {formatCurrency(group.vatPayable)} · {tx('TNCN', 'PIT')} {group.pitRate}%: {formatCurrency(group.pitPayable)}
@@ -1548,10 +1554,12 @@ export default function RevenueLedgerView({ role }: { role: 'owner' | 'employee'
                 <section key={report.templateId} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                   <div className="flex flex-col gap-2 border-b border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <h3 className="font-extrabold text-slate-950">{report.templateName}</h3>
+                      <h3 className="font-extrabold text-slate-950">
+                        {localizeSystemReportTemplate(report.templateName, locale)}
+                      </h3>
                       <p className="mt-1 text-xs text-slate-500">
-                        {report.officialFormCode || report.templateCode} · {tx('Phiên bản', 'Version')} {report.versionNumber ?? '—'}
-                        {report.legalBasis ? ` · ${report.legalBasis}` : ''}
+                        {localizeSystemReportTemplate(report.officialFormCode || report.templateCode, locale)} · {tx('Phiên bản', 'Version')} {report.versionNumber ?? '—'}
+                        {report.legalBasis ? ` · ${localizeSystemReportTemplate(report.legalBasis, locale)}` : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 self-start">

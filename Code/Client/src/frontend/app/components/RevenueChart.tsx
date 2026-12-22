@@ -15,8 +15,8 @@ function today() {
 }
 
 export default function RevenueChart() {
-  const { tx, intlLocale } = useI18n();
-  const money = (n: number) => new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'VND' }).format(n);
+  const { tx, formatCurrency } = useI18n();
+  const money = (n: number) => formatCurrency(n);
   const [to, setTo] = useState(today);
   const [from, setFrom] = useState(() => `${today().slice(0, 7)}-01`);
   const [group, setGroup] = useState<GroupBy>('DAY');
