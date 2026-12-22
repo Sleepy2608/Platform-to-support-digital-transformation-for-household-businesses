@@ -24,34 +24,34 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-5 lg:gap-6">
+          <div className="hidden md:flex items-center gap-4 lg:gap-5">
             <Link
               href="#features"
-              className="relative py-1 text-zinc-300 hover:text-white font-medium transition-colors duration-200 active:scale-95 group whitespace-nowrap"
+              className="relative inline-flex w-[84px] justify-center py-1 text-zinc-300 hover:text-white font-medium transition-colors duration-200 active:scale-95 group whitespace-nowrap"
             >
               {t('navbar.features')}
               <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-white transition-all duration-300 ease-out group-hover:w-full" />
             </Link>
             <Link
               href="#pricing"
-              className="relative py-1 text-zinc-300 hover:text-white font-medium transition-colors duration-200 active:scale-95 group whitespace-nowrap"
+              className="relative inline-flex w-[78px] justify-center py-1 text-zinc-300 hover:text-white font-medium transition-colors duration-200 active:scale-95 group whitespace-nowrap"
             >
               {t('navbar.pricing')}
               <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-white transition-all duration-300 ease-out group-hover:w-full" />
             </Link>
-            <LanguageToggle variant="dark" size="sm" />
             <Link
               href="/login"
-              className="flex items-center gap-1 text-zinc-300 hover:text-white font-medium transition-all duration-200 active:scale-95 hover:scale-105 whitespace-nowrap"
+              className="inline-flex w-[112px] items-center justify-center gap-1.5 text-zinc-300 hover:text-white font-medium transition-all duration-200 active:scale-95 hover:scale-105 whitespace-nowrap"
             >
-              <LogIn className="w-4 h-4" /> {t('navbar.login')}
+              <LogIn className="w-4 h-4 shrink-0" /> {t('navbar.login')}
             </Link>
             <Link
               href="/register"
-              className="flex items-center gap-2 bg-white text-zinc-950 hover:bg-zinc-200 px-5 py-2.5 rounded-xl font-bold transition-all duration-200 hover:scale-105 active:scale-95 shadow-md active:shadow-none whitespace-nowrap"
+              className="inline-flex w-[168px] items-center justify-center gap-2 bg-white text-zinc-950 hover:bg-zinc-200 px-4 py-2.5 rounded-xl font-bold transition-all duration-200 hover:scale-105 active:scale-95 shadow-md active:shadow-none whitespace-nowrap"
             >
-              <UserPlus className="w-4 h-4" /> {t('navbar.registerNow')}
+              <UserPlus className="w-4 h-4 shrink-0" /> {t('navbar.registerNow')}
             </Link>
+            <LanguageToggle variant="dark" size="sm" />
           </div>
 
           <div className="flex md:hidden items-center gap-2">
