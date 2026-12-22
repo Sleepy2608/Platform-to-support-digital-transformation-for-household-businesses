@@ -111,9 +111,7 @@ function PackageSelectionContent() {
   const fromParam = searchParams.get('from');
 
   const formatVnd = (amount: number): string =>
-    locale === 'en'
-      ? `${amount.toLocaleString(intlLocale)} VND`
-      : `${amount.toLocaleString(intlLocale)}đ`;
+    `${amount.toLocaleString(intlLocale)}đ`;
 
   // Kiểm tra xem người dùng đang trong luồng Đăng ký mới (chưa xong tài khoản) hay Đã đăng nhập tài khoản trước đó
   const isRegistrationFlow =

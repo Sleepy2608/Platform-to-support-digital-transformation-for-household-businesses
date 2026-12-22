@@ -94,6 +94,17 @@ const EN_PACKAGE_COPY: Record<string, { name: string; description: string; featu
       'Up to 1 manager account',
     ],
   },
+  BASIC: {
+    name: 'Basic Plan',
+    description: 'For small and growing household businesses',
+    features: [
+      'Everything in Free Plan',
+      'Inventory & employee management',
+      'Customer debt tracking & reporting',
+      'Tax obligation tracking',
+      'Expanded customer limits',
+    ],
+  },
   STANDARD: {
     name: 'Standard Plan',
     description: 'Complete inventory, customer debt, and employee management',
@@ -123,20 +134,26 @@ const EN_PACKAGE_COPY: Record<string, { name: string; description: string; featu
 
 function localizePackage(pkg: PackageInfo, locale: Locale): PackageInfo {
   if (locale !== 'en') return pkg;
-  const copy = EN_PACKAGE_COPY[pkg.id];
-  if (!copy) return pkg;
+  const copy = EN_PACKAGE_COPY[pkg.id.toUpperCase()];
+  if (copy) {
+    return {
+      ...pkg,
+      name: copy.name,
+      description: copy.description,
+      features: copy.features,
+    };
+  }
   return {
     ...pkg,
-    name: copy.name,
-    description: copy.description,
-    features: copy.features,
+    features: pkg.features.map((f) =>
+      f === 'Các tính năng theo cấu hình của gói' ? 'Features included per plan configuration' : f,
+    ),
   };
 }
 
 function formatVnd(amount: number, intlLocale: 'vi-VN' | 'en-US'): string {
-  const unit = intlLocale === 'en-US' ? ' VND' : 'đ';
-  if (!amount || amount === 0) return `0${unit}`;
-  return amount.toLocaleString(intlLocale) + unit;
+  if (!amount || amount === 0) return '0đ';
+  return `${amount.toLocaleString(intlLocale)}đ`;
 }
 
 function ChangePlanInner() {

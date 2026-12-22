@@ -189,10 +189,10 @@ function getLocalizedPlanDescription(
   return rawDescription || 'Gói dịch vụ dành cho hộ kinh doanh';
 }
 
-function formatVnd(value: number, locale: Locale, intlLocale: string) {
-  if (!value || value === 0) return locale === 'en' ? '0 VND' : '0đ';
+function formatVnd(value: number, _locale: Locale, intlLocale: string) {
+  if (!value || value === 0) return '0đ';
   const formatted = Number(value).toLocaleString(intlLocale);
-  return locale === 'en' ? `${formatted} VND` : `${formatted}đ`;
+  return `${formatted}đ`;
 }
 
 function featuresFor(code: string, locale: Locale) {
