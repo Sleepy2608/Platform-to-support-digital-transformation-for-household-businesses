@@ -45,10 +45,11 @@ export function formatLocaleNumber(
 }
 
 export function formatLocaleCurrency(value: number, locale: Locale): string {
+  const safe = Number.isFinite(value) ? value : 0;
   const formatted = new Intl.NumberFormat(getIntlLocale(locale), {
     maximumFractionDigits: 0,
-  }).format(value);
-  return locale === 'en' ? `${formatted} VND` : `${formatted} ₫`;
+  }).format(safe);
+  return locale === 'en' ? `${formatted}đ` : `${formatted} ₫`;
 }
 
 export function formatLocaleDate(
