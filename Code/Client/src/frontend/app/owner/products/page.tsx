@@ -8,7 +8,7 @@ import {
   Trash2, Upload, X,
 } from 'lucide-react';
 import { apiClient } from '@/app/lib/apiClient';
-import { getStoredLocale, useI18n } from '@/app/lib/i18n';
+import { getStoredLocale, localizeSystemTaxGroup, useI18n } from '@/app/lib/i18n';
 import { FeatureGate } from '@/app/components/FeatureGate';
 import {
   CartItem,
@@ -960,7 +960,7 @@ export default function ProductManagementPage() {
             <FormField label={tx('Tên sản phẩm', 'Product Name')}><input required maxLength={255} value={productForm.productName} onChange={(e) => setProductForm({ ...productForm, productName: e.target.value })} className="form-input" /></FormField>
             <FormField label={tx('Danh mục', 'Category')}><SelectControl value={productForm.categoryId} onChange={(value) => setProductForm({ ...productForm, categoryId: value })}><option value="">{tx('Chưa phân loại', 'Uncategorized')}</option>{categories.filter((c) => c.status === 'ACTIVE').map((c) => <option key={c.id} value={c.id}>{c.categoryName}</option>)}</SelectControl></FormField>
             <FormField label={editingProduct ? tx('Số lượng tồn kho', 'Stock On Hand') : tx('Số lượng ban đầu', 'Initial Quantity')} hint={tx('Chỉ nhập số nguyên, tối đa 15 chữ số', 'Whole numbers only, up to 15 digits')}><div className="relative"><input required inputMode="numeric" type="text" pattern="\d+" maxLength={15} value={productForm.quantityOnHand} onChange={(e) => { if (/^\d{0,15}$/.test(e.target.value)) setProductForm({ ...productForm, quantityOnHand: e.target.value }); }} className="form-input pr-24" /><span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-semibold text-slate-400">{editingProduct?.baseUnitName || tx('Sản phẩm', 'Items')}</span></div></FormField>
-            <FormField label={tx('Nhóm hoạt động tính thuế', 'Tax Activity Group')}><SelectControl value={productForm.defaultTaxActivityGroupId} onChange={(value) => setProductForm({ ...productForm, defaultTaxActivityGroupId: value })}><option value="">{tx('Không chọn', 'None')}</option>{taxGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectControl></FormField>
+            <FormField label={tx('Nhóm hoạt động tính thuế', 'Tax Activity Group')}><SelectControl value={productForm.defaultTaxActivityGroupId} onChange={(value) => setProductForm({ ...productForm, defaultTaxActivityGroupId: value })}><option value="">{tx('Không chọn', 'None')}</option>{taxGroups.map((g) => <option key={g.id} value={g.id}>{localizeSystemTaxGroup(g.name, g.code, locale)}</option>)}</SelectControl></FormField>
             <FormField label={tx('Trạng thái', 'Status')}><StatusSelect value={productForm.status} onChange={(value) => setProductForm({ ...productForm, status: value })} /></FormField>
 
             {/* PRODUCT IMAGE SECTION */}
@@ -1349,7 +1349,9 @@ function SubmitButton({ saving }: { saving: boolean }) {
 }
 
 function formatVnd(value: number, intlLocale: string, locale: string) {
-  return `${Number(value || 0).toLocaleString(intlLocale)} ${locale === 'en' ? 'VND' : '₫'}`;
+  return locale === 'en'
+    ? `${Number(value || 0).toLocaleString(intlLocale)}đ`
+    : `${Number(value || 0).toLocaleString(intlLocale)} ₫`;
 }
 
 function formatDateTime(value: string, intlLocale: string) {

@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '../../../lib/apiClient';
-import { useI18n, getStoredLocale } from '@/app/lib/i18n';
+import { useI18n, getStoredLocale, localizeSystemPlanName } from '@/app/lib/i18n';
 
 interface SubscriptionResponse {
   id: number;
@@ -42,7 +42,8 @@ function StatusPopupModal({
   subscription: SubscriptionResponse;
   onAction: (action: 'cancel' | 'renew' | 'resubscribe') => void;
 }) {
-  const { tx, intlLocale } = useI18n();
+  const { locale, tx, intlLocale } = useI18n();
+  const displayPlanName = localizeSystemPlanName(subscription.planName, subscription.planCode, locale);
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return 'N/A';
     try {
@@ -72,7 +73,7 @@ function StatusPopupModal({
       iconBg: 'bg-emerald-100',
       iconColor: 'text-emerald-600',
       titleColor: 'text-emerald-900',
-      description: tx(`Gói "${subscription.planName}" đang hoạt động. Bạn có quyền sử dụng đầy đủ các tính năng của gói dịch vụ này.`, `Plan "${subscription.planName}" is active. You have full access to all features included in this plan.`),
+      description: tx(`Gói "${displayPlanName}" đang hoạt động. Bạn có quyền sử dụng đầy đủ các tính năng của gói dịch vụ này.`, `Plan "${displayPlanName}" is active. You have full access to all features included in this plan.`),
       actions: [
         { label: tx('Hủy gói dịch vụ', 'Cancel Subscription'), action: 'cancel' as const, variant: 'danger' as const },
       ],
@@ -415,7 +416,7 @@ function NotificationToast({
 export default function SubscriptionManagementPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { tx, intlLocale } = useI18n();
+  const { locale, tx, intlLocale } = useI18n();
   const [subscription, setSubscription] = useState<SubscriptionResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -710,7 +711,7 @@ export default function SubscriptionManagementPage() {
                     <CreditCard className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-black text-slate-900">{subscription.planName}</h2>
+                    <h2 className="text-lg font-black text-slate-900">{localizeSystemPlanName(subscription.planName, subscription.planCode, locale)}</h2>
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mt-0.5">
                       {subscription.billingCycle === 'MONTHLY' ? tx('Thanh toán hàng tháng', 'Monthly billing') : tx('Thanh toán hàng năm', 'Yearly billing')}
                     </p>

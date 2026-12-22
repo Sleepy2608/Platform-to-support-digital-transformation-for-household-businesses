@@ -7,7 +7,12 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '@/app/lib/apiClient';
-import { getStoredLocale, useI18n } from '@/app/lib/i18n';
+import {
+  getStoredLocale,
+  localizeSystemFeatureName,
+  localizeSystemPlanName,
+  useI18n,
+} from '@/app/lib/i18n';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -489,7 +494,7 @@ interface QuotaEditState {
 }
 
 function MatrixTab() {
-  const { tx } = useI18n();
+  const { locale, tx } = useI18n();
   const [matrix, setMatrix] = useState<FeatureMatrixData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -666,7 +671,9 @@ function MatrixTab() {
                   >
                     <div className="flex flex-col items-center gap-0.5">
                       <span className="text-xs font-mono text-zinc-400">{plan.planCode}</span>
-                      <span className="text-sm font-bold text-white">{plan.planName}</span>
+                      <span className="text-sm font-bold text-white">
+                        {localizeSystemPlanName(plan.planName, plan.planCode, locale)}
+                      </span>
                     </div>
                   </th>
                 ))}
@@ -681,7 +688,7 @@ function MatrixTab() {
                   <td className="px-5 py-3.5 sticky left-0 bg-zinc-900 z-10">
                     <div className="flex flex-col">
                       <span className="text-white font-semibold text-sm">
-                        {feature.featureName}
+                        {localizeSystemFeatureName(feature.featureName, feature.featureCode, locale)}
                       </span>
                       <span className="text-xs font-mono text-zinc-500">
                         {feature.featureCode}
