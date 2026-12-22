@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Crown, ArrowRight, Lock } from 'lucide-react';
-import { useI18n } from '@/app/lib/i18n';
+import { localizeSystemFeatureName, localizeSystemPlanName, useI18n } from '@/app/lib/i18n';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -20,10 +20,15 @@ interface UpgradeModalProps {
 export function UpgradeModal({
   isOpen,
   onClose,
+  featureCode,
   featureName,
   requiredPackage,
 }: UpgradeModalProps) {
-  const { tx } = useI18n();
+  const { locale, tx } = useI18n();
+  const displayFeatureName = localizeSystemFeatureName(featureName, featureCode, locale);
+  const displayRequiredPackage = requiredPackage
+    ? localizeSystemPlanName(requiredPackage, undefined, locale)
+    : requiredPackage;
   const overlayRef = useRef<HTMLDivElement>(null);
 
   // Close on Escape
@@ -94,14 +99,14 @@ export function UpgradeModal({
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-slate-900 mb-0.5">
-                      {featureName}
+                      {displayFeatureName}
                     </p>
                     <p className="text-xs text-slate-500 leading-relaxed">
-                      {requiredPackage ? (
+                      {displayRequiredPackage ? (
                         <>
                           {tx('Tính năng này yêu cầu gói ', 'This feature requires ')}
                           <span className="font-semibold text-amber-600">
-                            {requiredPackage}
+                            {displayRequiredPackage}
                           </span>
                           {tx(' để sử dụng.', ' to unlock.')}
                         </>

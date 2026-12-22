@@ -81,9 +81,26 @@ const EN_FEEDBACK_TYPE_LABELS: Record<string, string> = {
   OTHER: 'Other',
 };
 
+const EN_FEEDBACK_TYPE_BY_VI: Record<string, string> = {
+  'yêu cầu hỗ trợ': 'Support Request',
+  'hỗ trợ kỹ thuật': 'Technical Support',
+  'báo lỗi': 'Bug Report',
+  'báo cáo lỗi': 'Bug Report',
+  'góp ý tính năng': 'Feature Request',
+  'đề xuất tính năng': 'Feature Request',
+  'khiếu nại': 'Complaint',
+  'thanh toán & gói dịch vụ': 'Billing & Subscription',
+  'góp ý': 'Suggestion',
+  'khác': 'Other',
+};
+
 function localizeFeedbackTypeLabel(code: string, fallbackLabel: string, locale: Locale): string {
   if (locale !== 'en') return fallbackLabel;
-  return EN_FEEDBACK_TYPE_LABELS[code.toUpperCase()] ?? fallbackLabel;
+  return (
+    EN_FEEDBACK_TYPE_LABELS[code.toUpperCase()] ??
+    EN_FEEDBACK_TYPE_BY_VI[fallbackLabel.trim().toLowerCase()] ??
+    fallbackLabel
+  );
 }
 
 // ─────────────────────────────────────────────────────────────

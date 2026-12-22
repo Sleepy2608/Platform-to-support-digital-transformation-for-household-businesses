@@ -14,7 +14,12 @@ import {
   X,
 } from 'lucide-react';
 import { apiClient, getAccessToken } from '../lib/apiClient';
-import { useI18n, type Locale } from '@/app/lib/i18n';
+import {
+  localizeSystemNotificationContent,
+  localizeSystemNotificationTitle,
+  useI18n,
+  type Locale,
+} from '@/app/lib/i18n';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const MAX_VISIBLE_NOTIFICATIONS = 30;
@@ -346,9 +351,13 @@ export default function NotificationBell({ className = '' }: NotificationBellPro
                     <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${tone.iconClass}`}><Icon className="h-4 w-4" /></div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <p className={`text-sm text-slate-900 ${notification.read ? 'font-semibold' : 'font-black'}`}>{notification.title}</p>
+                        <p className={`text-sm text-slate-900 ${notification.read ? 'font-semibold' : 'font-black'}`}>
+                          {localizeSystemNotificationTitle(notification.title, locale)}
+                        </p>
                       </div>
-                      <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-600">{notification.content}</p>
+                      <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-600">
+                        {localizeSystemNotificationContent(notification.content, locale)}
+                      </p>
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <time className="text-[11px] font-medium text-slate-400">
                           {formatRelativeTime(notification.createdAt, locale, intlLocale)}
