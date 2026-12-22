@@ -210,8 +210,8 @@ export default function StockImportDetailPage() {
                       <td className="px-5 py-3 text-slate-600">{item.unitName}</td>
                       <td className="px-5 py-3 text-right font-bold text-slate-900">{fmtQty(item.quantity)}</td>
                       <td className="px-5 py-3 text-right text-slate-500">{fmtQty(item.baseQuantity)}</td>
-                      <td className="px-5 py-3 text-right text-slate-600">{fmt(item.purchasePrice)} {tx('đ', 'VND')}</td>
-                      <td className="px-5 py-3 text-right font-bold text-slate-900">{fmt(item.lineTotal)} {tx('đ', 'VND')}</td>
+                      <td className="px-5 py-3 text-right text-slate-600">{fmt(item.purchasePrice)}đ</td>
+                      <td className="px-5 py-3 text-right font-bold text-slate-900">{fmt(item.lineTotal)}đ</td>
                     </tr>
                   ))}
                 </tbody>
@@ -222,7 +222,7 @@ export default function StockImportDetailPage() {
                 </p>
                 <div className="text-right">
                   <p className="text-xs text-slate-500">{tx('Tổng tiền nhập', 'Total Import Value')}</p>
-                  <p className="text-xl font-black text-slate-950">{fmt(data.totalAmount)} {tx('đ', 'VND')}</p>
+                  <p className="text-xl font-black text-slate-950">{fmt(data.totalAmount)}đ</p>
                 </div>
               </div>
             </div>

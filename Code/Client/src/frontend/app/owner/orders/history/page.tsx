@@ -226,7 +226,10 @@ export default function SalesOrderHistoryPage() {
     value === 'ONLINE' ? tx('Đơn trực tuyến', 'Online Order') : tx('Bán tại quầy', 'POS')
   );
 
-  const formatVnd = (value: number) => `${Number(value || 0).toLocaleString(intlLocale)} ${locale === 'en' ? 'VND' : '₫'}`;
+  const formatVnd = (value: number) =>
+    locale === 'en'
+      ? `${Number(value || 0).toLocaleString(intlLocale)}đ`
+      : `${Number(value || 0).toLocaleString(intlLocale)} ₫`;
   const formatNumber = (value: number) => Number(value || 0).toLocaleString(intlLocale, { maximumFractionDigits: 3 });
   const formatDateTime = (value: string) => new Intl.DateTimeFormat(intlLocale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
   const formatMoneyInput = (value: string) => {

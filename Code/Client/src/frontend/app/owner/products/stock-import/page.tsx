@@ -175,7 +175,7 @@ export default function StockImportListPage() {
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-slate-600">{row.items?.length || 0} {tx('SP', 'items')}</td>
-                        <td className="px-5 py-3.5 text-right font-bold text-slate-900">{fmt(row.totalAmount)} {tx('đ', 'VND')}</td>
+                        <td className="px-5 py-3.5 text-right font-bold text-slate-900">{fmt(row.totalAmount)}đ</td>
                         <td className="px-5 py-3.5 text-slate-600">{row.createdByName}</td>
                         <td className="px-5 py-3.5 text-center">
                           <Link href={`/owner/products/stock-import/${row.id}`}

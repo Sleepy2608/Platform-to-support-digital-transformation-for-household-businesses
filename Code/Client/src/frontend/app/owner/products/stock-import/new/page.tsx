@@ -265,7 +265,7 @@ export default function StockImportCreatePage() {
                             placeholder="0"
                             className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm text-right font-bold outline-none focus:border-slate-400" />
                         </td>
-                        <td className="px-4 py-3 text-right font-bold text-slate-900">{fmt(lineTotal)} {tx('đ', 'VND')}</td>
+                        <td className="px-4 py-3 text-right font-bold text-slate-900">{fmt(lineTotal)}đ</td>
                         <td className="px-4 py-3 text-center">
                           <button onClick={() => removeItem(item.key)}
                             title={tx('Xóa sản phẩm', 'Remove item')}
@@ -287,7 +287,7 @@ export default function StockImportCreatePage() {
               </div>
               <div className="text-right">
                 <p className="text-xs text-slate-500">{tx('Tổng tiền nhập', 'Total Import Value')}</p>
-                <p className="text-xl font-black text-slate-950">{fmt(totalAmount)} {tx('đ', 'VND')}</p>
+                <p className="text-xl font-black text-slate-950">{fmt(totalAmount)}đ</p>
               </div>
             </div>
           </div>
