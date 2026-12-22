@@ -157,7 +157,7 @@ function formatDateTime(dateStr: string | null, intlLocale: string) {
 
 function formatCurrency(value: unknown, intlLocale: string, locale: string): string {
   if (typeof value === 'number') {
-    return value.toLocaleString(intlLocale) + (locale === 'en' ? ' VND' : ' ₫');
+    return value.toLocaleString(intlLocale) + (locale === 'en' ? 'đ' : ' ₫');
   }
   return String(value ?? '—');
 }

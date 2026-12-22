@@ -157,6 +157,7 @@ function StatusBadge({ status }: { status: Status }) {
   return <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${status === 'ACTIVE' ? 'bg-emerald-950 text-emerald-300' : 'bg-zinc-800 text-zinc-400'}`}>{status === 'ACTIVE' ? tx('Đang hoạt động', 'Active') : tx('Ngừng sử dụng', 'Inactive')}</span>;
 }
 
-function formatVnd(value: number, intlLocale: string, locale: string) {
-  return `${Number(value).toLocaleString(intlLocale)}${locale === 'en' ? ' VND' : 'đ'}`;
+function formatVnd(value: number, intlLocale: string, _locale: string) {
+  void _locale;
+  return `${Number(value).toLocaleString(intlLocale)}đ`;
 }

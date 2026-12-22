@@ -48,7 +48,7 @@ interface PageResponse {
 
 /* ─── Helpers ────────────────────────────────────────────────────────── */
 const fmt = (v: number, intlLocale: string, suffix: string) =>
-  `${Number(v || 0).toLocaleString(intlLocale)} ${suffix}`;
+  `${Number(v || 0).toLocaleString(intlLocale)}${suffix}`;
 const fmtDate = (v: string, intlLocale: string) =>
   new Intl.DateTimeFormat(intlLocale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(v));
 
@@ -72,7 +72,7 @@ export default function EmployeePurchaseHistoryPage() {
   const { id } = useParams<{ id: string }>();
   const customerId = Number(id);
   const { tx, intlLocale } = useI18n();
-  const currencySuffix = tx('₫', 'VND');
+  const currencySuffix = tx(' ₫', 'đ');
 
   const [customer, setCustomer] = useState<CustomerOption | null>(null);
   const [, setSummary] = useState<PurchaseSummary | null>(null);
