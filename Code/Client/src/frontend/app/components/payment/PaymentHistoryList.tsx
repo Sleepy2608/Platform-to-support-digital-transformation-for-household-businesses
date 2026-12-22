@@ -19,7 +19,7 @@ interface PaymentHistoryListProps {
 }
 
 export default function PaymentHistoryList({ orderId, customerId, refreshTrigger }: PaymentHistoryListProps) {
-  const { locale, tx, intlLocale } = useI18n();
+  const { locale, tx, intlLocale, formatCurrency } = useI18n();
   const [payments, setPayments] = useState<PaymentResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -52,12 +52,7 @@ export default function PaymentHistoryList({ orderId, customerId, refreshTrigger
     fetchHistory();
   }, [fetchHistory, refreshTrigger]);
 
-  const formatVND = (val: number | null | undefined) => {
-    if (val === null || val === undefined) {
-      return new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'VND' }).format(0);
-    }
-    return new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'VND' }).format(val);
-  };
+  const formatVND = (val: number | null | undefined) => formatCurrency(val ?? 0);
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '—';

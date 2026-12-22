@@ -101,15 +101,13 @@ export interface InventoryBookkeepingSummary {
   productSummaries: InventoryProductSummary[];
 }
 
-const currencyFormatters: Record<Locale, Intl.NumberFormat> = {
+const currencyFormatters = {
   vi: new Intl.NumberFormat('vi-VN', {
     style: 'currency',
     currency: 'VND',
     maximumFractionDigits: 0,
   }),
   en: new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'VND',
     maximumFractionDigits: 0,
   }),
 };
@@ -125,9 +123,12 @@ const quantityFormatters: Record<Locale, Intl.NumberFormat> = {
 
 export function formatCurrency(amount: number | null | undefined, locale: Locale = 'vi'): string {
   if (amount === null || amount === undefined || isNaN(amount)) {
-    return locale === 'en' ? currencyFormatters.en.format(0) : '0 ₫';
+    return locale === 'en' ? '0đ' : '0 ₫';
   }
-  return currencyFormatters[locale].format(amount);
+  if (locale === 'en') {
+    return `${currencyFormatters.en.format(amount)}đ`;
+  }
+  return currencyFormatters.vi.format(amount);
 }
 
 export function formatQuantity(qty: number | null | undefined, locale: Locale = 'vi'): string {

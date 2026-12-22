@@ -11,7 +11,7 @@ interface CustomerDebtCardProps {
 }
 
 export default function CustomerDebtCard({ customerId, refreshTrigger }: CustomerDebtCardProps) {
-  const { tx, intlLocale } = useI18n();
+  const { tx, formatCurrency } = useI18n();
   const [summary, setSummary] = useState<CustomerDebtSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -38,12 +38,7 @@ export default function CustomerDebtCard({ customerId, refreshTrigger }: Custome
     }
   }, [customerId, fetchSummary, refreshTrigger]);
 
-  const formatVND = (val: number | null | undefined) => {
-    if (val === null || val === undefined) {
-      return new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'VND' }).format(0);
-    }
-    return new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'VND' }).format(val);
-  };
+  const formatVND = (val: number | null | undefined) => formatCurrency(val ?? 0);
 
   if (loading) {
     return (

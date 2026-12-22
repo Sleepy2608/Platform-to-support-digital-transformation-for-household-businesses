@@ -24,7 +24,7 @@ interface PaymentModalProps {
 }
 
 export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: PaymentModalProps) {
-  const { locale, tx, intlLocale } = useI18n();
+  const { locale, tx, intlLocale, formatCurrency } = useI18n();
   const [summary, setSummary] = useState<OrderPaymentSummaryResponse | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [amount, setAmount] = useState<string>('');
@@ -134,8 +134,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
     }
   };
 
-  const formatVND = (val: number) =>
-    new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'VND' }).format(val);
+  const formatVND = (val: number) => formatCurrency(val);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
