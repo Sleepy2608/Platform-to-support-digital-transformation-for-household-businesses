@@ -34,7 +34,7 @@ export default function LanguageToggle({
   const dividerClass = isDark ? 'text-zinc-600' : 'text-slate-300';
 
   const paddingClass = size === 'md' ? 'p-1 text-xs' : 'p-0.5 text-[11px]';
-  const buttonPaddingClass = size === 'md' ? 'px-2.5 py-1' : 'px-2 py-1';
+  const buttonPaddingClass = size === 'md' ? 'min-w-[34px] px-2 py-1 text-center' : 'min-w-[28px] px-1.5 py-1 text-center';
   const iconClass = size === 'md' ? 'w-3.5 h-3.5' : 'w-3 h-3';
 
   return (
