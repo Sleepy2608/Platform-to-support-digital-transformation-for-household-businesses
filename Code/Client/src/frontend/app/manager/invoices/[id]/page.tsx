@@ -110,7 +110,6 @@ export default function ManagerInvoiceDetailPage() {
             </div>
           </div>
           <div className="flex items-center gap-3 self-start sm:self-auto">
-            <LanguageToggle variant="light" size="sm" />
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
               {tx('Hóa đơn', 'Invoice')}
             </span>
@@ -120,6 +119,7 @@ export default function ManagerInvoiceDetailPage() {
             >
               <Download className="w-4 h-4" /> {tx('Tải hóa đơn PDF', 'Download PDF')}
             </button>
+            <LanguageToggle variant="light" size="sm" />
           </div>
         </div>
 

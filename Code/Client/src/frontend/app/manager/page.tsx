@@ -105,7 +105,6 @@ export default function ManagerDashboard() {
             <span className="text-base font-bold tracking-tight text-slate-900">MANAGER</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <LanguageToggle variant="light" size="sm" />
             <button
               onClick={() => {
                 clearAuth();
@@ -116,6 +115,7 @@ export default function ManagerDashboard() {
               <LogOut className="h-4 w-4" />
               {t('common.logout')}
             </button>
+            <LanguageToggle variant="light" size="sm" />
           </div>
         </div>
       </header>
