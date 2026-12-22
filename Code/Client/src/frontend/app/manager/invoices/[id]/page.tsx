@@ -6,12 +6,12 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, Download, Receipt, Loader2, AlertCircle } from 'lucide-react';
 import { apiClient } from '../../../lib/apiClient';
 import { ServiceInvoiceResponse } from '../../../lib/invoice-types';
-import { useI18n, getStoredLocale } from '@/app/lib/i18n';
+import { useI18n, getStoredLocale, localizeSystemPlanName } from '@/app/lib/i18n';
 import LanguageToggle from '../../../components/LanguageToggle';
 
 export default function ManagerInvoiceDetailPage() {
   const { id } = useParams();
-  const { tx, intlLocale } = useI18n();
+  const { locale, tx, intlLocale } = useI18n();
   const [invoice, setInvoice] = useState<ServiceInvoiceResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -148,7 +148,7 @@ export default function ManagerInvoiceDetailPage() {
             </div>
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-200/80">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{tx('Gói dịch vụ', 'Service Plan')}</p>
-              <p className="text-base font-bold text-slate-900 mt-1">{invoice.planName}</p>
+              <p className="text-base font-bold text-slate-900 mt-1">{localizeSystemPlanName(invoice.planName, undefined, locale)}</p>
             </div>
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-200/80">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{tx('Thời hạn sử dụng', 'Duration')}</p>
@@ -156,7 +156,7 @@ export default function ManagerInvoiceDetailPage() {
             </div>
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-200/80">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{tx('Đơn giá', 'Unit Price')}</p>
-              <p className="text-base font-bold text-slate-900 mt-1">{invoice.unitPrice.toLocaleString(intlLocale)} {tx('đ', 'VND')}</p>
+              <p className="text-base font-bold text-slate-900 mt-1">{invoice.unitPrice.toLocaleString(intlLocale)}đ</p>
             </div>
             <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-200/80">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{tx('Trạng thái thanh toán', 'Payment Status')}</p>
@@ -185,7 +185,7 @@ export default function ManagerInvoiceDetailPage() {
               <p className="text-xs text-slate-300 mt-0.5">{tx('Đã bao gồm VAT nếu có', 'VAT included if applicable')}</p>
             </div>
             <p className="text-2xl sm:text-3xl font-black text-white">
-              {invoice.totalAmount.toLocaleString(intlLocale)} {tx('đ', 'VND')}
+              {invoice.totalAmount.toLocaleString(intlLocale)}đ
             </p>
           </div>
         </div>

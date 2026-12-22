@@ -4,12 +4,12 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { apiClient } from '../../lib/apiClient';
 import { ServiceInvoiceResponse } from '../../lib/invoice-types';
-import { useI18n, getStoredLocale } from '@/app/lib/i18n';
+import { useI18n, getStoredLocale, localizeSystemPlanName } from '@/app/lib/i18n';
 import LanguageToggle from '../../components/LanguageToggle';
 import { RotateCcw, Eye, ReceiptText } from 'lucide-react';
 
 export default function ManagerInvoiceHistoryPage() {
-  const { tx, intlLocale } = useI18n();
+  const { locale, tx, intlLocale } = useI18n();
   const [invoices, setInvoices] = useState<ServiceInvoiceResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -148,9 +148,9 @@ export default function ManagerInvoiceHistoryPage() {
                           {invoice.ownerUsername ? `@${invoice.ownerUsername}` : tx('Chưa liên kết tài khoản chủ hộ', 'No owner account linked')}
                         </p>
                       </td>
-                      <td className="px-5 py-4 font-bold text-slate-900">{invoice.planName}</td>
+                      <td className="px-5 py-4 font-bold text-slate-900">{localizeSystemPlanName(invoice.planName, undefined, locale)}</td>
                       <td className="px-5 py-4 text-slate-600">{invoice.duration} {tx('tháng', invoice.duration === 1 ? 'month' : 'months')}</td>
-                      <td className="px-5 py-4 font-black text-slate-900">{invoice.totalAmount.toLocaleString(intlLocale)} {tx('đ', 'VND')}</td>
+                      <td className="px-5 py-4 font-black text-slate-900">{invoice.totalAmount.toLocaleString(intlLocale)}đ</td>
                       <td className="px-5 py-4">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${
                           invoice.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' :

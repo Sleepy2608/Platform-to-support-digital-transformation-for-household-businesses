@@ -8,11 +8,11 @@ import ScrollReveal from '../../components/ScrollReveal';
 import LanguageToggle from '../../components/LanguageToggle';
 import { saveAuthData } from '../../lib/apiClient';
 import { getLoginRedirectPath, type AppRole } from '../../lib/roles';
-import { useI18n } from '@/app/lib/i18n';
+import { localizeSystemErrorMessage, useI18n } from '@/app/lib/i18n';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { tx } = useI18n();
+  const { locale, tx } = useI18n();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -39,7 +39,11 @@ export default function AdminLoginPage() {
       const resData = await response.json();
 
       if (!response.ok) {
-        throw new Error(resData.message || tx('Đăng nhập không thành công', 'Sign in failed'));
+        throw new Error(
+          resData.message
+            ? localizeSystemErrorMessage(resData.message, locale)
+            : tx('Đăng nhập không thành công', 'Sign in failed'),
+        );
       }
 
       if (resData.success && resData.data) {
