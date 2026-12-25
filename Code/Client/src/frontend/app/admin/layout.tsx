@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { LayoutDashboard, Users, LogOut, Store, Menu, X, Database, BadgeDollarSign, UserCircle, Boxes, FileText, BarChart3, FileCog, MessageSquare, KeyRound } from 'lucide-react';
+import { LayoutDashboard, Users, LogOut, Store, Menu, X, Database, BadgeDollarSign, UserCircle, Boxes, FileText, BarChart3, FileCog, MessageSquare, KeyRound, Globe } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { clearAuth, getAccessToken, getAuthItem } from '../lib/apiClient';
@@ -202,10 +202,13 @@ export default function AdminLayout({
               </nav>
             </div>
 
-            {/* Language & Logout */}
+            {/* Language Tab & Logout */}
             <div className="p-6 pt-4 border-t border-zinc-800/80 shrink-0 space-y-2">
-              <div className="flex items-center justify-between px-2 py-1">
-                <span className="text-xs font-medium text-zinc-400">{t('lang.label')}</span>
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-800/60 border border-zinc-700/60">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Globe className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <span className="text-xs font-semibold text-zinc-300 truncate">{t('lang.label')}</span>
+                </div>
                 <LanguageToggle variant="dark" size="sm" showIcon={false} />
               </div>
               <button

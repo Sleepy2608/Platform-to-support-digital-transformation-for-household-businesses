@@ -8,7 +8,7 @@ import {
   AlertTriangle, LogOut, Menu, X, ChevronRight,
   Shield, Users, PackageOpen, ReceiptText, ListOrdered, BellRing, UserSearch,
   Building2, ShieldCheck, ClipboardList, ShoppingCart, Warehouse, TrendingUp,
-  History, BookOpen, MessageSquare, Zap, FileBarChart,
+  History, BookOpen, MessageSquare, Zap, FileBarChart, Globe,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -490,10 +490,13 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
               </nav>
             </div>
 
-            {/* Footer / Language & Logout */}
+            {/* Footer / Language Tab & Logout */}
             <div className="px-5 py-3 border-t border-slate-100 shrink-0 space-y-1.5">
-              <div className="flex items-center justify-between px-3.5 py-1.5">
-                <span className="text-xs font-medium text-slate-500">{t('lang.label')}</span>
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/80">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Globe className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span className="text-xs font-semibold text-slate-600 truncate">{t('lang.label')}</span>
+                </div>
                 <LanguageToggle variant="light" size="sm" showIcon={false} />
               </div>
               <Link
