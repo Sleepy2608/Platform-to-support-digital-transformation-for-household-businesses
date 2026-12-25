@@ -31,7 +31,7 @@ Nhân viên cửa hàng được Chủ hộ kinh doanh tạo tài khoản và ph
 > Nhân viên nên bấm vào biểu tượng Avatar ở góc phải trên cùng và chọn **Đổi mật khẩu** để bảo mật tài khoản cá nhân trong ca làm việc.
 
 ### 2.2 Chuyển đổi ngôn ngữ giao diện (`VI | EN`)
-- Nhân viên có thể chuyển giao diện bán hàng POS, Fast Sales, tra cứu tồn kho và hóa đơn PDF giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** bằng nút **`VI | EN`** ở cuối thanh Sidebar (Desktop) hoặc thanh Header trên cùng (Mobile).
+- Nhân viên có thể chuyển giao diện bán hàng POS, Fast Sales, tra cứu tồn kho và hóa đơn PDF giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** bằng cách chọn mục **Cài đặt hiển thị** trên thanh Sidebar (`/employee/account#settings`).
 
 ---
 

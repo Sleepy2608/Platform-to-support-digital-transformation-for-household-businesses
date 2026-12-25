@@ -47,7 +47,7 @@ Owner là vai trò trung tâm của nền tảng, có quyền quản lý sản p
    - phương pháp tính thuế / báo cáo kế toán
 
 ### 2.4 Chuyển đổi ngôn ngữ giao diện (`VI | EN`)
-- Chủ hộ có thể chuyển toàn bộ giao diện quản lý, báo cáo, sổ sách TT88 và hóa đơn PDF giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** bằng nút **`VI | EN`** ở cuối thanh Sidebar bên trái (hoặc góc trên bên phải trên giao diện di động).
+- Chủ hộ có thể chuyển toàn bộ giao diện quản lý, báo cáo, sổ sách TT88 và hóa đơn PDF giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** bằng cách chọn tab **Cài đặt hiển thị** trên thanh Sidebar (`/owner/account#settings`).
 - Lựa chọn ngôn ngữ được lưu tự động trên trình duyệt cho các lần đăng nhập tiếp theo.
 
 ---

@@ -31,7 +31,7 @@ Vai trò Manager hiện chịu trách nhiệm hỗ trợ vận hành nền tản
 4. Sau khi đăng nhập, hệ thống điều hướng vào dashboard quản lý phù hợp với quyền `MANAGER`.
 
 ### 2.3 Chuyển đổi ngôn ngữ giao diện (`VI | EN`)
-- Tại góc trên bên phải thanh Header của các màn hình `/manager`, `/manager/analytics`, `/manager/invoices`, `/manager/feedback` và `/manager/coupons`, Manager có thể bấm nút **`VI | EN`** để chuyển đổi tức thì toàn bộ giao diện giữa Tiếng Việt và Tiếng Anh.
+- Tại thanh Header của các màn hình `/manager`, `/manager/analytics`, `/manager/invoices`, `/manager/feedback` và `/manager/coupons`, Manager có thể bấm nút **Cài đặt** (`/manager/settings`) để chuyển đổi tức thì toàn bộ giao diện giữa Tiếng Việt (`VI`) và Tiếng Anh (`EN`).
 
 ---
 

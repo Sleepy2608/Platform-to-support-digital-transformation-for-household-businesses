@@ -36,7 +36,7 @@ Quản trị viên hệ thống nắm giữ quyền hạn cao nhất (Super Admi
 > - Tuyệt đối không chia sẻ tài khoản hoặc mã JWT token cho người khác.
 
 ### 2.3 Chuyển đổi ngôn ngữ giao diện (`VI | EN`)
-- Quản trị viên có thể chuyển đổi ngôn ngữ giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** ngay tại góc trên bên phải màn hình `/admin/login`, hoặc ở cuối thanh Sidebar tối (Desktop) và thanh Header trên cùng (Mobile) trong toàn bộ Admin Portal.
+- Quản trị viên có thể chuyển đổi ngôn ngữ giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** ngay tại góc trên bên phải màn hình `/admin/login`, hoặc mở mục **Cài đặt** (`/admin/settings`) trên thanh Sidebar trong Admin Portal.
 
 ---
 

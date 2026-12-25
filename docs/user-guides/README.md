@@ -50,9 +50,10 @@ Thư mục `docs/user-guides` chứa toàn bộ tài liệu hướng dẫn vận
 ### 3.3 Chuyển đổi Ngôn ngữ Giao diện (`VI | EN`)
 Hệ thống hỗ trợ chuyển đổi tức thì giữa **Tiếng Việt (`VI`)** và **Tiếng Anh (`EN`)** trên toàn bộ giao diện cho cả 4 vai trò:
 - **Trang chủ & Xác thực:** Sử dụng nút **`VI | EN`** trên thanh điều hướng (`Navbar`) hoặc góc trên bên phải các trang `/login`, `/register`, `/forgot-password`, `/verify-email`, `/admin/login`, và thanh header Onboarding.
-- **Owner / Employee / Admin:** Sử dụng nút **`VI | EN`** ở cuối thanh Sidebar (Desktop) hoặc thanh Header trên cùng (Mobile).
-- **Manager:** Sử dụng nút **`VI | EN`** ở góc phải thanh Header trên các trang `/manager/*`.
-- Ngôn ngữ đã chọn được tự động lưu trên trình duyệt (`localStorage`), giữ nguyên khi tải lại trang và áp dụng cho cả định dạng số, ngày giờ, tiền tệ (`₫`/`VND`) và hóa đơn PDF xuất ra. Xem chi tiết kỹ thuật tại [i18n-guide.md](../system-implementation/i18n-guide.md).
+- **Owner / Employee:** Chọn tab **Cài đặt hiển thị** (`Display Settings`) trên thanh Sidebar (`/owner/account#settings`, `/employee/account#settings`) để đổi ngôn ngữ `VI | EN` (khu vực này cũng đã sẵn sàng cho chế độ Dark Mode về sau).
+- **Admin:** Chọn mục **Cài đặt** (`Settings`) trên thanh Sidebar (`/admin/settings`).
+- **Manager:** Chọn nút **Cài đặt** (`Settings`) trên thanh Header (`/manager/settings`).
+- Ngôn ngữ đã chọn được tự động lưu trên trình duyệt (`localStorage`), giữ nguyên khi tải lại trang và áp dụng cho cả định dạng số, ngày giờ, tiền tệ (`0đ`) và hóa đơn PDF xuất ra. Xem chi tiết kỹ thuật tại [i18n-guide.md](../system-implementation/i18n-guide.md).
 
 ---
 

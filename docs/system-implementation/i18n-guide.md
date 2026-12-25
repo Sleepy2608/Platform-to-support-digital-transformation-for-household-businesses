@@ -21,21 +21,22 @@ Toàn bộ giao diện Frontend của nền tảng HBDT trước phiên bản `1
 ## 2. Giải pháp đề xuất (Proposed Feature)
 
 Xây dựng hệ thống **i18n nhẹ, không phụ thuộc thư viện ngoài và không làm thay đổi cấu trúc URL** cho toàn bộ ứng dụng Next.js:
-- Cung cấp nút chuyển đổi nhanh **`VI | EN`** (`LanguageToggle`) với 2 chủ đề `light` và `dark` đặt đồng bộ ở Navbar trang chủ, tất cả các trang xác thực (`/login`, `/register`, `/forgot-password`, `/verify-email`, `/admin/login`), Onboarding và toàn bộ 4 cổng vai trò.
+- Cung cấp nút chuyển đổi nhanh **`VI | EN`** (`LanguageToggle`) cố định trên thanh điều hướng trang chủ (`Navbar`), các trang xác thực (`/login`, `/register`, `/forgot-password`, `/verify-email`, `/admin/login`) và Onboarding.
+- Bên trong 4 cổng làm việc (**Owner, Employee, Manager, Admin**), chuyển đổi ngôn ngữ được gom gọn vào tab/trang **Cài đặt hiển thị** (`WorkspaceSettingsView`) kèm khu vực Giao diện (`Light / Dark Mode` sẵn sàng mở rộng về sau), giữ sidebar/header gọn gàng.
 - Lưu lựa chọn ngôn ngữ vào `localStorage` (`hbdt-locale`), đồng bộ tức thời giữa các tab trình duyệt, tự động cập nhật `<html lang="vi|en">` và tiêu đề tab trình duyệt (`document.title`).
-- Chuyển đổi đầy đủ 100% giao diện: **56 trang (`page.tsx`)**, **6 layout**, **3 trang hệ thống** (`error`, `not-found`, `loading`), **~40 shared components**, tài liệu pháp lý/Thông tư 88, các ViewModel kiểm tra dữ liệu và xuất hóa đơn PDF (`sales-invoice-pdf.ts`).
-- Tự động chuyển định dạng số, ngày giờ (`vi-VN` ↔ `en-US`) và hậu tố tiền tệ (`đ`/`₫` ↔ `VND`).
+- Chuyển đổi đầy đủ 100% giao diện: **58 trang (`page.tsx`)**, **6 layout**, **3 trang hệ thống** (`error`, `not-found`, `loading`), **~40 shared components**, tài liệu pháp lý/Thông tư 88, các ViewModel kiểm tra dữ liệu và xuất hóa đơn PDF (`sales-invoice-pdf.ts`).
+- Tự động chuyển định dạng số, ngày giờ (`vi-VN` ↔ `en-US`) và giữ định dạng tiền tệ đồng nhất hậu tố `đ` (`0đ`, `199,000đ`).
 
 ---
 
 ## 3. Đối tượng thụ hưởng chính (Target Users)
 
-| Vai trò | Vị trí nút chuyển đổi `VI \| EN` | Phạm vi áp dụng |
+| Vai trò | Vị trí chuyển đổi ngôn ngữ `VI \| EN` | Phạm vi áp dụng |
 |---|---|---|
-| **Chủ hộ kinh doanh (`Owner`)** | Chân sidebar & thanh header di động (`app/owner/layout.tsx`) | 21 trang quản trị cửa hàng, POS, kho, sổ sách TT88, báo cáo, nhân viên, gói thuê bao |
-| **Nhân viên bán hàng (`Employee`)** | Chân sidebar & thanh header di động (`app/employee/layout.tsx`) | 10 trang bán hàng POS, Fast Sales, đơn hàng, tồn kho, khách hàng, tài khoản |
-| **Quản lý cửa hàng / Nền tảng (`Manager`)** | Thanh header trên cùng các trang `/manager/*` | 6 trang giám sát hộ kinh doanh, phân tích nền tảng, mã giảm giá, hỗ trợ, hóa đơn dịch vụ |
-| **Quản trị viên hệ thống (`Admin`)** | Chân sidebar tối, header di động (`app/admin/layout.tsx`) & `/admin/login` | 13 trang quản trị tổng quan, tài khoản, gói cước, tính năng, mẫu báo cáo, seed data |
+| **Chủ hộ kinh doanh (`Owner`)** | Mục **Cài đặt hiển thị** trên sidebar (`app/owner/layout.tsx` → `/owner/account#settings`) | 21 trang quản trị cửa hàng, POS, kho, sổ sách TT88, báo cáo, nhân viên, gói thuê bao |
+| **Nhân viên bán hàng (`Employee`)** | Mục **Cài đặt hiển thị** trên sidebar (`app/employee/layout.tsx` → `/employee/account#settings`) | 10 trang bán hàng POS, Fast Sales, đơn hàng, tồn kho, khách hàng, tài khoản |
+| **Quản lý cửa hàng / Nền tảng (`Manager`)** | Nút **Cài đặt** trên header → trang `/manager/settings` | 7 trang giám sát hộ kinh doanh, phân tích nền tảng, mã giảm giá, hỗ trợ, hóa đơn dịch vụ, cài đặt |
+| **Quản trị viên hệ thống (`Admin`)** | Mục **Cài đặt** trên sidebar tối (`app/admin/layout.tsx` → `/admin/settings`) & `/admin/login` | 14 trang quản trị tổng quan, tài khoản, gói cước, tính năng, mẫu báo cáo, seed data, cài đặt |
 | **Khách truy cập / Onboarding** | `Navbar` (desktop & mobile), góc trên bên phải các trang Auth & `onboarding/layout.tsx` | Trang chủ, Đăng nhập, Đăng ký, Quên mật khẩu, Xác thực OTP, Onboarding, 404/Error |
 
 ---
@@ -56,10 +57,14 @@ Xây dựng hệ thống **i18n nhẹ, không phụ thuộc thư viện ngoài v
 ```text
 Code/Client/src/frontend/app/
 ├── components/
-│   └── LanguageToggle.tsx          # Component nút chuyển đổi VI | EN (light/dark, sm/md)
+│   ├── LanguageToggle.tsx          # Component nút chuyển đổi VI | EN (light/dark, sm/md)
+│   └── WorkspaceSettingsView.tsx   # Màn hình Cài đặt hiển thị dùng chung (Ngôn ngữ + Giao diện/Dark Mode)
+├── admin/settings/page.tsx         # Trang Cài đặt hiển thị cho Admin
+├── manager/settings/page.tsx       # Trang Cài đặt hiển thị cho Manager
 └── lib/i18n/
     ├── types.ts                    # Locale ('vi' | 'en'), hằng số storage key
     ├── core.ts                     # translate(), interpolate(), formatters, parity report
+    ├── systemLabels.ts             # Chuẩn hóa nhãn hệ thống (gói, thuế, tính năng, TT88) giữ nguyên dữ liệu user
     ├── I18nContext.tsx             # I18nProvider (useSyncExternalStore) & hook useI18n()
     ├── index.ts                    # Barrel export
     └── dictionaries/
