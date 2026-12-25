@@ -31,25 +31,16 @@ export default function WorkspaceSettingsView({
     value: Locale;
     code: string;
     name: string;
-    description: string;
   }> = [
     {
       value: 'vi',
       code: 'VI',
       name: 'Tiếng Việt',
-      description: tx(
-        'Ngôn ngữ mặc định cho toàn bộ hệ thống và báo cáo Thông tư 88.',
-        'Default language for system menus and Circular 88 ledgers.',
-      ),
     },
     {
       value: 'en',
       code: 'EN',
       name: 'English',
-      description: tx(
-        'Chuyển toàn bộ giao diện hệ thống sang tiếng Anh; giữ nguyên dữ liệu bạn đã nhập.',
-        'Switch all system UI to English while preserving your entered data.',
-      ),
     },
   ];
 
@@ -124,23 +115,18 @@ export default function WorkspaceSettingsView({
                 type="button"
                 onClick={() => setLocale(option.value)}
                 aria-pressed={active}
-                className={`text-left rounded-2xl border p-4 transition-all cursor-pointer flex items-start justify-between gap-3 ${optionClass}`}
+                className={`text-left rounded-2xl border p-4 transition-all cursor-pointer flex items-center justify-between gap-3 ${optionClass}`}
               >
-                <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0">
                   <span
                     className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black tracking-wide ${badgeClass}`}
                   >
                     {option.code}
                   </span>
-                  <div className="min-w-0">
-                    <p className={`text-sm font-bold ${titleClass}`}>{option.name}</p>
-                    <p className={`text-xs mt-1 leading-relaxed ${subtitleClass}`}>
-                      {option.description}
-                    </p>
-                  </div>
+                  <p className={`text-sm font-bold truncate ${titleClass}`}>{option.name}</p>
                 </div>
                 <span
-                  className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                  className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                     active
                       ? isDark
                         ? 'bg-white border-white text-zinc-950'
