@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Download, Receipt, Loader2, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Download, Receipt, Loader2, AlertCircle, Shield } from 'lucide-react';
 import { apiClient } from '../../../lib/apiClient';
 import { ServiceInvoiceResponse } from '../../../lib/invoice-types';
 import { useI18n, getStoredLocale, localizeSystemPlanName } from '@/app/lib/i18n';
@@ -87,7 +87,30 @@ export default function ManagerInvoiceDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100/70 p-4 sm:p-8 lg:p-10 select-none" style={{ cursor: 'default' }}>
+    <div className="min-h-screen bg-slate-100/70 select-none" style={{ cursor: 'default' }}>
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-md shadow-xs">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/manager/invoices"
+              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {tx('Danh sách hóa đơn', 'Invoice List')}
+            </Link>
+            <div className="h-5 w-px bg-slate-200" />
+            <div className="flex items-center gap-2.5">
+              <div className="rounded-xl bg-slate-900 p-2 text-white shadow-xs">
+                <Shield className="h-5 w-5" />
+              </div>
+              <span className="text-base font-bold tracking-tight text-slate-900">MANAGER</span>
+            </div>
+          </div>
+          <LanguageToggle variant="light" size="sm" />
+        </div>
+      </header>
+
+      <div className="p-4 sm:p-8 lg:p-10">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Page Title Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
@@ -119,7 +142,6 @@ export default function ManagerInvoiceDetailPage() {
             >
               <Download className="w-4 h-4" /> {tx('Tải hóa đơn PDF', 'Download PDF')}
             </button>
-            <LanguageToggle variant="light" size="sm" />
           </div>
         </div>
 
@@ -189,6 +211,7 @@ export default function ManagerInvoiceDetailPage() {
             </p>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );
