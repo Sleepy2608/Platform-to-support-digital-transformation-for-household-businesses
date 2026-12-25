@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -227,12 +227,12 @@ export default function BusinessProfilePage() {
     setError,
     formState: { errors },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema as any),
+    resolver: zodResolver(schema) as unknown as Resolver<FormValues>,
     defaultValues: {
       businessInfo: {
         businessName: '',
         taxCode: '',
-        businessType: '' as any,
+        businessType: '' as FormValues['businessInfo']['businessType'],
         provinceCode: '',
         districtCode: '',
         wardCode: '',
@@ -301,7 +301,7 @@ export default function BusinessProfilePage() {
     setSubmitError('');
     setSubmitting(true);
     try {
-      const response = await saveBusinessProfile(data as any);
+      const response = await saveBusinessProfile(data as unknown as Parameters<typeof saveBusinessProfile>[0]);
       // Lưu businessId vào sessionStorage
       sessionStorage.setItem('businessId', String(response.id));
       sessionStorage.setItem('isRegisteringOnboarding', 'true');

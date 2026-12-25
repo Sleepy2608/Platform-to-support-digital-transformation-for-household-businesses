@@ -87,9 +87,8 @@ jobs:
         continue-on-error: true
         run: npm audit --audit-level=high
 
-      - name: Run ESLint (advisory until pre-existing errors are cleared)
+      - name: Run ESLint
         working-directory: Code/Client/src/frontend
-        continue-on-error: true
         run: npm run lint
 
       - name: TypeScript type check
