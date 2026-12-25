@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 public class JwtTokenProvider {
 
     private static final Logger logger = LoggerFactory.getLogger(JwtTokenProvider.class);
+    static final int MAX_TOKEN_LENGTH = 4096;
 
     private final SecretKey jwtSecretKey;
     private final long jwtAccessExpirationMs;
@@ -96,6 +97,7 @@ public class JwtTokenProvider {
      * Extract username (subject) from JWT token.
      */
     public String getUsernameFromToken(String token) {
+        validateTokenBounds(token);
         return Jwts.parser()
                 .verifyWith(jwtSecretKey)
                 .build()
@@ -109,6 +111,7 @@ public class JwtTokenProvider {
      */
     public boolean validateToken(String token) {
         try {
+            validateTokenBounds(token);
             Jwts.parser()
                     .verifyWith(jwtSecretKey)
                     .build()
@@ -121,8 +124,17 @@ public class JwtTokenProvider {
         } catch (UnsupportedJwtException ex) {
             logger.error("Unsupported JWT token: {}", ex.getMessage());
         } catch (IllegalArgumentException ex) {
-            logger.error("JWT claims string is empty: {}", ex.getMessage());
+            logger.error("JWT validation failed: {}", ex.getMessage());
         }
         return false;
+    }
+
+    private void validateTokenBounds(String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("JWT token is empty");
+        }
+        if (token.length() > MAX_TOKEN_LENGTH) {
+            throw new IllegalArgumentException("JWT token exceeds maximum allowed length");
+        }
     }
 }
