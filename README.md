@@ -86,13 +86,13 @@
 | :--- | :--- |
 | **Administrator (ADMIN)** | Quản trị hệ thống: quản lý tài khoản Owner/Manager, bảng giá gói thuê bao, cấu hình hệ thống & AI, biểu mẫu báo cáo tài chính, danh mục quy tắc thuế và phiên bản chính sách (Tax Policy Versioning), thông báo toàn hệ thống, xử lý phản hồi, Platform Analytics |
 | **Manager (MANAGER)** | Quản lý vận hành nền tảng: duyệt hồ sơ hộ kinh doanh, hỗ trợ/đối soát gói thuê bao, theo dõi revenue ledger, stock import và bookkeeping, xử lý phản hồi |
-| **Owner (BUSINESS_OWNER)** | Chủ hộ kinh doanh: toàn quyền nghiệp vụ trong hộ của mình — sản phẩm, kho, khách hàng, công nợ, đơn hàng, nhân viên, doanh thu, kiểm tra & phê duyệt sổ kế toán và nghĩa vụ thuế |
+| **Owner (BUSINESS_OWNER)** | Chủ hộ kinh doanh: toàn quyền nghiệp vụ trong hộ của mình: sản phẩm, kho, khách hàng, công nợ, đơn hàng, nhân viên, doanh thu, kiểm tra & phê duyệt sổ kế toán và nghĩa vụ thuế |
 | **Employee (EMPLOYEE)** | Nhân viên cửa hàng: tạo đơn tại quầy, in hoá đơn, ghi nợ, xác nhận/từ chối đơn nháp do AI tạo, nhận thông báo thời gian thực |
 | **Khách hàng** | Không có tài khoản trên hệ thống; tương tác gián tiếp qua Zalo/điện thoại hoặc được nhân viên thao tác đại diện |
 
 ### 4. Nguyên tắc thiết kế
 
-- **Human-in-the-loop**: AI chỉ tạo đơn nháp; Tax Engine đề xuất nghĩa vụ thuế dự kiến — luôn có nhân viên/chủ hộ (Owner) kiểm tra và phê duyệt trước khi ghi nhận chính thức.
+- **Human-in-the-loop**: AI chỉ tạo đơn nháp; Tax Engine đề xuất nghĩa vụ thuế dự kiến: luôn có nhân viên/chủ hộ (Owner) kiểm tra và phê duyệt trước khi ghi nhận chính thức.
 - **Fallback thủ công**: khi AI không khả dụng, hệ thống vẫn bán hàng và nhập đơn bình thường.
 - **Cách ly dữ liệu (multi-tenant)**: mỗi hộ kinh doanh là một tenant độc lập; `businessId` luôn suy ra từ token, không tin dữ liệu do client gửi lên.
 - **Tuân thủ pháp lý (Compliance)**: tự động hoá 3 mẫu sổ **S1-HKD** (doanh thu), **S2-HKD** (kho hàng) và **S4-HKD** (nghĩa vụ thuế) theo Thông tư 88/2021/TT-BTC kết hợp chính sách thuế Hộ kinh doanh 2026 và đề án chuyển đổi số quản lý thuế theo Quyết định 3389/QĐ-BTC.
@@ -109,19 +109,19 @@
 
 | # | Tính năng | Mô tả |
 | :---: | :--- | :--- |
-| 1 | **Trợ lý AI Đặt hàng** | Nhập hoặc nhắn tin bằng tiếng Việt tự nhiên, AI đọc hiểu và tạo đơn hàng nháp. Nhân viên chỉ cần kiểm tra, sửa hoặc xác nhận — AI không khả dụng vẫn nhập đơn tay bình thường. |
+| 1 | **Trợ lý AI Đặt hàng** | Nhập hoặc nhắn tin bằng tiếng Việt tự nhiên, AI đọc hiểu và tạo đơn hàng nháp. Nhân viên chỉ cần kiểm tra, sửa hoặc xác nhận: AI không khả dụng vẫn nhập đơn tay bình thường. |
 | 2 | **Bán hàng tại quầy (POS)** | Tạo đơn cực nhanh: tìm sản phẩm tức thời, chọn số lượng, gán khách hàng, xác nhận hoặc huỷ đơn. Giao diện Fast Sales tối ưu cho điện thoại. |
 | 3 | **Hoá đơn & In ấn** | In hoặc xuất hoá đơn bán hàng ra PDF theo mẫu có sẵn, lưu toàn bộ lịch sử đơn để tra cứu và gửi lại cho khách khi cần. |
-| 4 | **Kế toán Thông tư 88 & Tax Engine 2026** | Tự động ghi sổ S1-HKD (doanh thu), S2-HKD (kho hàng) và S4-HKD (nghĩa vụ thuế); tính toán thuế GTGT & TNCN theo ngưỡng 500tr/3 tỷ, hỗ trợ phiên bản quy tắc thuế (Tax Rule Versioning), quy trình duyệt – sửa – từ chối báo cáo của Owner và xuất file Excel/PDF. |
-| 5 | **Nhập – Xuất – Tồn kho** | Lập phiếu nhập kho, theo dõi tồn theo nhiều đơn vị tính, tự động trừ kho khi xác nhận đơn, hoàn kho khi huỷ đơn và cảnh báo hàng sắp hết. |
-| 6 | **Công nợ khách hàng** | Bán chịu và thu nợ theo từng đợt, mọi biến động nợ đều được ghi nhật ký, tự hoàn nợ khi huỷ đơn — không còn thất lạc sổ nợ. |
+| 4 | **Kế toán Thông tư 88 & Tax Engine 2026** | Tự động ghi sổ S1-HKD (doanh thu), S2-HKD (kho hàng) và S4-HKD (nghĩa vụ thuế); tính toán thuế GTGT & TNCN theo ngưỡng 500tr/3 tỷ, hỗ trợ phiên bản quy tắc thuế (Tax Rule Versioning), quy trình duyệt - sửa - từ chối báo cáo của Owner và xuất file Excel/PDF. |
+| 5 | **Nhập - Xuất - Tồn kho** | Lập phiếu nhập kho, theo dõi tồn theo nhiều đơn vị tính, tự động trừ kho khi xác nhận đơn, hoàn kho khi huỷ đơn và cảnh báo hàng sắp hết. |
+| 6 | **Công nợ khách hàng** | Bán chịu và thu nợ theo từng đợt, mọi biến động nợ đều được ghi nhật ký, tự hoàn nợ khi huỷ đơn: không còn thất lạc sổ nợ. |
 | 7 | **Khách hàng & Lịch sử mua** | Lưu hồ sơ khách hàng, tra cứu toàn bộ lịch sử mua hàng và số dư công nợ hiện tại của từng khách chỉ trong vài giây. |
 | 8 | **Sản phẩm, Đơn vị tính & Giá bán** | Quản lý danh mục, ảnh sản phẩm, nhiều đơn vị tính với tỷ lệ quy đổi và quy tắc giá linh hoạt; nhập danh mục hàng loạt từ file Excel. |
-| 9 | **Báo cáo & Phân tích** | Doanh thu theo ngày/tuần/tháng, biểu đồ trực quan, lọc theo khoảng ngày, thống kê mặt hàng bán chạy – bán chậm và công nợ còn lại. |
+| 9 | **Báo cáo & Phân tích** | Doanh thu theo ngày/tuần/tháng, biểu đồ trực quan, lọc theo khoảng ngày, thống kê mặt hàng bán chạy - bán chậm và công nợ còn lại. |
 | 10 | **Quản lý Nhân viên & Phân quyền** | Tạo tài khoản nhân viên, đặt lại mật khẩu, khoá/mở tài khoản. Bốn cấp quyền rõ ràng và dữ liệu tách biệt tuyệt đối theo từng hộ kinh doanh. |
 | 11 | **Gói thuê bao & Thanh toán SePay** | Chọn gói Miễn phí, Cơ bản hoặc VIP, gia hạn linh hoạt; tích hợp **Cổng thanh toán tự động SePay** (quét mã VietQR động, nhận diện webhook ngân hàng tức thời, tự động kích hoạt gói & sinh hóa đơn `ServiceInvoice`, real-time polling không cần tải lại trang) và mã ưu đãi **Bypass Key**. |
-| 12 | **Thông báo thời gian thực** | Chuông thông báo báo ngay khi AI tạo đơn nháp, khi đơn đổi trạng thái hoặc khi kho sắp hết hàng — không bỏ lỡ đơn nào. |
-| 13 | **Đa ngôn ngữ giao diện (`VI \| EN`)** | Nút chuyển đổi nhanh `VI \| EN` trên toàn bộ 56 trang và 4 cổng vai trò (Owner, Employee, Manager, Admin), tự động lưu lựa chọn, đồng bộ định dạng ngày/số/tiền tệ (`₫` ↔ `VND`) và xuất hóa đơn PDF theo ngôn ngữ đang chọn. |
+| 12 | **Thông báo thời gian thực** | Chuông thông báo báo ngay khi AI tạo đơn nháp, khi đơn đổi trạng thái hoặc khi kho sắp hết hàng: không bỏ lỡ đơn nào. |
+| 13 | **Đa ngôn ngữ giao diện (`VI \| EN`)** | Nút chuyển đổi nhanh `VI \| EN` trên toàn bộ 56 trang và 4 cổng vai trò (Owner, Employee, Manager, Admin), tự động lưu lựa chọn, đồng bộ định dạng ngày/số/tiền tệ (`0đ`) và xuất hóa đơn PDF theo ngôn ngữ đang chọn. |
 
 > Danh sách tính năng đã hoàn thành chi tiết theo từng Epic xem tại [`docs/project-progress-and-feature/feature.md`](docs/project-progress-and-feature/feature.md).
 
@@ -194,8 +194,8 @@ Hệ thống cung cấp các gói dịch vụ linh hoạt phù hợp với từn
 
 Project cấu hình `ddl-auto` khác nhau theo môi trường:
 
-- `dev`: dùng `update` — Hibernate tự đồng bộ bảng khớp với entity khi chạy local (phù hợp khi database cũ).
-- `prod`: dùng `validate` — chỉ kiểm tra database có khớp entity hay không, không tự ý thay đổi schema.
+- `dev`: dùng `update`: Hibernate tự đồng bộ bảng khớp với entity khi chạy local (phù hợp khi database cũ).
+- `prod`: dùng `validate`: chỉ kiểm tra database có khớp entity hay không, không tự ý thay đổi schema.
 
 Khi triển khai thực tế, thay đổi schema cần được quản lý bằng migration có version (ví dụ Flyway/Liquibase hoặc SQL migration được review).
 
@@ -294,6 +294,7 @@ Platform-to-support-digital-transformation-for-household-businesses/
 │   │   ├── templates/                            # Biểu mẫu sổ kế toán S1, S2, S4
 │   │   └── references/                           # Danh mục văn bản pháp lý chính thống
 │   ├── detailed-design/                          # Thiết kế chi tiết, ERD, sơ đồ
+│   ├── diagrams/                                 # 15 sơ đồ kiến trúc & UML (Dark + Light SVG)
 │   ├── final-report/                             # Báo cáo cuối cùng
 │   ├── installation-guide/                       # Hướng dẫn cài đặt
 │   ├── project-progress-and-feature/             # Tiến độ dự án và tính năng
@@ -327,6 +328,7 @@ Platform-to-support-digital-transformation-for-household-businesses/
 Tài liệu kỹ thuật mô tả kiến trúc hiện thực, tổ chức mã nguồn, bảo mật, các luồng nghiệp vụ, cấu hình, kiểm thử, đóng gói và căn cứ tuân thủ pháp lý:
 
 - [System Implementation Document](docs/system-implementation/system-implementation.md)
+- [Danh mục 15 sơ đồ kiến trúc & UML song song 2 theme (Dark + Light SVG)](docs/diagrams/README.md)
 - [Chính sách Thuế Hộ Kinh Doanh 2026 & Thiết kế Tax Engine](docs/compliance/tax-policy-2026.md)
 - [Quy định Kế toán Thông tư 88/2021/TT-BTC & Tự động hóa](docs/compliance/circular-88-2021-BTC.md)
 - [Quyết định 3389/QĐ-BTC: Phân loại HKD & Đề án Chuyển đổi quản lý thuế](docs/compliance/decision-3389-BTC.md)
@@ -337,7 +339,7 @@ Tài liệu kỹ thuật mô tả kiến trúc hiện thực, tổ chức mã ng
 
 ## Cách chạy (How to run)
 
-> Repo có sẵn **4 file `.bat`** ở thư mục gốc để chạy nhanh bằng cách double-click — xem **mục 4**. Cách chạy thủ công bằng IDE / dòng lệnh vẫn được giữ nguyên ở **mục 5 và 6**.
+> Repo có sẵn **4 file `.bat`** ở thư mục gốc để chạy nhanh bằng cách double-click: xem **mục 4**. Cách chạy thủ công bằng IDE / dòng lệnh vẫn được giữ nguyên ở **mục 5 và 6**.
 
 ### 1. Yêu cầu
 - **Intellij IDEA 2026.2**
@@ -374,19 +376,19 @@ Vào mục Edit Configurations -> Chọn Evironment variables -> Thêm file .env
 
 ### 4. Chạy nhanh bằng file `.bat` (khuyến nghị)
 
-Repo có sẵn **4 file script ở thư mục gốc** — chỉ cần **double-click**, không phải gõ lệnh:
+Repo có sẵn **4 file script ở thư mục gốc**: chỉ cần **double-click**, không phải gõ lệnh:
 
 | File | Chạy gì | Cần cài trước |
 | :--- | :--- | :--- |
-| `run-backend.bat` | Backend Spring Boot — cổng **8080** | **JDK 21** + biến môi trường `JAVA_HOME` |
-| `run-frontend.bat` | Frontend Next.js — cổng **3000** | **Node.js 20+** |
+| `run-backend.bat` | Backend Spring Boot: cổng **8080** | **JDK 21** + biến môi trường `JAVA_HOME` |
+| `run-frontend.bat` | Frontend Next.js: cổng **3000** | **Node.js 20+** |
 | `run-frontend-clean.bat` | Như trên nhưng **xóa `.next` + `node_modules`** rồi cài lại | **Node.js 20+** |
-| `run-ai.bat` | AI Service (FastAPI) — cổng **8000** | **Python 3.10+** |
+| `run-ai.bat` | AI Service (FastAPI): cổng **8000** | **Python 3.10+** |
 
 Script sẽ tự kiểm tra môi trường, tự chạy `npm install` nếu chưa có `node_modules`, và giữ cửa sổ lại khi có lỗi để bạn đọc thông báo.
 
-> **Ghi chú cho `run-ai.bat` — cần tải thư viện về máy:**
-> Lần chạy **đầu tiên** script sẽ tự tạo môi trường ảo riêng `Code\AI\.venv` (khoảng 50 MB) và **tải các thư viện cần thiết** (fastapi, uvicorn, pydantic, httpx, python-dotenv…) về máy. Vì vậy lần đầu **bắt buộc có kết nối Internet** và mất khoảng **1–2 phút**. Các lần sau chạy gần như tức thì vì đã dùng lại `.venv`.
+> **Ghi chú cho `run-ai.bat`: cần tải thư viện về máy:**
+> Lần chạy **đầu tiên** script sẽ tự tạo môi trường ảo riêng `Code\AI\.venv` (khoảng 50 MB) và **tải các thư viện cần thiết** (fastapi, uvicorn, pydantic, httpx, python-dotenv…) về máy. Vì vậy lần đầu **bắt buộc có kết nối Internet** và mất khoảng **1-2 phút**. Các lần sau chạy gần như tức thì vì đã dùng lại `.venv`.
 > Khi `requirements.txt` có thư viện mới, cài lại bằng: `run-ai.bat reinstall`.
 > Có thể bỏ qua bước này nếu không dùng tính năng AI Service.
 
@@ -430,7 +432,7 @@ npm run dev
   * Network: http://[IP_ADDRESS]/
 > Lưu ý: Trang đăng nhập vào Manager/Owner/Employee được chạy ở url `http://localhost:3000/login` còn trang Admin được chạy ở url `http://localhost:3000/admin/login`.
 > Cần chọn đúng trang đăng nhập để tránh bị báo lỗi 404 hoặc không tìm thấy trang, nếu không thấy thì xóa các file trong thư mục `.next` và `node_modules` rồi chạy lại `npm install`.
-> Thay vì xóa tay, có thể double-click `run-frontend-clean.bat` ở thư mục gốc — script làm đúng các bước này và hỏi xác nhận trước khi xóa.
+> Thay vì xóa tay, có thể double-click `run-frontend-clean.bat` ở thư mục gốc: script làm đúng các bước này và hỏi xác nhận trước khi xóa.
 
 ### 7. AI Service (cần cho tính năng AI tạo đơn nháp)
 

@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --no-warnings --test --experimental-strip-types tests/*.test.ts",
+    "test:coverage": "node --no-warnings --test --experimental-strip-types --experimental-test-coverage tests/*.test.ts",
     "test:low-stock": "node --no-warnings --test --experimental-strip-types tests/lowStockViewModel.test.ts",
     "test:current-stock": "node --no-warnings --test --experimental-strip-types tests/currentStockViewModel.test.ts",
     "test:adjustment": "node --no-warnings --test --experimental-strip-types tests/inventoryAdjustmentViewModel.test.ts",
