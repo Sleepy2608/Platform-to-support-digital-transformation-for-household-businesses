@@ -207,6 +207,25 @@ class FeedbackServiceTest {
                 .isInstanceOf(BadRequestException.class);
     }
 
+    @Test
+    void toResponse_handlesUnknownAndNullEnumValuesWithoutThrowing() {
+        Feedback legacy = feedback(9L, owner.getId(), "LEGACY_STATUS");
+        legacy.setFeedbackType("UNKNOWN_TYPE");
+        Feedback nullEnums = feedback(10L, owner.getId(), null);
+        nullEnums.setFeedbackType(null);
+        var pageable = PageRequest.of(0, 10);
+        when(feedbackRepository.searchAllFeedback(null, null, null, pageable))
+                .thenReturn(new PageImpl<>(List.of(legacy, nullEnums), pageable, 2));
+
+        var page = service.getAllFeedbacks(null, null, null, pageable);
+
+        assertThat(page.getContent()).hasSize(2);
+        assertThat(page.getContent().get(0).getFeedbackTypeLabel()).isEmpty();
+        assertThat(page.getContent().get(0).getStatusLabel()).isEmpty();
+        assertThat(page.getContent().get(1).getFeedbackTypeLabel()).isEmpty();
+        assertThat(page.getContent().get(1).getStatusLabel()).isEmpty();
+    }
+
     private static User user(Long id, String username, RoleType roleType, Long businessId) {
         return User.builder().id(id).username(username).fullName(username)
                 .email(username + "@example.com").businessId(businessId)
