@@ -55,8 +55,8 @@ export default function AdminProfilePage() {
         email: data.email ?? '',
         phone: data.phone ?? '',
       });
-    } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Lỗi kết nối máy chủ');
     } finally {
       setLoading(false);
     }
@@ -99,8 +99,8 @@ export default function AdminProfilePage() {
       localStorage.setItem('fullName', data.fullName ?? '');
       sessionStorage.setItem('fullName', data.fullName ?? '');
       window.dispatchEvent(new CustomEvent('admin-profile-updated', { detail: data }));
-    } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Lỗi kết nối máy chủ');
     } finally {
       setSavingInfo(false);
     }
@@ -138,8 +138,8 @@ export default function AdminProfilePage() {
       setPwData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setPwErrors({});
       setSuccessMsg('Đổi mật khẩu thành công!');
-    } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Lỗi kết nối máy chủ');
     } finally {
       setSavingPw(false);
     }
@@ -165,8 +165,8 @@ export default function AdminProfilePage() {
       }
       window.dispatchEvent(new CustomEvent('admin-profile-updated', { detail: data }));
       setSuccessMsg('Cập nhật ảnh đại diện thành công!');
-    } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Lỗi kết nối máy chủ');
     } finally {
       setUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';

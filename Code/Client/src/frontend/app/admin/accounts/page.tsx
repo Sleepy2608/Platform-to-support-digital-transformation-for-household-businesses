@@ -68,8 +68,8 @@ export default function AdminAccountsPage() {
         setAccounts(data.data);
         setFilteredAccounts(data.data);
       }
-    } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Lỗi kết nối máy chủ');
     } finally {
       setLoading(false);
     }
@@ -163,8 +163,8 @@ export default function AdminAccountsPage() {
       setIsAddOpen(false);
       resetForm();
       fetchAccounts();
-    } catch (err: any) {
-      setFormErrors({ submit: err.message || 'Lỗi xử lý yêu cầu' });
+    } catch (err: unknown) {
+      setFormErrors({ submit: err instanceof Error ? err.message : 'Lỗi xử lý yêu cầu' });
     } finally {
       setActionLoading(false);
     }
@@ -202,8 +202,8 @@ export default function AdminAccountsPage() {
       setIsEditOpen(false);
       resetForm();
       fetchAccounts();
-    } catch (err: any) {
-      setFormErrors({ submit: err.message || 'Lỗi xử lý yêu cầu' });
+    } catch (err: unknown) {
+      setFormErrors({ submit: err instanceof Error ? err.message : 'Lỗi xử lý yêu cầu' });
     } finally {
       setActionLoading(false);
     }
@@ -229,8 +229,8 @@ export default function AdminAccountsPage() {
       setIsDeleteOpen(false);
       setSelectedAccount(null);
       fetchAccounts();
-    } catch (err: any) {
-      setError(err.message || 'Lỗi xóa tài khoản');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Lỗi xóa tài khoản');
       setIsDeleteOpen(false);
     } finally {
       setActionLoading(false);

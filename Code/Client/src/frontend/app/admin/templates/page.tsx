@@ -384,7 +384,7 @@ export default function FinancialTemplateManagementPage() {
   const [versionModalTitle, setVersionModalTitle] = useState('');
   const [versionHistory, setVersionHistory] = useState<TemplateVersionItem[]>([]);
   const [currentVersionId, setCurrentVersionId] = useState<number | null>(null);
-  const [selectedVersionColumns, setSelectedVersionColumns] = useState<any[] | null>(null);
+  const [selectedVersionColumns, setSelectedVersionColumns] = useState<Array<{ key?: string; label?: string; type?: string; required?: boolean }> | null>(null);
 
   // ── Debounced search ──
   const [debouncedKeyword, setDebouncedKeyword] = useState('');
@@ -589,9 +589,9 @@ export default function FinancialTemplateManagementPage() {
       setChangeSummary('');
 
       // Parse existing columns configuration
-      const config = detail.currentConfigurationJson as any;
+      const config = detail.currentConfigurationJson as { fields?: Array<{ key?: string; label?: string; type?: ColumnConfigItem['type']; required?: boolean }> } | null;
       if (config && Array.isArray(config.fields) && config.fields.length > 0) {
-        const loaded: ColumnConfigItem[] = config.fields.map((f: any, idx: number) => ({
+        const loaded: ColumnConfigItem[] = config.fields.map((f, idx: number) => ({
           id: f.key || `col_${idx}`,
           key: f.key || `key_${idx}`,
           label: f.label || f.key || 'Cột không tên',
@@ -1137,7 +1137,7 @@ export default function FinancialTemplateManagementPage() {
                               <select
                                 value={col.type}
                                 onChange={(e) =>
-                                  handleUpdateColumnType(col.id, e.target.value as any)
+                                  handleUpdateColumnType(col.id, e.target.value as ColumnConfigItem['type'])
                                 }
                                 className="w-full bg-zinc-800/80 border border-zinc-700/60 rounded-lg px-2 py-1.5 text-xs text-zinc-200 outline-none focus:border-zinc-400 cursor-pointer"
                               >
@@ -1265,7 +1265,7 @@ export default function FinancialTemplateManagementPage() {
                 ) : (
                   versionHistory.map((ver) => {
                     const isCurrent = ver.id === currentVersionId;
-                    const config = ver.configurationJson as any;
+                    const config = ver.configurationJson as { fields?: Array<{ key?: string; label?: string; type?: string; required?: boolean }> } | null;
                     const fields = config?.fields || [];
                     const isExpanded = selectedVersionColumns === fields;
 
@@ -1348,7 +1348,7 @@ export default function FinancialTemplateManagementPage() {
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-zinc-800/40 text-zinc-300">
-                                {fields.map((f: any, fIdx: number) => (
+                                {fields.map((f, fIdx: number) => (
                                   <tr key={fIdx}>
                                     <td className="py-1.5 font-medium">{f.label || f.key}</td>
                                     <td className="py-1.5 font-mono text-[11px] text-zinc-400">
