@@ -1,0 +1,2 @@
+# False positive: synthetic 48-char hex literal used only in JwtTokenProviderTest unit test
+6b934568b8b91a532606859be2135f3e43881d58:Code/Server/src/test/java/com/hbdt/common/security/JwtTokenProviderTest.java:generic-api-key:11

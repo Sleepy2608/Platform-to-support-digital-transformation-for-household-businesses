@@ -8,13 +8,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JwtTokenProviderTest {
 
-    private static final String TEST_SECRET = "0123456789abcdef0123456789abcdef0123456789abcdef";
+    private static final String TEST_KEY = "hbdt-unit-test-key-".repeat(3);
 
     private JwtTokenProvider tokenProvider;
 
     @BeforeEach
     void setUp() {
-        tokenProvider = new JwtTokenProvider(TEST_SECRET, 60_000L, 120_000L);
+        tokenProvider = new JwtTokenProvider(TEST_KEY, 60_000L, 120_000L);
     }
 
     @Test
