@@ -7,13 +7,14 @@ import {
   Camera, Save, CheckCircle2, AlertCircle, Loader2,
   Eye, EyeOff, Phone, Shield, Calendar, ShieldCheck,
   Pencil, X, RefreshCw, Trash2, Crown, Building2,
-  Ban, ShieldAlert, Send, Clock,
+  Ban, ShieldAlert, Send, Clock, Settings,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient, clearAuth } from '../../lib/apiClient';
 import { useI18n, getStoredLocale } from '@/app/lib/i18n';
 import PaymentQrModal from '../../components/payment/PaymentQrModal';
 import Circular88PolicyCard from '../../components/legal/Circular88PolicyCard';
+import WorkspaceSettingsView from '../../components/WorkspaceSettingsView';
 import {
   type BusinessProfileResponse, type BusinessProfileRequest, type BusinessType,
   type ProvinceDto, type DistrictDto, type WardDto,
@@ -39,7 +40,7 @@ interface OwnerProfile {
   updatedAt: string;
 }
 
-type Tab = 'profile' | 'business-profile' | 'personal-info' | 'subscription' | 'consent' | 'danger';
+type Tab = 'profile' | 'business-profile' | 'personal-info' | 'subscription' | 'consent' | 'settings' | 'danger';
 type OtpTarget = 'email' | 'phone' | null;
 
 function resolveTabFromHash(hashString?: string): Tab {
@@ -50,6 +51,7 @@ function resolveTabFromHash(hashString?: string): Tab {
   if (clean === 'danger-zone' || clean === 'danger') return 'danger';
   if (clean === 'business-profile' || clean === 'business') return 'business-profile';
   if (clean === 'consent') return 'consent';
+  if (clean === 'settings' || clean === 'language' || clean === 'display' || clean === 'appearance') return 'settings';
   return 'profile';
 }
 
@@ -269,6 +271,7 @@ export default function OwnerAccountPage() {
     { id: 'personal-info', label: tx('Thông tin cá nhân', 'Personal Info'), icon: Lock },
     { id: 'subscription', label: tx('Gói đăng ký', 'Subscription'), icon: CreditCard },
     { id: 'consent', label: tx('Chính sách & Điều khoản', 'Policies & Terms'), icon: ShieldCheck },
+    { id: 'settings', label: tx('Cài đặt hiển thị', 'Display Settings'), icon: Settings },
     { id: 'danger', label: tx('Kiểm soát tài khoản', 'Account Control'), icon: AlertTriangle },
   ];
 
@@ -344,6 +347,7 @@ export default function OwnerAccountPage() {
               <SubscriptionTab profile={profile} onUpdated={loadProfile} />
             )}
             {activeTab === 'consent' && <ConsentTab />}
+            {activeTab === 'settings' && <WorkspaceSettingsView variant="light" embedded />}
             {activeTab === 'danger' && (
               <DangerTab router={router} />
             )}

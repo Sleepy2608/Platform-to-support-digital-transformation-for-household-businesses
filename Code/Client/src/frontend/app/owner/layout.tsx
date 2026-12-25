@@ -8,7 +8,7 @@ import {
   AlertTriangle, LogOut, Menu, X, ChevronRight,
   Shield, Users, PackageOpen, ReceiptText, ListOrdered, BellRing, UserSearch,
   Building2, ShieldCheck, ClipboardList, ShoppingCart, Warehouse, TrendingUp,
-  History, BookOpen, MessageSquare, Zap, FileBarChart, Globe,
+  History, BookOpen, MessageSquare, Zap, FileBarChart, Settings,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -16,7 +16,6 @@ import { apiClient, clearAuth, getAccessToken, getAuthItem } from '../lib/apiCli
 import { isOwner } from '../lib/roles';
 import { EntitlementProvider } from '../lib/EntitlementContext';
 import { useI18n, type TranslationKey } from '../lib/i18n';
-import LanguageToggle from '../components/LanguageToggle';
 import NotificationBell from '../components/NotificationBell';
 import BackToTop from '../components/BackToTop';
 
@@ -27,6 +26,7 @@ function getCleanHash(rawHash?: string): string {
   if (clean === 'plans' || clean === 'package') return 'subscription';
   if (clean === 'danger-zone') return 'danger';
   if (clean === 'business') return 'business-profile';
+  if (clean === 'language' || clean === 'display' || clean === 'appearance') return 'settings';
   return clean || 'profile';
 }
 
@@ -36,6 +36,7 @@ const ACCOUNT_NAV_ITEMS: Array<{ labelKey: TranslationKey; href: string; icon: L
   { labelKey: 'owner.nav.personalInfo', href: '/owner/account#personal-info', icon: Lock, hash: '#personal-info' },
   { labelKey: 'owner.nav.subscription', href: '/owner/account#subscription', icon: CreditCard, hash: '#subscription' },
   { labelKey: 'owner.nav.consent', href: '/owner/account#consent', icon: ShieldCheck, hash: '#consent' },
+  { labelKey: 'owner.nav.settings', href: '/owner/account#settings', icon: Settings, hash: '#settings' },
   { labelKey: 'owner.nav.dangerZone', href: '/owner/account#danger', icon: AlertTriangle, hash: '#danger' },
 ];
 
@@ -379,16 +380,13 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           </div>
           <span className="font-bold tracking-tight text-slate-900 text-sm">HBDT.DIGITAL</span>
         </div>
-        <div className="flex items-center gap-2">
-          <LanguageToggle variant="light" size="sm" showIcon={false} />
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-label={t('common.toggleMenu')}
-            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-          >
-            {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
+        <button
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          aria-label={t('common.toggleMenu')}
+          className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+        >
+          {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
       </div>
 
       {/* ── Sidebar Component ── */}
@@ -490,15 +488,8 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
               </nav>
             </div>
 
-            {/* Footer / Language Tab & Logout */}
-            <div className="px-5 py-3 border-t border-slate-100 shrink-0 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/80">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Globe className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="text-xs font-semibold text-slate-600 truncate">{t('lang.label')}</span>
-                </div>
-                <LanguageToggle variant="light" size="sm" showIcon={false} />
-              </div>
+            {/* Footer / Home & Logout */}
+            <div className="px-5 py-3 border-t border-slate-100 shrink-0 space-y-1">
               <Link
                 href="/"
                 className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 transition-colors"
