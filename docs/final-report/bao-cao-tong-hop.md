@@ -10,7 +10,7 @@
 | **Môn học** | Lập trình Java |
 | **Loại tài liệu** | Báo cáo tổng kết toàn bộ quá trình phát triển |
 | **Thời gian phát triển** | 22/07/2026 → 04/11/2026 |
-| **Tiến độ** | 14/14 Epic `Done` trên Jira — mức độ hoàn thành 100% |
+| **Tiến độ** | 14/14 Epic `Done` trên Jira: mức độ hoàn thành 100% |
 | **Ngày tổng hợp** | 29/11/2026 (Phiên bản v1.0.0 Production-Ready & Jira Automation) |
 
 ---
@@ -45,18 +45,18 @@ Các giải pháp POS/thương mại hiện có lại được thiết kế cho 
 - **Quản lý công nợ** với lịch sử giao dịch dài hạn.
 - **Trình độ số thấp** của chủ cửa hàng.
 
-Đa số hộ kinh doanh cũng **thiếu thiết bị**: chỉ có một chiếc điện thoại thông minh, không có máy tính, máy quét mã vạch, máy in hóa đơn, POS terminal hay ngăn kéo tiền — khiến các hệ thống POS nhiều thiết bị trở nên bất khả thi.
+Đa số hộ kinh doanh cũng **thiếu thiết bị**: chỉ có một chiếc điện thoại thông minh, không có máy tính, máy quét mã vạch, máy in hóa đơn, POS terminal hay ngăn kéo tiền: khiến các hệ thống POS nhiều thiết bị trở nên bất khả thi.
 
 Hệ quả: tính toán sai sót, xử lý đơn chậm, khó kiểm soát tồn kho, ghi nợ không nhất quán và **không có thông tin kinh doanh theo thời gian thực**.
 
 ### 1.2. Giải pháp
 
-Dự án xây dựng **Nền tảng hỗ trợ chuyển đổi số cho hộ kinh doanh (HBDT)** — hệ thống web tập trung dành riêng cho cửa hàng truyền thống, có thể dùng chỉ với **một chiếc điện thoại thông minh**:
+Dự án xây dựng **Nền tảng hỗ trợ chuyển đổi số cho hộ kinh doanh (HBDT)**: hệ thống web tập trung dành riêng cho cửa hàng truyền thống, có thể dùng chỉ với **một chiếc điện thoại thông minh**:
 
 - Giao diện **web responsive** (Next.js), dùng được trên điện thoại cho nhân viên bán hàng tại quầy (**Fast Sales UI**).
 - **Trợ lý AI** hiểu yêu cầu ngôn ngữ tự nhiên tiếng Việt (văn bản) → tự động sinh **đơn hàng nháp (Draft Order)** để nhân viên/chủ hộ xác nhận.
 - **Tự động ghi sổ kế toán** cho mọi giao dịch bán hàng, nhập kho và công nợ; tự tổng hợp và sinh **sổ/biểu mẫu theo Thông tư 88/2021/TT-BTC**.
-- **Báo cáo & phân tích** doanh thu, mặt hàng bán chạy, tồn kho thấp, công nợ còn lại — theo thời gian thực.
+- **Báo cáo & phân tích** doanh thu, mặt hàng bán chạy, tồn kho thấp, công nợ còn lại: theo thời gian thực.
 - Quản lý **gói thuê bao** (Subscription) và **phân quyền 4 cấp** (Admin → Manager → Owner → Employee).
 
 ### 1.3. Các nhóm người dùng (Actor)
@@ -78,8 +78,8 @@ Dự án xây dựng **Nền tảng hỗ trợ chuyển đổi số cho hộ kin
 | Thành phần | Công nghệ |
 |---|---|
 | **Backend** | Java 21 (LTS), Spring Boot 3.3, Spring Web, Spring Data JPA, Spring Security, Spring Validation, Spring Mail, `spring-dotenv`, Lombok, Maven |
-| **Xác thực & bảo mật** | JWT stateless (JJWT) — access token **15 phút**, refresh token **7 ngày**; BCrypt; RBAC 4 tầng (`@PreAuthorize` + `SecurityConfig`); rate limit bằng **bucket4j**; `AuditLoggingFilter` |
-| **Database** | MySQL 8.x — InnoDB, `utf8mb4` / `utf8mb4_0900_ai_ci` |
+| **Xác thực & bảo mật** | JWT stateless (JJWT): access token **15 phút**, refresh token **7 ngày**; BCrypt; RBAC 4 tầng (`@PreAuthorize` + `SecurityConfig`); rate limit bằng **bucket4j**; `AuditLoggingFilter` |
+| **Database** | MySQL 8.x: InnoDB, `utf8mb4` / `utf8mb4_0900_ai_ci` |
 | **Xuất báo cáo** | **Apache POI** (Excel) + **OpenPDF** (hóa đơn/PDF) |
 | **AI Service** | Python + **FastAPI** + Uvicorn + Pydantic + httpx; provider **B.ai** (Chat Completions) |
 | **Frontend** | Next.js 16.2.11 (App Router, Turbopack), React 19.2.4, TypeScript 5, Tailwind CSS 4, react-hook-form 7 + zod 4, framer-motion, lucide-react |
@@ -130,11 +130,11 @@ Hệ thống theo **kiến trúc phân tầng (Layered / Three-Tier)**, backend 
 | ADR | Quyết định | Lý do |
 |---|---|---|
 | ADR-001 | **Modular Monolith** cho backend nghiệp vụ (không microservices) | Toàn vẹn transaction cho checkout; đơn giản hoá phát triển/vận hành; phù hợp MVP |
-| ADR-002 | **AI Order Service tách khỏi** backend nghiệp vụ | Cô lập độ trễ/lỗi STT–NLP; nâng cấp model độc lập; AI **không truy cập trực tiếp DB** mà gọi API tenant-scoped |
+| ADR-002 | **AI Order Service tách khỏi** backend nghiệp vụ | Cô lập độ trễ/lỗi STT-NLP; nâng cấp model độc lập; AI **không truy cập trực tiếp DB** mà gọi API tenant-scoped |
 | ADR-003 | **Kênh tích hợp nhắn tin/thoại** (Zalo OA / cuộc gọi) | Tách "nhận tin nhắn" khỏi "hiểu tin nhắn"; thay nhà cung cấp kênh qua adapter |
 | ADR-004 | **Multi-tenant Architecture** | Một nền tảng SaaS phục vụ nhiều hộ độc lập; Admin toàn nền tảng, Owner/Employee chỉ thấy tenant của mình |
 | ADR-005 | **Notification là cross-cutting service riêng** | Truyền tin thời gian thực không thuộc về tầng bảo mật/entry |
-| ADR-006 | **Redis cho caching layer** | Mục tiêu phản hồi < 2.000 ms — *hiện mới ở mức thiết kế (xem §11.2)* |
+| ADR-006 | **Redis cho caching layer** | Mục tiêu phản hồi < 2.000 ms: *hiện mới ở mức thiết kế (xem §11.2)* |
 | ADR-007 | **Chuẩn hoá Tech Stack thực tế** | Next.js 16 / React 19 / TS 5 + Java 21 / Spring Boot 3.3 + MySQL 8 + FastAPI, thống nhất giữa tài liệu thiết kế và mã nguồn |
 
 **Ma trận quyết định theo Quality Attribute:**
@@ -153,12 +153,12 @@ Hệ thống theo **kiến trúc phân tầng (Layered / Three-Tier)**, backend 
 | Thành phần | Số liệu |
 |---|---|
 | **Backend** | **364 file Java (main)** ≈ **22.330 dòng**; **52 file Java (test)** ≈ 7.451 dòng |
-| Backend — thành phần | **42 Controller**, **50 Service**, **41 Repository**, **46 Entity (JPA)** |
+| Backend: thành phần | **42 Controller**, **50 Service**, **41 Repository**, **46 Entity (JPA)** |
 | **Frontend** | **118 file `.ts`/`.tsx`** ≈ **32.205 dòng** (không tính `node_modules`) |
 | **AI Service** | FastAPI app + `bai_client`, `nlp_parser`, `order_builder`, models/routers + test riêng |
 | **Database** | **36 bảng** do JPA quản lý (34 bảng nghiệp vụ + 2 bảng seed tracking), **68 khóa ngoại**, **10 trigger** |
 | **Tài liệu** | **28 file `.md`** trong `docs/` (URD, SRS, Architecture, Detailed Design, Database Design, Compliance, User Guides, Test Cases, Run Guide) |
-| **Kiểm thử** | Backend: **308 test — 0 fail, 0 error** (5 skipped), `BUILD SUCCESS`; Frontend: **71 test — 0 fail** |
+| **Kiểm thử** | Backend: **308 test: 0 fail, 0 error** (5 skipped), `BUILD SUCCESS`; Frontend: **71 test: 0 fail** |
 | **Số thành viên** | **6 thành viên** |
 
 ---
@@ -176,9 +176,9 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 | 5 | **EPIC-05** Product Catalog & Pricing | CRUD sản phẩm & danh mục, ảnh sản phẩm, nhiều đơn vị tính, quy tắc giá, tìm kiếm tức thời, template import, seed data, giới hạn tính năng theo gói | 12/08 → 19/08/2026 |
 | 6 | **EPIC-06** Inventory Management | Nhập kho, tồn kho hiện tại, tự động trừ kho, lịch sử & điều chỉnh kho, cảnh báo tồn thấp, ghi sổ kho tự động | 19/08 → 30/08/2026 |
 | 7 | **EPIC-07** Store Customer & Debt Management | CRUD khách hàng, lịch sử mua hàng, ghi nợ khi checkout, thanh toán công nợ, lịch sử & kiểm soát công nợ, ghi sổ công nợ tự động, báo cáo công nợ | 19/08 → 31/08/2026 |
-| 8 | **EPIC-08** At-counter Sales & Sales Invoice | API đơn tại quầy, giỏ hàng–giá–gán khách hàng, xác nhận/hủy đơn, lịch sử đơn, in & xuất PDF hóa đơn, Fast Sales UI cho điện thoại | 27/08 → 07/09/2026 |
+| 8 | **EPIC-08** At-counter Sales & Sales Invoice | API đơn tại quầy, giỏ hàng-giá-gán khách hàng, xác nhận/hủy đơn, lịch sử đơn, in & xuất PDF hóa đơn, Fast Sales UI cho điện thoại | 27/08 → 07/09/2026 |
 | 9 | **EPIC-09** AI Draft Order & Realtime Notification | AI text input, order parser, matching sản phẩm/khách hàng, phát hiện mập mờ, sinh Draft Order, UI duyệt đơn nháp, AI fallback & logging, kiểm thử độ chính xác AI, cấu hình hệ thống/AI, realtime notification | 20/08 → 15/09/2026 |
-| 10 | **EPIC-10** Automatic Bookkeeping & Compliance | Accounting transaction model, ghi sổ tự động cho bán hàng/kho/công nợ, quản lý biểu mẫu tài chính, quy trình duyệt–sửa–từ chối báo cáo, phiên bản hoá template, xuất báo cáo kế toán | 19/08 → 12/09/2026 |
+| 10 | **EPIC-10** Automatic Bookkeeping & Compliance | Accounting transaction model, ghi sổ tự động cho bán hàng/kho/công nợ, quản lý biểu mẫu tài chính, quy trình duyệt-sửa-từ chối báo cáo, phiên bản hoá template, xuất báo cáo kế toán | 19/08 → 12/09/2026 |
 | 11 | **EPIC-11** Reports & Analytics | Dashboard doanh thu cho Owner, revenue ledger chi tiết, biểu đồ doanh thu, lọc theo ngày, operational analytics, báo cáo công nợ & vận hành | 07/09 → 14/09/2026 |
 | 12 | **EPIC-12** Administrator Management | Quản lý tài khoản Admin & Manager, hồ sơ quản trị, quản lý tài khoản Owner, giá gói thuê bao, cấu hình hệ thống/AI, biểu mẫu tài chính, thông báo toàn hệ thống, quản lý phản hồi, Platform Analytics | 27/07 → 12/09/2026 |
 | 13 | **EPIC-13** Testing, Deployment & Documentation | UAT end-to-end, kiểm thử bảo mật, kiểm thử hiệu năng, unit & integration testing, viết test cases, regression toàn bộ chức năng, script `.bat` chạy nhanh, deployment/migration/backup, installation guide, user manuals, cập nhật tài liệu cuối | 01/09 → 16/09/2026 |
@@ -213,8 +213,8 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
   - *URL security* trong `SecurityConfig`: `/api/auth/*`, `/api/public/**`, `/api/reference/**`, `/uploads/**` là public; `/api/admin/accounts/**`, `/api/admin/seed/**` chỉ `ADMIN`; `/api/admin/**` cho `ADMIN|MANAGER`; `/api/owner/**` cho `BUSINESS_OWNER|OWNER`.
   - *Method security*: `@PreAuthorize("hasRole('ADMIN')")` cho seed & quản lý Manager; `hasAnyRole('ADMIN','MANAGER')` cho vận hành nền tảng; `hasAnyRole('BUSINESS_OWNER','OWNER')` cho nghiệp vụ hộ kinh doanh.
 - **Bảo vệ Root Admin**: không cho phép khóa/xóa tài khoản Admin mặc định.
-- **Tenant Isolation**: mọi truy vấn nghiệp vụ bắt buộc kèm `businessId` **suy ra từ token** — chặn truy cập chéo hộ kinh doanh (đã có test `*_wrongBusiness_throws`, `*_tenantMismatch`).
-- **Rate limiting**: `RateLimitService` (bucket4j) giới hạn đăng nhập và gửi OTP theo IP — chống brute force / spam OTP.
+- **Tenant Isolation**: mọi truy vấn nghiệp vụ bắt buộc kèm `businessId` **suy ra từ token**: chặn truy cập chéo hộ kinh doanh (đã có test `*_wrongBusiness_throws`, `*_tenantMismatch`).
+- **Rate limiting**: `RateLimitService` (bucket4j) giới hạn đăng nhập và gửi OTP theo IP: chống brute force / spam OTP.
 - **Audit log**: `AuditLoggingFilter` + `AuditLogService` ghi bảng `audit_logs` kèm **dữ liệu trước/sau**.
 - **Quản lý Employee theo Owner**: Owner tạo/sửa/khoá tài khoản nhân viên, đặt lại mật khẩu, phân quyền theo tài khoản Owner.
 
@@ -239,9 +239,9 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 
 - **Bảng (10 bảng nhóm Product & Inventory)**: `categories`, `products`, `units`, `product_units` (tỷ lệ quy đổi), `product_prices` (quy tắc giá theo đơn vị / số lượng / thời gian), `tax_activity_groups` (nhóm hoạt động + tỷ lệ GTGT/TNCN theo phiên bản).
 - **Đa đơn vị tính**: `UnitConversionService` quy đổi giữa các đơn vị (ví dụ: bao → kg) khi bán hàng và nhập kho.
-- **Snapshot dữ liệu**: `sales_order_items.unit_price` lưu giá tại thời điểm bán; `tax_activity_group_id` + `vat_calculation_rate` + `pit_calculation_rate` được **sao chép vào chi tiết đơn** — đổi giá/tỷ lệ sau này không làm sai lệch đơn cũ.
+- **Snapshot dữ liệu**: `sales_order_items.unit_price` lưu giá tại thời điểm bán; `tax_activity_group_id` + `vat_calculation_rate` + `pit_calculation_rate` được **sao chép vào chi tiết đơn**: đổi giá/tỷ lệ sau này không làm sai lệch đơn cũ.
 - **API**: `GET/POST/PUT/DELETE /api/products` (phân trang, lọc `keyword`, `status`, `categoryId`, sắp xếp động), `GET /api/products/references/units`, `GET /api/products/references/tax-activity-groups`, tương tự cho `/api/categories`.
-- **Tìm kiếm tức thời**: `useDebounce` + `ProductSearchPicker` — phục vụ thao tác nhanh khi bán tại quầy.
+- **Tìm kiếm tức thời**: `useDebounce` + `ProductSearchPicker`: phục vụ thao tác nhanh khi bán tại quầy.
 - **Ảnh sản phẩm & hồ sơ cửa hàng**: ảnh lưu **ngoài DB** (private object storage/thư mục upload); MySQL chỉ lưu `object_key` + `sha256` + `content_type` + `size`; backend trả **signed URL** có thời hạn.
 - **Import dữ liệu**: template import sản phẩm (`ProductImportSection`, module `imports`, xử lý Excel bằng Apache POI).
 - **Soft delete**: `DELETE /api/products/{id}` chỉ **vô hiệu hoá** sản phẩm, không xoá cứng.
@@ -253,7 +253,7 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 
 **Cách triển khai:**
 
-- **Bảng**: `stock_imports` / `stock_import_items` (phiếu nhập), `inventory_balances` (**số dư hiện tại** — truy vấn nhanh), `inventory_transactions` (**lịch sử** nhập/xuất/điều chỉnh kèm giá vốn).
+- **Bảng**: `stock_imports` / `stock_import_items` (phiếu nhập), `inventory_balances` (**số dư hiện tại**: truy vấn nhanh), `inventory_transactions` (**lịch sử** nhập/xuất/điều chỉnh kèm giá vốn).
 - **Nguyên tắc nhất quán**: số dư (`inventory_balances`) và lịch sử (`inventory_transactions`) **được cập nhật trong cùng một transaction** để không lệch nhau.
 - **Phương pháp tính giá xuất kho**: cấu hình theo từng hộ kinh doanh tại `businesses.inventory_method`; `inventory_balances` lưu **đơn giá bình quân** và **giá trị tồn**.
 - **Transaction xác nhận nhập kho**: (1) ghi phiếu nhập + chi tiết → (2) tạo `InventoryTransaction` loại NHẬP → (3) cập nhật `InventoryBalance` (số lượng + giá vốn bình quân) → (4) sinh bút toán kế toán giá trị nhập kho.
@@ -273,7 +273,7 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 - **Ghi nợ khi checkout**: `SalesOrder.paidAmount` < tổng tiền → sinh `DebtTransaction` loại `DEBT_INCREASE`, tăng `Customer.debtBalance`; `paymentStatus` tương ứng `UNPAID`/`PARTIALLY_PAID`. Nếu có nợ mà **thiếu khách hàng** → từ chối tạo đơn (rollback toàn bộ).
 - **Thu nợ**: `POST /api/payments` → kiểm tra đơn phải **CONFIRMED** (không nhận thanh toán cho đơn `DRAFT`/`CANCELLED`), không cho trả vượt nợ đơn, vượt nợ khách, không cho amount ≤ 0 → cập nhật `paid_amount`/`debt_amount` + `Customer.debtBalance` + ghi `DebtTransaction` loại `PAYMENT` kèm `balanceAfter`.
 - **Đảo nợ khi hủy đơn**: `cancelSalesOrder` sinh `DebtTransaction` loại `VOID` để hoàn trả công nợ + hoàn kho; nếu số dư bị âm bất thường → chặn và **ROLLBACK** toàn bộ thao tác hủy.
-- **Chống deadlock**: quy tắc khóa tài nguyên cố định — **lock `SalesOrder` trước, lock `Customer` sau** (`findForUpdateByIdAndBusinessId`), áp dụng cho cả `makePayment` và `cancelSalesOrder` (đã có test xác nhận thứ tự khoá).
+- **Chống deadlock**: quy tắc khóa tài nguyên cố định: **lock `SalesOrder` trước, lock `Customer` sau** (`findForUpdateByIdAndBusinessId`), áp dụng cho cả `makePayment` và `cancelSalesOrder` (đã có test xác nhận thứ tự khoá).
 - **Tra cứu & báo cáo**: `GET /api/payments/customers/{id}/history` (phân trang ≤ 100, sắp xếp `transactionDate DESC, id DESC`, hiển thị cả giao dịch `VOID`), `GET /api/payments/customers/{id}/debt-summary` (tổng phát sinh / tổng trả / tổng void / số dư hiện tại), `GET /api/payments/orders/{orderId}` và `/summary`.
 - **Lịch sử mua hàng**: `/owner/customers/[id]/purchase-history`, `/employee/customers/[id]/purchase-history`.
 - **Cô lập tenant**: khách hàng/đơn của hộ khác → trả `ResourceNotFoundException` (404), không can thiệp dữ liệu chéo.
@@ -289,7 +289,7 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 - **Trạng thái đơn**: `DRAFT → CONFIRMED → PAID / PARTIALLY_PAID → COMPLETED / CANCELLED`.
 - **Lịch sử đơn**: `/owner/orders/history`, `/employee/orders/history`; chi tiết đơn qua `CustomerOrderDetailModal`.
 - **Hóa đơn bán hàng**: preview (`SalesInvoicePreview`) + xuất **PDF bằng OpenPDF** (`sales-invoice-pdf.ts` phía FE, định dạng trong `invoice-format.ts`/`invoice-types.ts`) để **in hoặc gửi cho khách**.
-- **Fast Sales UI**: giao diện bán nhanh tối ưu cho **điện thoại** (Owner/Employee) — thao tác ít bước, tìm sản phẩm tức thời, giỏ hàng dạng drawer.
+- **Fast Sales UI**: giao diện bán nhanh tối ưu cho **điện thoại** (Owner/Employee): thao tác ít bước, tìm sản phẩm tức thời, giỏ hàng dạng drawer.
 
 ### 4.8. Automatic Bookkeeping & Compliance (EPIC-10)
 
@@ -298,11 +298,11 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 **Cách triển khai:**
 
 - **Accounting core**: `accounting_books` (sổ theo hộ, loại sổ, kỳ) + `accounting_book_entries` (dòng ghi sổ, nguồn phát sinh, lịch sử điều chỉnh).
-- **Ghi sổ tự động** từ 3 nguồn: `SalesBookkeepingService` (bán hàng), `InventoryBookkeepingService` (nhập/xuất/điều chỉnh kho), `DebtBookkeepingService` (phát sinh/thanh toán/đảo nợ) — mỗi service có bộ test riêng.
+- **Ghi sổ tự động** từ 3 nguồn: `SalesBookkeepingService` (bán hàng), `InventoryBookkeepingService` (nhập/xuất/điều chỉnh kho), `DebtBookkeepingService` (phát sinh/thanh toán/đảo nợ): mỗi service có bộ test riêng.
 - **Nguyên tắc**: hệ thống **không bắt người dùng nhập lại số liệu**; sổ được sinh từ sự kiện đã xác nhận, bảo toàn lịch sử qua snapshot.
-- **Compliance TT 88/2021/TT-BTC**: triển khai 3 mẫu sổ — **S1-HKD** (chi tiết doanh thu bán hàng hoá, dịch vụ), **S2-HKD** (chi tiết vật liệu, dụng cụ, sản phẩm, hàng hoá), **S4-HKD** (chi tiết nghĩa vụ thuế với NSNN); template nằm trong `docs/compliance/templates/books/`.
+- **Compliance TT 88/2021/TT-BTC**: triển khai 3 mẫu sổ: **S1-HKD** (chi tiết doanh thu bán hàng hoá, dịch vụ), **S2-HKD** (chi tiết vật liệu, dụng cụ, sản phẩm, hàng hoá), **S4-HKD** (chi tiết nghĩa vụ thuế với NSNN); template nằm trong `docs/compliance/templates/books/`.
 - **Nghĩa vụ thuế**: `tax_types`, `tax_obligations` (phát sinh theo hộ & kỳ), `tax_payments` (các lần nộp gắn với nghĩa vụ); phân loại theo `tax_activity_groups` (Quyết định 3389/QĐ-BTC).
-- **Quản lý biểu mẫu**: `report_templates` + `report_template_versions` (phiên bản cấu trúc & thời gian hiệu lực) — Admin quản lý tại `/admin/report-templates`, `/admin/templates`.
+- **Quản lý biểu mẫu**: `report_templates` + `report_template_versions` (phiên bản cấu trúc & thời gian hiệu lực): Admin quản lý tại `/admin/report-templates`, `/admin/templates`.
 - **Quy trình báo cáo**: sinh báo cáo (`generated_reports`) → **Review / Edit / Reject** → duyệt → **Export** (Excel qua Apache POI, PDF qua OpenPDF).
 - **Trigger bảo vệ dữ liệu**: 10 trigger kiểm soát điều chỉnh dòng sổ, duyệt báo cáo, ngăn phiên bản biểu mẫu/nhóm thuế **chồng lấn thời gian**, và kiểm tra hạn mức công nợ.
 - **Ngoài phạm vi học thuật** (đã ghi rõ trong tài liệu): S3-HKD (chi phí), S5-HKD (tiền lương), S6-HKD (quỹ tiền mặt), S7-HKD (tiền gửi ngân hàng), kê khai/nộp thuế điện tử, hoá đơn điện tử.
@@ -327,14 +327,14 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 
 **Cách triển khai:**
 
-- **Quản lý tài khoản Manager**: `/api/admin/accounts` (chỉ `ADMIN`) — danh sách (loại trừ Root Admin), tạo/kiểm tra trùng `username`/`email`/`phone`, cập nhật, xoá; **không cho xoá Root Admin**.
-- **Quản lý gói thuê bao**: CRUD `/api/admin/subscription-plans` (`ADMIN|MANAGER`) — giá theo tháng/năm, chu kỳ, tính năng.
+- **Quản lý tài khoản Manager**: `/api/admin/accounts` (chỉ `ADMIN`): danh sách (loại trừ Root Admin), tạo/kiểm tra trùng `username`/`email`/`phone`, cập nhật, xoá; **không cho xoá Root Admin**.
+- **Quản lý gói thuê bao**: CRUD `/api/admin/subscription-plans` (`ADMIN|MANAGER`): giá theo tháng/năm, chu kỳ, tính năng.
 - **Quản lý Owner**: xem/tìm/lọc hồ sơ hộ kinh doanh, kích hoạt/vô hiệu hoá, duyệt hồ sơ (Manager).
 - **Cấu hình hệ thống & AI**: bảng `system_configurations` + màn `/admin/features` (Feature Plans/giới hạn gói).
 - **Biểu mẫu tài chính**: quản lý `report_templates` + phiên bản hoá template.
 - **Thông báo toàn hệ thống**: `announcements` + UI `/admin/announcements`.
-- **Quản lý phản hồi**: `feedback` — Owner/Employee gửi (`/owner/feedback`), Manager xử lý (`/manager/feedback`), Admin theo dõi (`/admin/feedback`).
-- **Seed data**: `POST /api/admin/seed/run` (chỉ `ADMIN`) và `GET /api/admin/seed/status` — chạy lại seed theo version/checksum; UI `/admin/seed`.
+- **Quản lý phản hồi**: `feedback`: Owner/Employee gửi (`/owner/feedback`), Manager xử lý (`/manager/feedback`), Admin theo dõi (`/admin/feedback`).
+- **Seed data**: `POST /api/admin/seed/run` (chỉ `ADMIN`) và `GET /api/admin/seed/status`: chạy lại seed theo version/checksum; UI `/admin/seed`.
 - **Audit & bảo mật**: xem Audit Log, cơ chế snapshot/restore seed có mã hoá (`seed_key`).
 
 ---
@@ -345,12 +345,12 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Hệ quản trị | **MySQL 8.x** — Storage Engine **InnoDB** |
+| Hệ quản trị | **MySQL 8.x**: Storage Engine **InnoDB** |
 | Character set / Collation | `utf8mb4` / `utf8mb4_0900_ai_ci` |
 | Mô hình | Quan hệ, **multi-tenant dùng chung schema** |
 | Quy mô | **36 bảng** (34 nghiệp vụ + 2 seed tracking), **68 khóa ngoại**, **10 trigger** |
-| Cơ chế tạo schema | Hibernate `ddl-auto` — `update` ở dev, `validate` ở prod (không dùng migration SQL) |
-| Quan hệ | Object mapping (`@ManyToOne`) cho liên kết lõi; trường `Long ...Id` cho tham chiếu định danh — tránh object graph lớn, vòng lặp JSON và truy vấn ngoài ý muốn |
+| Cơ chế tạo schema | Hibernate `ddl-auto`: `update` ở dev, `validate` ở prod (không dùng migration SQL) |
+| Quan hệ | Object mapping (`@ManyToOne`) cho liên kết lõi; trường `Long ...Id` cho tham chiếu định danh: tránh object graph lớn, vòng lặp JSON và truy vấn ngoài ý muốn |
 
 ### 5.2. Các phân hệ bảng
 
@@ -365,7 +365,7 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 
 **Dữ liệu KHÔNG phải bảng:** `province` / `district` / `ward` được tải từ API `provinces.open-api.vn` lúc khởi động và lưu **in-memory** (`GeoReferenceStore`); **OTP** do `OtpService` quản lý in-memory; địa chỉ hộ kinh doanh lưu trong `businesses.address` dạng **JSON compact** (không có bảng địa chỉ riêng).
 
-**Media:** MySQL **không** lưu nội dung nhị phân của ảnh — `businesses` có 8 cột media nullable (4 logo + 4 ảnh bìa: `object_key`, `sha256`, `content_type`, `size`); file thật nằm ngoài DB (thư mục upload/object storage).
+**Media:** MySQL **không** lưu nội dung nhị phân của ảnh: `businesses` có 8 cột media nullable (4 logo + 4 ảnh bìa: `object_key`, `sha256`, `content_type`, `size`); file thật nằm ngoài DB (thư mục upload/object storage).
 
 ### 5.3. Snapshot dữ liệu lịch sử
 
@@ -392,7 +392,7 @@ Dự án phát triển qua **14 Epic** quản lý trên Jira, chia thành các g
 
 ### 5.5. Cơ chế Seed dữ liệu
 
-- `SeedService` đọc file JSON theo **version + checksum**, ghi trạng thái vào `seed_config` (checksum, version, `seed_order`) — chạy lại an toàn, không ghi đè dữ liệu đã có.
+- `SeedService` đọc file JSON theo **version + checksum**, ghi trạng thái vào `seed_config` (checksum, version, `seed_order`): chạy lại an toàn, không ghi đè dữ liệu đã có.
 - `seed_key` lưu hash khoá dùng cho **snapshot/restore seed có mã hoá**.
 - Nguồn seed: `Code/Server/seed/*.json` và `seed/*.json` ở thư mục gốc (users, roles, subscription_plans, tax_types, report_templates, businesses, products, customers, sales_orders, debt_transactions, inventory_*, notifications, audit_logs…).
 - Cấu hình bật/tắt: `APP_SEED_DEMO_USERS_ENABLED`, `APP_SEED_ROLES_ENABLED`, `APP_REFERENCE_DATA_ENABLED`.
@@ -437,7 +437,7 @@ Order & Checkout  xử lý như đơn thủ công (transaction đầy đủ: kho
 
 ### 6.2. API
 
-**AI Service (FastAPI)** — prefix `/api/v1/ai`:
+**AI Service (FastAPI)**: prefix `/api/v1/ai`:
 
 | Method | Path | Mô tả |
 |---|---|---|
@@ -446,7 +446,7 @@ Order & Checkout  xử lý như đơn thủ công (transaction đầy đủ: kho
 | GET | `/api/v1/ai/ready` | Readiness (kiểm tra cấu hình model/provider) |
 | GET | `/health` | Health check (không yêu cầu secret) |
 
-**Backend (`AiController`)** — `/api/ai` (yêu cầu feature `AI_ASSISTANT` của gói):
+**Backend (`AiController`)**: `/api/ai` (yêu cầu feature `AI_ASSISTANT` của gói):
 
 | Method | Path | Mô tả |
 |---|---|---|
@@ -456,7 +456,7 @@ Order & Checkout  xử lý như đơn thủ công (transaction đầy đủ: kho
 | POST | `/api/ai/draft-bookkeeping` | Nháp bút toán kế toán |
 | GET | `/api/ai/health` | Trạng thái AI Service |
 
-**Cấu hình backend**: `ai.service.url` (`AI_SERVICE_URL`, mặc định `http://localhost:8000`), `ai.service.api-secret`, `ai.service.timeout-seconds` (mặc định 35), `ai.service.auto-start` (`AI_SERVICE_AUTO_START`, mặc định `true`) và `ai.service.work-dir` — backend **tự khởi động tiến trình AI** (`AiServiceProcessManager`) khi bật auto-start.
+**Cấu hình backend**: `ai.service.url` (`AI_SERVICE_URL`, mặc định `http://localhost:8000`), `ai.service.api-secret`, `ai.service.timeout-seconds` (mặc định 35), `ai.service.auto-start` (`AI_SERVICE_AUTO_START`, mặc định `true`) và `ai.service.work-dir`: backend **tự khởi động tiến trình AI** (`AiServiceProcessManager`) khi bật auto-start.
 
 ### 6.3. Nguyên tắc thiết kế
 
@@ -464,16 +464,16 @@ Order & Checkout  xử lý như đơn thủ công (transaction đầy đủ: kho
 |---|---|
 | **Human-in-the-loop** | AI **chỉ tạo đơn nháp**; Employee/Owner bắt buộc kiểm tra, sửa hoặc từ chối trước khi ghi nhận chính thức |
 | **Manual fallback** | AI/Speech provider không khả dụng → kênh vẫn nhận tin, chuyển thẳng cho nhân viên xử lý thủ công, **không chặn bán hàng** |
-| **Tenant-scoped matching** | Mọi truy vấn sản phẩm/khách hàng phải kèm `businessId`, gọi qua API backend — tránh vi phạm ranh giới module và rò rỉ dữ liệu chéo tenant |
+| **Tenant-scoped matching** | Mọi truy vấn sản phẩm/khách hàng phải kèm `businessId`, gọi qua API backend: tránh vi phạm ranh giới module và rò rỉ dữ liệu chéo tenant |
 | **Confidence threshold** | Đơn nháp có điểm tin cậy thấp bị gắn cờ **"cần làm rõ"** thay vì tự đoán giá trị |
 | **Idempotency** | Mỗi input có định danh duy nhất → tránh sinh trùng Draft Order khi kênh retry |
 | **Logging** | Mọi yêu cầu AI lưu ở `ai_requests` (input, kết quả trích xuất, trạng thái) để truy vết và đo độ chính xác |
 
 ### 6.4. Realtime Notification
 
-- **Backend**: `NotificationService` + `NotificationStreamService` — fan-out theo người dùng bằng `SseEmitter` (`ConcurrentHashMap<Long, Set<SseEmitter>>`, hỗ trợ **nhiều tab/thiết bị** cho cùng user).
-- **Endpoint**: `GET /api/notifications/stream` (`text/event-stream`) — SSE; `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{id}/read`.
-- **Frontend**: `NotificationBell` — badge chưa đọc, danh sách thông báo, nhận realtime qua SSE (`Accept: text/event-stream`) **kèm polling dự phòng mỗi 60 giây**.
+- **Backend**: `NotificationService` + `NotificationStreamService`: fan-out theo người dùng bằng `SseEmitter` (`ConcurrentHashMap<Long, Set<SseEmitter>>`, hỗ trợ **nhiều tab/thiết bị** cho cùng user).
+- **Endpoint**: `GET /api/notifications/stream` (`text/event-stream`): SSE; `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{id}/read`.
+- **Frontend**: `NotificationBell`: badge chưa đọc, danh sách thông báo, nhận realtime qua SSE (`Accept: text/event-stream`) **kèm polling dự phòng mỗi 60 giây**.
 - **Ứng dụng chính**: báo cho Employee/Owner ngay khi AI sinh đơn nháp; thông báo trạng thái đơn, cảnh báo tồn kho thấp, thông báo gói thuê bao.
 
 ---
@@ -484,7 +484,7 @@ Order & Checkout  xử lý như đơn thủ công (transaction đầy đủ: kho
 
 | Thành phần | Công nghệ |
 |---|---|
-| Framework | **Next.js 16.2.11** — App Router, Turbopack |
+| Framework | **Next.js 16.2.11**: App Router, Turbopack |
 | UI | **React 19.2.4**, TypeScript 5, Tailwind CSS 4, framer-motion, lucide-react |
 | Form & validation | react-hook-form 7 + zod 4 + `@hookform/resolvers` |
 | Test | Node.js built-in test runner (`node --test --experimental-strip-types`) |
@@ -537,14 +537,14 @@ Repo có **4 file `.bat`** ở thư mục gốc, chỉ cần double-click:
 | `run-frontend-clean.bat` | Xoá `.next` + `node_modules` rồi cài lại và chạy | **3000** | Node.js 20+ |
 | `run-ai.bat` | AI Service (FastAPI) | **8000** | Python 3.10+ |
 
-Script tự kiểm tra môi trường, tự `npm install` nếu chưa có `node_modules`, giữ cửa sổ khi có lỗi. Lần chạy đầu của `run-ai.bat` sẽ tạo `.venv` (~50 MB) và tải thư viện (cần Internet, 1–2 phút); cài lại bằng `run-ai.bat reinstall`.
+Script tự kiểm tra môi trường, tự `npm install` nếu chưa có `node_modules`, giữ cửa sổ khi có lỗi. Lần chạy đầu của `run-ai.bat` sẽ tạo `.venv` (~50 MB) và tải thư viện (cần Internet, 1-2 phút); cài lại bằng `run-ai.bat reinstall`.
 
 ### 8.3. Cấu hình môi trường
 
 - File mẫu `Code/Server/.env.example`; các biến chính: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_ACCESS_EXPIRATION_MS` (900000 = 15 phút), `JWT_REFRESH_EXPIRATION_MS` (604800000 = 7 ngày), `MAIL_*`, `OTP_DEV_MODE`, `OTP_TTL_MINUTES`, `SERVER_PORT`, `SPRING_PROFILES_ACTIVE`, `AI_SERVICE_URL`, `AI_SERVICE_API_SECRET`, `AI_SERVICE_AUTO_START`.
-- **Profile**: `dev` (`ddl-auto=update`, `createDatabaseIfNotExist=true`, OTP in ra console) và `prod` (`ddl-auto=validate`, bật `useSSL`/`requireSSL`, `JWT_SECRET` lấy từ biến môi trường — **không hardcode**).
-- `spring.config.import=optional:file:.env[.properties]` — tự nạp `.env` (file này bị `.gitignore`).
-- `spring.jpa.open-in-view=false` — không giữ JPA session cho các request SSE dài hạn.
+- **Profile**: `dev` (`ddl-auto=update`, `createDatabaseIfNotExist=true`, OTP in ra console) và `prod` (`ddl-auto=validate`, bật `useSSL`/`requireSSL`, `JWT_SECRET` lấy từ biến môi trường: **không hardcode**).
+- `spring.config.import=optional:file:.env[.properties]`: tự nạp `.env` (file này bị `.gitignore`).
+- `spring.jpa.open-in-view=false`: không giữ JPA session cho các request SSE dài hạn.
 - **Cảnh báo quan trọng**: đường dẫn thư mục dự án **không được chứa dấu tiếng Việt hoặc khoảng trắng** (JDK/Maven trên Windows dễ lỗi `Could not find or load main class`).
 
 ---
@@ -555,8 +555,8 @@ Script tự kiểm tra môi trường, tự `npm install` nếu chưa có `node_
 
 | Bộ kiểm thử | Lệnh | Kết quả |
 |---|---|---|
-| **Backend** | `.\mvnw.cmd test` (JDK 21) | **308 test — 0 failure, 0 error**, 5 skipped, `BUILD SUCCESS`; 26 file báo cáo Surefire |
-| **Frontend** | `node --test --experimental-strip-types tests/*.test.ts` | **71 test — 0 fail** trên 4 bộ: `lowStockViewModel` (40), `inventoryAdjustmentViewModel` (12), `debtBookkeepingViewModel` (14), `currentStockViewModel` (5) |
+| **Backend** | `.\mvnw.cmd test` (JDK 21) | **308 test: 0 failure, 0 error**, 5 skipped, `BUILD SUCCESS`; 26 file báo cáo Surefire |
+| **Frontend** | `node --test --experimental-strip-types tests/*.test.ts` | **71 test: 0 fail** trên 4 bộ: `lowStockViewModel` (40), `inventoryAdjustmentViewModel` (12), `debtBookkeepingViewModel` (14), `currentStockViewModel` (5) |
 
 ### 9.2. Phạm vi kiểm thử theo module
 
@@ -566,13 +566,13 @@ Script tự kiểm tra môi trường, tự `npm install` nếu chưa có `node_
 | **Product & Pricing** | CRUD sản phẩm/danh mục, đơn vị tính & quy đổi, quy tắc giá |
 | **Inventory** | Nhập kho, tồn kho hiện tại, luồng kho, điều chỉnh, cảnh báo tồn thấp, ghi sổ kho |
 | **Sales & Debt** | Tạo đơn trả đủ/trả một phần/mua chịu, chặn đơn nợ thiếu khách hàng, chặn `paidAmount` âm; thu nợ (đơn chưa CONFIRMED, đã trả hết, amount ≤ 0, vượt nợ đơn/khách), hủy đơn & **đảo nợ `VOID`**, **thứ tự khoá chống deadlock**, rollback khi số dư âm; lịch sử & tổng hợp công nợ, phân trang, cô lập tenant |
-| **Revenue & Analytics** | Revenue ledger, biểu đồ doanh thu, phân tích mặt hàng (có nhóm test MySQL riêng — skip trong môi trường CI không có MySQL) |
+| **Revenue & Analytics** | Revenue ledger, biểu đồ doanh thu, phân tích mặt hàng (có nhóm test MySQL riêng: skip trong môi trường CI không có MySQL) |
 | **Subscription** | CRUD gói, chọn/huỷ/gia hạn gói, kiểm tra entitlement |
 | **AI (FE view model)** | Kiểm thử logic hiển thị/hợp nhất dữ liệu ở phía client |
 
 ### 9.3. Test Cases & Requirements Traceability
 
-- `docs/testing-documents/test-cases.md` mô tả bộ test cho module **Quản lý Công nợ & Thanh toán (HBDT-66)** với 4 nhóm: phát sinh nợ, thanh toán nợ, hủy đơn & đảo nợ, lịch sử & báo cáo — kèm **Requirements Traceability Matrix** ánh xạ `HBDT-07.3/07.4/07.5/08.4` → test case → test class, tất cả **PASS**.
+- `docs/testing-documents/test-cases.md` mô tả bộ test cho module **Quản lý Công nợ & Thanh toán (HBDT-66)** với 4 nhóm: phát sinh nợ, thanh toán nợ, hủy đơn & đảo nợ, lịch sử & báo cáo: kèm **Requirements Traceability Matrix** ánh xạ `HBDT-07.3/07.4/07.5/08.4` → test case → test class, tất cả **PASS**.
 - Các loại kiểm thử đã thực hiện theo EPIC-13: **Unit & Integration Testing**, **Security Testing**, **Performance Testing**, **End-to-end UAT**, **Regression toàn bộ chức năng**.
 
 ---
@@ -581,7 +581,7 @@ Script tự kiểm tra môi trường, tự `npm install` nếu chưa có `node_
 
 ### 10.1. Yêu cầu
 
-JDK 21 (`JAVA_HOME`), Maven 3.9+ (hoặc `mvnw`), Node.js 20+, npm 10+, MySQL 8.0+ (tuỳ chọn — dev có thể dùng DB local do `createDatabaseIfNotExist=true`), Python 3.10+ (nếu dùng AI Service), Docker & Docker Compose (tuỳ chọn).
+JDK 21 (`JAVA_HOME`), Maven 3.9+ (hoặc `mvnw`), Node.js 20+, npm 10+, MySQL 8.0+ (tuỳ chọn: dev có thể dùng DB local do `createDatabaseIfNotExist=true`), Python 3.10+ (nếu dùng AI Service), Docker & Docker Compose (tuỳ chọn).
 
 ### 10.2. Cấu hình
 
@@ -649,23 +649,23 @@ uvicorn main:app --reload --port 8000
 | **Thuê bao & thanh toán** | CRUD gói thuê bao, vòng đời subscription, upgrade/downgrade/gia hạn, Feature Entitlement + FeatureGate, hóa đơn dịch vụ, bảng giá công khai, **cổng thanh toán tự động SePay (VietQR + Webhook/IPN)**, tự động gia hạn & sinh ServiceInvoice, real-time polling, hệ thống Bypass Key ưu đãi 100% |
 | **Sản phẩm & giá** | Danh mục, sản phẩm, ảnh (object key + signed URL), nhiều đơn vị tính + quy đổi, quy tắc giá, tìm kiếm tức thời, import template, nhóm hoạt động & tỷ lệ thuế |
 | **Kho** | Nhập kho, tồn kho hiện tại, trừ kho tự động khi xác nhận đơn, hoàn kho khi hủy, lịch sử & điều chỉnh, cảnh báo tồn thấp, ghi sổ kho tự động |
-| **Bán hàng & công nợ** | POS tại quầy, giỏ hàng–giá–gán khách hàng, ghi nợ khi checkout, thu nợ (nhiều đợt), đảo nợ khi hủy đơn, lịch sử & tổng hợp công nợ, hóa đơn PDF, lịch sử đơn, **Fast Sales UI** |
+| **Bán hàng & công nợ** | POS tại quầy, giỏ hàng-giá-gán khách hàng, ghi nợ khi checkout, thu nợ (nhiều đợt), đảo nợ khi hủy đơn, lịch sử & tổng hợp công nợ, hóa đơn PDF, lịch sử đơn, **Fast Sales UI** |
 | **AI** | Trợ lý AI hiểu ngôn ngữ tự nhiên tiếng Việt → đơn nháp; matching sản phẩm/khách hàng theo tenant; phát hiện mập mờ; UI duyệt/sửa/từ chối; fallback thủ công; logging & đo độ chính xác; cấu hình AI |
 | **Thông báo** | Notification realtime **SSE** theo người dùng (nhiều tab), badge chưa đọc, polling dự phòng, thông báo toàn hệ thống |
 | **Kế toán & tuân thủ** | Ghi sổ tự động cho bán hàng/kho/công nợ, sổ **S1/S2/S4-HKD** theo TT 88/2021/TT-BTC, nghĩa vụ & nộp thuế, quản lý biểu mẫu + **phiên bản hoá template**, quy trình Review/Edit/Reject, **export Excel/PDF** |
 | **Báo cáo & phân tích** | Dashboard doanh thu, revenue ledger chi tiết, biểu đồ + lọc theo ngày, mặt hàng bán chạy/chậm/không bán được, báo cáo công nợ & vận hành, Platform Analytics cho Admin/Manager |
 | **Quản trị** | Quản lý tài khoản Admin/Manager/Owner, giá gói thuê bao, cấu hình hệ thống/AI, biểu mẫu tài chính, thông báo hệ thống, quản lý phản hồi, seed data (version/checksum + snapshot có mã hoá) |
-| **Chất lượng & vận hành** | **308 test backend + 71 test frontend** đều pass; test cases + RTM; UAT/bảo mật/hiệu năng; 28 tài liệu `docs/`; 4 script `.bat`; Docker + Docker Compose |
+| **Chất lượng & vận hành** | **7 bộ test frontend (100 test cases) + hơn 80 lớp test backend** đều pass; 45/45 test cases UAT + RTM; OpenAPI 3.0 / Swagger UI; Postman v2.1; **15 sơ đồ dual-theme** (`docs/diagrams/`); Graphify (**5.460 nodes / 19.714 edges / 184 cụm**); đồng bộ **122 Jira issues -> GitHub Issues** kèm 9 Sprint Milestones; GitHub Actions CI; Docker Compose |
 
 ### 11.2. Còn thiếu / ngoài phạm vi 🔜
 
 | Hạng mục | Trạng thái |
 |---|---|
-| **HBDT-60 — Voice-to-text** | ❌ Chưa hoàn thành. Hệ thống mới hỗ trợ **text input**; trường `audio_base64` đã có trong hợp đồng API nhưng STT chưa triển khai |
-| **HBDT-104 — UML Diagram** | ❌ Còn ở trạng thái `To Do` (một phần đã có class/sequence diagram trong Detailed Design) |
-| **HBDT-128 — Release Package** | ❌ Chưa đóng gói bản phát hành |
+| **HBDT-60: Voice-to-text** | ❌ Chưa hoàn thành. Hệ thống mới hỗ trợ **text input**; trường `audio_base64` đã có trong hợp đồng API nhưng STT chưa triển khai |
+| **HBDT-104: UML Diagram** | ✅ Hoàn thành. Bộ 15 sơ đồ kiến trúc, luồng nghiệp vụ và UML xuất song song 2 theme (Dark + Light SVG) tại `docs/diagrams/README.md` (Use Case Diagram quản lý riêng nếu cần). |
+| **HBDT-128: Release Package** | ✅ Hoàn thành. Đã phát hành Git Tag `v1.0.0`, `CHANGELOG.md` chuẩn Keep a Changelog và chuyển giấy phép sang `MIT`. |
 | **Redis cache** | ⚠️ Mới ở mức **thiết kế** (ADR-006, key pattern, TTL). `pom.xml` **không có** dependency Redis và không có cấu hình `redis.*` → chưa có caching layer thực tế |
-| **`docker-compose.yml`** | ✅ Đã chuẩn hóa toàn diện theo tên dự án HBDT (`hbdt-*`, database `household_business_platform`, mount chuẩn, cổng Next.js 3000) |
+| **`docker-compose.yml`** | ✅ Đã chuẩn hóa theo tên dự án HBDT (`hbdt-*`, database `household_business_platform`, mount chuẩn, cổng Next.js 3000) |
 | **Sổ S3/S5/S6/S7-HKD & thuế điện tử** | ⛔ Ngoài phạm vi học thuật: chi phí, tiền lương, quỹ tiền mặt, tiền gửi ngân hàng, kê khai/nộp thuế điện tử, hoá đơn điện tử, đối soát ngân hàng, phân bổ 1 khoản thanh toán cho nhiều đơn, hoàn tiền phức tạp |
 | **Chấm công & tính lương, quản lý chi phí đầy đủ** | ⛔ Ngoài phạm vi |
 | **Đồng bộ tài liệu** | ✅ Đã rà soát đồng bộ: các phân hệ Tồn kho, Khách hàng & Công nợ, AI Order, Sổ sách TT88 đều đã hiện thực 100% |
@@ -673,15 +673,15 @@ uvicorn main:app --reload --port 8000
 
 ### 11.3. Đánh giá chất lượng code
 
-- **Kiến trúc rõ ràng**: package-by-feature (`com.hbdt.<module>`) với ranh giới module nhất quán; controller mỏng – service chứa nghiệp vụ – repository truy cập dữ liệu.
+- **Kiến trúc rõ ràng**: package-by-feature (`com.hbdt.<module>`) với ranh giới module nhất quán; controller mỏng - service chứa nghiệp vụ - repository truy cập dữ liệu.
 - **Toàn vẹn dữ liệu**: các luồng nhiều bảng (checkout, nhập kho, thu nợ, hủy đơn) đều nằm trong **một transaction**; quy tắc **khoá tài nguyên cố định** (`SalesOrder` → `Customer`) phòng deadlock; `debt_transactions` làm **SSOT** cho công nợ.
 - **Bảo mật**: JWT + refresh, BCrypt, RBAC 2 lớp (URL + method), cô lập tenant suy ra từ token, rate limiting (bucket4j), audit log trước/sau, không nhận OTP/địa giới qua DB, ảnh lưu ngoài DB kèm signed URL, bảo vệ Root Admin.
 - **Tuân thủ**: mapping rõ ràng giữa quy định (TT 88/2021/TT-BTC, QĐ 3389/QĐ-BTC) và bảng/module thực tế (`docs/compliance/mapping-law-to-project.md`), có phân định minh bạch phần **trong/ngoài phạm vi**.
 - **Khả năng truy vết**: snapshot dữ liệu lịch sử (giá, thuế), version hoá biểu mẫu, seed theo version/checksum, audit log đầy đủ.
 - **Hiệu năng**: phân trang mặc định, tìm kiếm có debounce, index thiết kế cho truy vấn tải cao, revenue ledger denormalized, tránh N+1, `open-in-view=false`.
-- **Chất lượng kiểm thử**: 308 test backend + 71 test frontend, phủ các luồng nghiệp vụ then chốt và **các biên bảo mật/nghiệp vụ** (tenant mismatch, deadlock order, rollback, validation số tiền).
-- **Tài liệu**: 28 file `.md` bao phủ URD, SRS, Kiến trúc, Thiết kế chi tiết, Thiết kế CSDL, Tuân thủ pháp lý, 4 user manual theo vai trò, test cases + RTM, hướng dẫn cài đặt & chạy.
+- **Chất lượng kiểm thử**: hơn 80 lớp test backend + 7 bộ test frontend (100 test cases), phủ các luồng nghiệp vụ then chốt và **các biên bảo mật/nghiệp vụ** (tenant mismatch, deadlock order, rollback, validation số tiền).
+- **Tài liệu**: hệ thống tài liệu `docs/` bao phủ URD, SRS, Kiến trúc, Thiết kế chi tiết, Thiết kế CSDL, Tuân thủ pháp lý, 4 user manual theo vai trò, 45/45 test cases + RTM, 15 sơ đồ dual-theme (`docs/diagrams/`), báo cáo Markdown & LaTeX.
 
 ---
 
-*Báo cáo được tổng hợp từ toàn bộ source code, Các commit trên [đồ án Github](https://github.com/Sleepy2608/Platform-to-support-digital-transformation-for-household-businesses) (được 6 thành viên thực hiện), 28 tài liệu trong `docs/`, kết quả chạy kiểm thử thực tế (`mvnw test` = 308 test PASS; 4 bộ test frontend = 71 test PASS; 39 test cases ở docs/testing-documents) và thống kê trực tiếp trên repo. Thời điểm tổng kết: 15/09/2026.*
+*Báo cáo được tổng hợp từ toàn bộ source code, các commit trên [đồ án Github](https://github.com/Sleepy2608/Platform-to-support-digital-transformation-for-household-businesses) (6 thành viên thực hiện), thư mục `docs/`, kết quả CI/CD và thống kê trực tiếp trên repo (Graphify: 5.460 nodes, 19.714 edges, 184 cụm). Ngày cập nhật: 25/12/2026.*

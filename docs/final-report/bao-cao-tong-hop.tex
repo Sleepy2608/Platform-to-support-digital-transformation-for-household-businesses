@@ -119,7 +119,7 @@
 
 Để hoàn thành bài báo cáo và sản phẩm đồ án môn học \textbf{Lập trình Java} với đề tài \textit{``Nền tảng hỗ trợ chuyển đổi số cho hộ kinh doanh (HBDT Platform)''}, nhóm chúng em đã nhận được nhiều sự hướng dẫn tận tình, góp ý chuyên môn và tạo điều kiện thuận lợi từ quý Thầy/Cô tại \textbf{Trường Đại học Giao thông Vận tải TP. Hồ Chí Minh - Viện Đào tạo Chất lượng cao}.
 
-Chúng em xin gửi lời cảm ơn chân thành đến Giảng viên hướng dẫn môn học đã truyền đạt kiến thức nền tảng vững chắc về lập trình hướng đối tượng, kiến trúc hệ thống Java Spring Boot, thiết kế cơ sở dữ liệu quan hệ, quy trình kiểm thử và tư duy xây dựng sản phẩm phần mềm hướng người dùng thực tế. Những góp ý quý báu trong suốt quá trình thực hiện đã giúp nhóm định hình rõ phạm vi bài toán hộ kinh doanh theo Thông tư 88/2021/TT-BTC và hoàn thiện giải pháp đạt mức độ sẵn sàng vận hành (\textit{Production-Ready v1.0.0}).
+Chúng em xin gửi lời cảm ơn chân thành đến Giảng viên hướng dẫn môn học đã truyền đạt kiến thức nền tảng về lập trình hướng đối tượng, kiến trúc hệ thống Java Spring Boot, thiết kế cơ sở dữ liệu quan hệ, quy trình kiểm thử và tư duy xây dựng sản phẩm hướng tới người dùng thực tế. Những góp ý trong suốt quá trình thực hiện đã giúp nhóm xác định rõ phạm vi bài toán hộ kinh doanh theo Thông tư 88/2021/TT-BTC và hoàn thiện phiên bản \texttt{v1.0.0}.
 
 Báo cáo này được nhóm nghiên cứu, thiết kế, hiện thực và kiểm chứng nghiêm túc bằng toàn bộ năng lực hiện có. Tuy nhiên, do giới hạn về thời gian và kinh nghiệm thực tiễn, hệ thống khó tránh khỏi những thiếu sót nhất định. Nhóm rất mong nhận được sự đánh giá, góp ý từ Giảng viên để tiếp tục hoàn thiện kiến thức và kỹ năng nghề nghiệp.
 
@@ -531,9 +531,11 @@ Phân hệ AI (\texttt{Code/AI}) vận hành trên Python FastAPI tại cổng \
     \end{tabularx}
 \end{table}
 
-\section{Tài liệu hóa API, Docker Compose và GitHub Actions CI}
+\section{Tài liệu hóa API, Sơ đồ UML, Docker Compose và GitHub Actions CI}
 \begin{itemize}
     \item \textbf{OpenAPI 3.0 \& Actuator:} Backend tích hợp \texttt{springdoc-openapi} tại \texttt{/swagger-ui.html} (phân chia 6 cụm API hỗ trợ xác thực JWT Bearer), Spring Boot Actuator (\texttt{/actuator/health}, \texttt{/actuator/info}) và bộ sưu tập \textbf{Postman Collection v2.1} trong \texttt{docs/api/}.
+    \item \textbf{Sơ đồ kiến trúc, UML và Graphify:} Lưu trữ \textbf{15 sơ đồ SVG song song 2 theme} (\texttt{docs/diagrams/*.svg} nền tối cho GitHub và \texttt{docs/diagrams/light/*.svg} nền sáng cho báo cáo PDF/LaTeX/Word), bao gồm kiến trúc hệ thống, C4 container, triển khai, workflow, class diagram, 3 sequence diagram, 2 lifecycle diagram, dataflow kế toán TT88, cây phân rã module và timeline 9 sprint. Đồ thị tri thức \texttt{.graphify/} ghi nhận \textbf{5.460 nodes}, \textbf{19.714 edges} và \textbf{184 cụm cộng đồng} từ 726 file mã nguồn AST.
+    \item \textbf{Quản lý tiến độ Jira - GitHub:} Đồng bộ tự động \textbf{122 issue Jira} (bỏ qua Epic) sang GitHub Issues kèm \textbf{9 Sprint Milestones}, Issue Types, labels và assignees bằng script \texttt{scripts/jira\_to\_github\_issues.py}.
     \item \textbf{Đóng gói Container:} Tập tin \texttt{docker-compose.yml} điều phối 4 container chuẩn hóa (\texttt{hbdt-mysql}, \texttt{hbdt-backend}, \texttt{hbdt-ai-service}, \texttt{hbdt-frontend}) trên mạng \texttt{hbdt-network}, đi kèm 4 script \texttt{.bat} chạy nhanh trên Windows.
     \item \textbf{GitHub Actions CI:} Pipeline tự động chạy kiểm thử Backend (kèm lưu báo cáo Surefire), Frontend (7 bộ unit tests + TypeScript check + Next.js build), AI Service và kiểm tra hợp lệ \texttt{docker compose config -q} trên mọi Pull Request.
 \end{itemize}
@@ -562,7 +564,7 @@ Phân hệ AI (\texttt{Code/AI}) vận hành trên Python FastAPI tại cổng \
 \end{table}
 
 \section{Kết luận và Hướng phát triển}
-Hệ thống \textbf{HBDT Platform v1.0.0} đã hoàn thành 100\% khối lượng công việc qua \textbf{14 Epic}, sẵn sàng vận hành ổn định từ quy trình bán hàng tại quầy, quản lý kho, công nợ, trợ lý AI cho đến lập sổ sách kế toán theo Thông tư 88/2021/TT-BTC và thanh toán thuê bao tự động qua SePay. Toàn bộ mã nguồn được phát hành theo giấy phép mở \textbf{MIT License}, tuân thủ đầy đủ chuẩn cộng đồng mã nguồn mở (\texttt{CODE\_OF\_CONDUCT.md}, \texttt{CONTRIBUTING.md}, \texttt{SECURITY.md}, \texttt{CHANGELOG.md}).
+Hệ thống \textbf{HBDT Platform v1.0.0} đã hoàn thành \textbf{14 Epic} (đồng bộ 122 issue qua 9 Sprint trên GitHub), đáp ứng các luồng nghiệp vụ chính từ bán hàng tại quầy, quản lý kho, công nợ, trợ lý AI đến lập sổ sách kế toán theo Thông tư 88/2021/TT-BTC và thanh toán thuê bao tự động qua SePay. Mã nguồn được phát hành theo giấy phép \textbf{MIT License} cùng các tài liệu cộng đồng (\texttt{CODE\_OF\_CONDUCT.md}, \texttt{CONTRIBUTING.md}, \texttt{SECURITY.md}, \texttt{CHANGELOG.md}).
 
 Trong tương lai, nền tảng có thể mở rộng thêm các tính năng: (1) Nhận diện giọng nói tiếng Việt (Speech-to-Text) cho thao tác bán hàng rảnh tay; (2) Kết nối trực tiếp Zalo OA API; (3) Triển khai Redis Cache phân tán cho cụm nhiều máy chủ; và (4) Tích hợp phát hành hóa đơn điện tử kết nối trực tiếp cơ quan thuế.
 
