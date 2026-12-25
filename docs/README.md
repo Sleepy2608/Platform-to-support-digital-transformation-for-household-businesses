@@ -59,6 +59,7 @@ docs/
 | [detailed-design/detailed-design.md](detailed-design/detailed-design.md) | **v2.4** | **Thiết kế Chi tiết Hệ thống (DDD)**: Cấu trúc chi tiết 25+ package Spring Boot, Class Diagram, xử lý ngoại lệ tập trung, phân hệ thanh toán SePay (`SepayWebhookService`), cơ chế Polling Realtime không cache. |
 | [detailed-design/database-design.md](detailed-design/database-design.md) | v2.2 | Thiết kế cơ sở dữ liệu quan hệ MySQL: 40+ JPA Entities & Enums, từ điển dữ liệu (Data Dictionary), chiến lược Index và khóa ngoại. |
 | [detailed-design/diagrams/erd-overall.png](detailed-design/diagrams/erd-overall.png) | v2.0 | Sơ đồ thực thể liên kết (ERD) trực quan toàn bộ hệ thống. |
+| [diagrams/README.md](diagrams/README.md) | **v1.0** | **Danh mục 15 sơ đồ Archify song song 2 theme (Dark + Light)**: Kiến trúc, C4, Deployment, Workflow, Domain Class, Sequence, Lifecycle, Dataflow, Module Tree và Project Timeline. |
 | [workflows/workflow.md](workflows/workflow.md) | v1.2 | Sơ đồ luồng nghiệp vụ chi tiết: Bán hàng nhanh POS tại quầy, Cảnh báo cạn kho, Theo dõi và trả nợ từng phần, Vòng đời gói SaaS và gia hạn tự động qua SePay. |
 
 ---
