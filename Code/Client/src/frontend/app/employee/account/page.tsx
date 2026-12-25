@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { getAccessToken, getAuthItem } from '../../lib/apiClient';
 import { useI18n, getStoredLocale } from '@/app/lib/i18n';
 import Circular88PolicyCard from '../../components/legal/Circular88PolicyCard';
+import WorkspaceSettingsView from '../../components/WorkspaceSettingsView';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -178,6 +179,11 @@ export default function EmployeeAccountPage() {
           <h2 className="font-bold text-slate-900 text-base">{tx('Chính sách & Điều khoản', 'Policies & Terms')}</h2>
         </div>
         <Circular88PolicyCard />
+      </div>
+
+      {/* ── Section: Cài đặt hiển thị (Ngôn ngữ & Giao diện) ── */}
+      <div id="settings" className="scroll-mt-8">
+        <WorkspaceSettingsView variant="light" embedded />
       </div>
     </div>
   );

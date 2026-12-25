@@ -6,7 +6,7 @@ import Link from 'next/link';
 import {
   UserCircle, Lock, LogOut, Menu, X,
   ChevronRight, Briefcase, ListOrdered, ShoppingCart, BellRing,
-  Warehouse, UserSearch, ShieldCheck, TrendingUp, Zap, Globe,
+  Warehouse, UserSearch, ShieldCheck, TrendingUp, Zap, Settings,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -14,7 +14,6 @@ import { apiClient, clearAuth, getAccessToken, getAuthItem } from '../lib/apiCli
 import { isEmployee } from '../lib/roles';
 import { EntitlementProvider } from '../lib/EntitlementContext';
 import { useI18n, type TranslationKey } from '../lib/i18n';
-import LanguageToggle from '../components/LanguageToggle';
 import NotificationBell from '../components/NotificationBell';
 import BackToTop from '../components/BackToTop';
 
@@ -69,6 +68,7 @@ const NAV_ITEMS: EmployeeNavItem[] = [
   { labelKey: 'employee.nav.profile', href: '/employee/account#profile', icon: UserCircle, hash: '#profile' },
   { labelKey: 'employee.nav.personalInfo', href: '/employee/account#personal-info', icon: Lock, hash: '#personal-info' },
   { labelKey: 'employee.nav.policy', href: '/employee/account#policy', icon: ShieldCheck, hash: '#policy' },
+  { labelKey: 'employee.nav.settings', href: '/employee/account#settings', icon: Settings, hash: '#settings' },
 ];
 
 export default function EmployeeLayout({ children }: { children: React.ReactNode }) {
@@ -181,16 +181,13 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
           </div>
           <span className="font-bold tracking-tight text-slate-900 text-sm">HBDT.DIGITAL</span>
         </div>
-        <div className="flex items-center gap-2">
-          <LanguageToggle variant="light" size="sm" showIcon={false} />
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-label={t('common.toggleMenu')}
-            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-          >
-            {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
+        <button
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          aria-label={t('common.toggleMenu')}
+          className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+        >
+          {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
       </div>
 
       {/* ── Sidebar ── */}
@@ -331,14 +328,7 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-4 border-t border-slate-100 shrink-0 space-y-2">
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/80">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Globe className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="text-xs font-semibold text-slate-600 truncate">{t('lang.label')}</span>
-                </div>
-                <LanguageToggle variant="light" size="sm" showIcon={false} />
-              </div>
+            <div className="px-5 py-4 border-t border-slate-100 shrink-0 space-y-1">
               <button
                 onClick={handleLogout}
                 className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-red-600 hover:bg-red-50 hover:text-red-700 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer border border-transparent hover:border-red-200/60"
