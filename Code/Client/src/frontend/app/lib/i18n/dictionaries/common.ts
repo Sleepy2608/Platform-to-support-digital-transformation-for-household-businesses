@@ -61,6 +61,7 @@ export const commonVi = {
   'owner.nav.personalInfo': 'Thay đổi thông tin cá nhân',
   'owner.nav.subscription': 'Gói đăng ký',
   'owner.nav.consent': 'Chính sách & Điều khoản',
+  'owner.nav.settings': 'Cài đặt hiển thị',
   'owner.nav.dangerZone': 'Kiểm soát tài khoản',
 
   // Employee Layout
@@ -78,12 +79,14 @@ export const commonVi = {
   'employee.nav.profile': 'Hồ sơ cá nhân',
   'employee.nav.personalInfo': 'Thay đổi thông tin cá nhân',
   'employee.nav.policy': 'Chính sách & Điều khoản',
+  'employee.nav.settings': 'Cài đặt hiển thị',
 
   // Manager Portal Header
   'manager.brand': 'MANAGER',
   'manager.invoiceHistory': 'Lịch sử hóa đơn',
   'manager.supportCenter': 'Trung tâm xử lý hỗ trợ',
   'manager.userSupport': 'Hỗ trợ người dùng',
+  'manager.settings': 'Cài đặt',
 
   // Admin Layout
   'admin.defaultName': 'Quản trị viên',
@@ -98,6 +101,7 @@ export const commonVi = {
   'admin.nav.announcements': 'Thông báo hệ thống',
   'admin.nav.templates': 'Mẫu báo cáo',
   'admin.nav.profile': 'Hồ sơ cá nhân',
+  'admin.nav.settings': 'Cài đặt hiển thị',
   'admin.nav.seedData': 'Seed Data',
 } as const;
 
@@ -164,6 +168,7 @@ export const commonEn: Record<keyof typeof commonVi, string> = {
   'owner.nav.personalInfo': 'Account Security',
   'owner.nav.subscription': 'Subscription Plan',
   'owner.nav.consent': 'Terms & Privacy',
+  'owner.nav.settings': 'Display Settings',
   'owner.nav.dangerZone': 'Account Control',
 
   // Employee Layout
@@ -181,12 +186,14 @@ export const commonEn: Record<keyof typeof commonVi, string> = {
   'employee.nav.profile': 'Personal Profile',
   'employee.nav.personalInfo': 'Account Security',
   'employee.nav.policy': 'Terms & Privacy',
+  'employee.nav.settings': 'Display Settings',
 
   // Manager Portal Header
   'manager.brand': 'MANAGER',
   'manager.invoiceHistory': 'Invoice History',
   'manager.supportCenter': 'Support Resolution Center',
   'manager.userSupport': 'User Support',
+  'manager.settings': 'Settings',
 
   // Admin Layout
   'admin.defaultName': 'Administrator',
@@ -201,5 +208,6 @@ export const commonEn: Record<keyof typeof commonVi, string> = {
   'admin.nav.announcements': 'Announcements',
   'admin.nav.templates': 'Report Templates',
   'admin.nav.profile': 'Profile',
+  'admin.nav.settings': 'Display Settings',
   'admin.nav.seedData': 'Seed Data',
 };
