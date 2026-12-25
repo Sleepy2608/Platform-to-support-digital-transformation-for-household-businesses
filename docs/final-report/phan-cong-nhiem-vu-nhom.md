@@ -28,7 +28,7 @@
 - **Quản trị dự án, Mã nguồn & Jira Automation**:
   - Quản lý Repository, phân chia task, review Pull Requests và điều phối tiến độ trên Jira Scrum Board (`HBDT-23`, `HBDT-128`, `HBDT-135`).
   - Xây dựng module tự động hóa đồng bộ tiến độ qua Jira Cloud REST API v3 ([scripts/jira_sync.py](../../scripts/jira_sync.py)) kết nối API Token bảo mật.
-  - Ban hành bộ script chạy nhanh toàn diện (`run-backend.bat`, `run-frontend.bat`, `run-ai.bat`) (`HBDT-137`).
+  - Ban hành bộ script chạy nhanh (`run-backend.bat`, `run-frontend.bat`, `run-ai.bat`) (`HBDT-137`).
 - **Kiến trúc & Bảo mật Backend**:
   - Thiết kế kiến trúc tổng thể C4 Model, cơ chế phân quyền RBAC 4 tầng, Security Filter Chain (`HBDT-22`, `HBDT-117`).
   - Xử lý cơ chế làm mới JWT Token an toàn (`HBDT-132`).
@@ -46,7 +46,7 @@
 ### 2.2. Trần Văn Ngọc Thắng (Co-Leader, Tester & Debugger / Backend Developer)
 - **Kiểm thử & Đảm bảo chất lượng (QA/QC)**:
   - Thiết kế kịch bản kiểm thử, thực hiện kiểm thử tự động (Unit Test / Integration Test) và Debugging lỗi hệ thống (`HBDT-116`, `HBDT-134`).
-  - Kiểm thử toàn diện 45/45 Test Cases trước khi phát hành phiên bản Production (`HBDT-134`).
+  - Kiểm thử 45/45 Test Cases trước khi phát hành phiên bản Production (`HBDT-134`).
 - **Quản lý dữ liệu & Phân hệ AI Service**:
   - Phối hợp thiết kế Data Model và quy chuẩn kiểm toán Audit Log (`HBDT-16`).
   - Phát triển phân hệ AI Service (FastAPI / Python) trích xuất đơn hàng từ văn bản (`HBDT-136`).

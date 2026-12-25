@@ -2601,6 +2601,39 @@ Quy trình:
 3. **Nhóm dữ liệu** — dùng mục 3 và `database-design.md`.
 4. **Nhóm phân tích nghiệp vụ / kiểm thử** — dùng mục 7 (workflow) + mục 8 (sequence) để viết test case cho từng luồng.
 
+## 10.7. Bo so do UML va ky thuat bo sung (Archify Dual-Theme SVG)
+
+Toan bo 15 so do duoc luu o dinh dang **Dark** (`docs/diagrams/<name>.svg`) va **Light** (`docs/diagrams/light/<name>.svg`). Xem muc luc day du tai [../diagrams/README.md](../diagrams/README.md).
+
+### Domain Class Diagram
+![HBDT Domain Class Diagram](../diagrams/hbdt-domain-class.svg)
+
+### Checkout Sequence (POS, Inventory, Debt & Ledger)
+![HBDT Checkout Sequence](../diagrams/hbdt-checkout-sequence.svg)
+
+### SePay VietQR Webhook & Realtime Polling Sequence
+![HBDT SePay Webhook Sequence](../diagrams/hbdt-sepay-webhook-sequence.svg)
+
+### AI Draft Order, Fallback & SSE Notification Sequence
+![HBDT AI Draft Sequence](../diagrams/hbdt-ai-draft-sequence.svg)
+
+### Sales Order Lifecycle
+![HBDT Sales Order Lifecycle](../diagrams/hbdt-sales-order-lifecycle.svg)
+
+### Subscription Lifecycle
+![HBDT Subscription Lifecycle](../diagrams/hbdt-subscription-lifecycle.svg)
+
+### Circular 88 Bookkeeping & Tax Engine 2026 Dataflow
+![HBDT Accounting Dataflow](../diagrams/hbdt-accounting-dataflow.svg)
+
+### Module Decomposition Tree
+![HBDT Module Tree](../diagrams/hbdt-module-tree.svg)
+
+### Project Development Timeline (9 Sprints)
+![HBDT Project Timeline](../diagrams/hbdt-project-timeline.svg)
+
+> **Luu y:** So do **Use Case Diagram** khong phai loai native cua Archify nen duoc quan ly rieng neu can bo sung vao bao cao.
+
 ---
 
 *— Hết tài liệu —*

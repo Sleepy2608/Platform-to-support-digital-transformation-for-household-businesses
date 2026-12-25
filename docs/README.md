@@ -59,6 +59,7 @@ docs/
 | [detailed-design/detailed-design.md](detailed-design/detailed-design.md) | **v2.4** | **Thiết kế Chi tiết Hệ thống (DDD)**: Cấu trúc chi tiết 25+ package Spring Boot, Class Diagram, xử lý ngoại lệ tập trung, phân hệ thanh toán SePay (`SepayWebhookService`), cơ chế Polling Realtime không cache. |
 | [detailed-design/database-design.md](detailed-design/database-design.md) | v2.2 | Thiết kế cơ sở dữ liệu quan hệ MySQL: 40+ JPA Entities & Enums, từ điển dữ liệu (Data Dictionary), chiến lược Index và khóa ngoại. |
 | [detailed-design/diagrams/erd-overall.png](detailed-design/diagrams/erd-overall.png) | v2.0 | Sơ đồ thực thể liên kết (ERD) trực quan toàn bộ hệ thống. |
+| [diagrams/README.md](diagrams/README.md) | **v1.0** | **Danh mục 15 sơ đồ Archify song song 2 theme (Dark + Light)**: Kiến trúc, C4, Deployment, Workflow, Domain Class, Sequence, Lifecycle, Dataflow, Module Tree và Project Timeline. |
 | [workflows/workflow.md](workflows/workflow.md) | v1.2 | Sơ đồ luồng nghiệp vụ chi tiết: Bán hàng nhanh POS tại quầy, Cảnh báo cạn kho, Theo dõi và trả nợ từng phần, Vòng đời gói SaaS và gia hạn tự động qua SePay. |
 
 ---
@@ -101,7 +102,7 @@ docs/
 
 | Thư mục / Tài liệu | Phiên bản | Nội dung cốt lõi |
 | :--- | :---: | :--- |
-| [installation-guide/installation-guide.md](installation-guide/installation-guide.md) | **v1.4** | **Hướng dẫn Cài đặt Toàn diện Hệ thống**: Yêu cầu tiên quyết (Java 21, Node 20+, Python 3.12, MySQL 8.0), cấu hình file `.env`, triển khai Docker Compose, tích hợp SePay Webhook và bộ giải pháp khắc phục sự cố (Troubleshooting). |
+| [installation-guide/installation-guide.md](installation-guide/installation-guide.md) | **v1.4** | **Hướng dẫn Cài đặt Hệ thống**: Yêu cầu tiên quyết (Java 21, Node 20+, Python 3.12, MySQL 8.0), cấu hình file `.env`, triển khai Docker Compose, tích hợp SePay Webhook và khắc phục sự cố (Troubleshooting). |
 | [run-guide/run-guide-on-intellij.md](run-guide/run-guide-on-intellij.md) | v1.2 | Hướng dẫn từng bước cấu hình IntelliJ IDEA, kích hoạt Lombok Annotation Processing và khởi chạy Spring Boot. |
 | [run-guide/run-guide-on-vscode.txt](run-guide/run-guide-on-vscode.txt) | v1.0 | Hướng dẫn cấu hình Visual Studio Code để phát triển và debug giao diện Next.js TypeScript. |
 
@@ -133,7 +134,8 @@ docs/
 
 | Thư mục / Tài liệu | Phiên bản | Nội dung cốt lõi |
 | :--- | :---: | :--- |
-| [final-report/bao-cao-tong-hop.md](final-report/bao-cao-tong-hop.md) | **v2.0** | **Báo cáo Tổng kết Đồ án Toàn diện** (680+ dòng): Bối cảnh đề tài, kiến trúc công nghệ, báo cáo chi tiết 13 module, kết quả kiểm thử, hướng dẫn chạy và đánh giá kết quả đạt được. |
+| [final-report/bao-cao-tong-hop.md](final-report/bao-cao-tong-hop.md) | **v2.1** | **Báo cáo Tổng kết Đồ án** (680+ dòng): Bối cảnh đề tài, kiến trúc công nghệ, chi tiết 13 module, kết quả kiểm thử, hướng dẫn chạy và đánh giá kết quả đạt được. |
+| [final-report/bao-cao-tong-hop.tex](final-report/bao-cao-tong-hop.tex) | **v1.1** | **Báo cáo LaTeX (Overleaf-ready)**: Bản báo cáo định dạng chuẩn UTH kèm sơ đồ TikZ, kiểm thử CI/CD, phân công nhiệm vụ và tài liệu tham khảo. |
 | [final-report/phan-cong-nhiem-vu-nhom.md](final-report/phan-cong-nhiem-vu-nhom.md) | v2.0 | Bảng phân công chi tiết vai trò, trách nhiệm và tỷ lệ đóng góp của các thành viên trong nhóm phát triển. |
 | [project-progress-and-feature/project-progress.md](project-progress-and-feature/project-progress.md) | v1.4 | Nhật ký tiến độ phát triển qua các Sprint, danh sách các issue/ticket Jira đã hoàn thành. |
 | [project-progress-and-feature/feature.md](project-progress-and-feature/feature.md) | v1.3 | Danh mục tổng hợp tính năng phần mềm và ma trận phân quyền tính năng theo gói cước (Free, Standard, VIP). |
@@ -158,12 +160,14 @@ docs/
 5. **Khả năng Phục hồi Giao diện (Frontend Resiliency) & PWA:**
    - Bổ sung Global Error Boundary (`app/error.tsx`), Custom 404 (`app/not-found.tsx`) và Suspense Skeleton (`app/loading.tsx`) theo phong cách Dark-Tech.
    - Trang bị Web App Manifest (`app/manifest.ts`) cho phép cài đặt POS như Native App trên Desktop/Tablet.
-6. **Hệ thống Tri thức Graphify (GraphRAG):**
-   - Lưu trữ tại thư mục [`.graphify/`](../.graphify/README.md) gồm **5.003 nodes** và **17.929 edges**, cung cấp bản đồ kiến trúc toàn diện hỗ trợ AI và lập trình viên tra cứu mã nguồn tức thì.
-7. **CI/CD Tự động hóa, Chuẩn hóa Giấy phép MIT & Tiêu chuẩn Cộng đồng:**
-   - Pipeline GitHub Actions kiểm thử tự động 3 phân hệ: Backend (Java 21 / Spring Boot 3.3), Frontend (Node 22 / Next.js 16), và AI Service (Python 3.12 / FastAPI).
-   - Chuyển đổi giấy phép toàn bộ dự án sang **MIT License** (`LICENSE`), ban hành `CHANGELOG.md` chuẩn Keep a Changelog v1.1.0 và phát hành bản phát hành chính thức `v1.0.0`.
-8. **Chuẩn hóa Triển khai Toàn diện qua Docker Compose:**
+6. **Hệ thống Tri thức Graphify (GraphRAG) & 15 sơ đồ Dual-Theme:**
+   - Lưu trữ tại thư mục [`.graphify/`](../.graphify/README.md) gồm **5.460 nodes**, **19.714 edges** và **184 cụm cộng đồng** (từ 726 file code AST).
+   - Bộ **15 sơ đồ kiến trúc, luồng nghiệp vụ và UML** xuất song song **Dark** (`docs/diagrams/*.svg`) và **Light** (`docs/diagrams/light/*.svg`), liệt kê tại [diagrams/README.md](diagrams/README.md).
+7. **CI/CD Tự động hóa, Đồng bộ Jira-GitHub, Giấy phép MIT & Tiêu chuẩn Cộng đồng:**
+   - Pipeline GitHub Actions kiểm thử tự động 3 phân hệ: Backend (Java 21 / Spring Boot 3.3), Frontend (Node 22 / Next.js 16, 7 bộ test + `tsc --noEmit`), AI Service (Python 3.12 / FastAPI) và kiểm tra `docker compose config -q`.
+   - Đã đồng bộ **122 issue Jira (không tính Epic)** sang GitHub Issues kèm **9 Sprint Milestones** qua `scripts/jira_to_github_issues.py`.
+   - Chuyển đổi giấy phép dự án sang **MIT License** (`LICENSE`), ban hành `CHANGELOG.md` chuẩn Keep a Changelog v1.1.0 và phát hành bản `v1.0.0`.
+8. **Chuẩn hóa Triển khai qua Docker Compose:**
    - Hệ thống container đồng bộ định danh `hbdt-*` (`hbdt-mysql`, `hbdt-backend`, `hbdt-ai-service`, `hbdt-frontend`), cấu hình database `household_business_platform`, volume dữ liệu độc lập và mạng nội bộ `hbdt-network`.
 
 ---
