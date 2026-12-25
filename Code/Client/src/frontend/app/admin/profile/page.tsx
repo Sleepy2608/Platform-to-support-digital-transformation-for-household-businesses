@@ -57,8 +57,8 @@ export default function AdminProfilePage() {
         email: data.email ?? '',
         phone: data.phone ?? '',
       });
-    } catch (err: any) {
-      setError(err.message || (getStoredLocale() === 'en' ? 'Server connection error' : 'Lỗi kết nối máy chủ'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : (getStoredLocale() === 'en' ? 'Server connection error' : 'Lỗi kết nối máy chủ'));
     } finally {
       setLoading(false);
     }
@@ -101,8 +101,8 @@ export default function AdminProfilePage() {
       localStorage.setItem('fullName', data.fullName ?? '');
       sessionStorage.setItem('fullName', data.fullName ?? '');
       window.dispatchEvent(new CustomEvent('admin-profile-updated', { detail: data }));
-    } catch (err: any) {
-      setError(err.message || tx('Lỗi kết nối máy chủ', 'Server connection error'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : tx('Lỗi kết nối máy chủ', 'Server connection error'));
     } finally {
       setSavingInfo(false);
     }
@@ -140,8 +140,8 @@ export default function AdminProfilePage() {
       setPwData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setPwErrors({});
       setSuccessMsg(tx('Đổi mật khẩu thành công!', 'Password changed successfully!'));
-    } catch (err: any) {
-      setError(err.message || tx('Lỗi kết nối máy chủ', 'Server connection error'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : tx('Lỗi kết nối máy chủ', 'Server connection error'));
     } finally {
       setSavingPw(false);
     }
@@ -167,8 +167,8 @@ export default function AdminProfilePage() {
       }
       window.dispatchEvent(new CustomEvent('admin-profile-updated', { detail: data }));
       setSuccessMsg(tx('Cập nhật ảnh đại diện thành công!', 'Avatar updated successfully!'));
-    } catch (err: any) {
-      setError(err.message || tx('Lỗi kết nối máy chủ', 'Server connection error'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : tx('Lỗi kết nối máy chủ', 'Server connection error'));
     } finally {
       setUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';

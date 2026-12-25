@@ -12,6 +12,8 @@ import com.hbdt.feedback.dto.*;
 import com.hbdt.repository.FeedbackHistoryRepository;
 import com.hbdt.repository.FeedbackRepository;
 import com.hbdt.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -26,6 +28,8 @@ import java.util.Locale;
 @Service
 @Transactional
 public class FeedbackService {
+
+    private static final Logger log = LoggerFactory.getLogger(FeedbackService.class);
 
     private final FeedbackRepository feedbackRepository;
     private final FeedbackHistoryRepository feedbackHistoryRepository;
@@ -286,13 +290,21 @@ public class FeedbackService {
         String feedbackTypeLabel = "";
         String statusLabel = "";
 
-        try {
-            feedbackTypeLabel = FeedbackType.valueOf(feedback.getFeedbackType()).getLabel();
-        } catch (IllegalArgumentException ignored) {}
+        if (feedback.getFeedbackType() != null) {
+            try {
+                feedbackTypeLabel = FeedbackType.valueOf(feedback.getFeedbackType()).getLabel();
+            } catch (IllegalArgumentException ex) {
+                log.warn("Unknown feedbackType '{}' for feedback id={}", feedback.getFeedbackType(), feedback.getId());
+            }
+        }
 
-        try {
-            statusLabel = FeedbackStatus.valueOf(feedback.getStatus()).getLabel();
-        } catch (IllegalArgumentException ignored) {}
+        if (feedback.getStatus() != null) {
+            try {
+                statusLabel = FeedbackStatus.valueOf(feedback.getStatus()).getLabel();
+            } catch (IllegalArgumentException ex) {
+                log.warn("Unknown feedback status '{}' for feedback id={}", feedback.getStatus(), feedback.getId());
+            }
+        }
 
         return FeedbackResponse.builder()
                 .id(feedback.getId())

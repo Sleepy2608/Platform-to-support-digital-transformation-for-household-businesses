@@ -70,8 +70,8 @@ export default function AdminAccountsPage() {
         setAccounts(data.data);
         setFilteredAccounts(data.data);
       }
-    } catch (err: any) {
-      setError(err.message || (getStoredLocale() === 'en' ? 'Server connection error' : 'Lỗi kết nối máy chủ'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : (getStoredLocale() === 'en' ? 'Server connection error' : 'Lỗi kết nối máy chủ'));
     } finally {
       setLoading(false);
     }
@@ -165,8 +165,8 @@ export default function AdminAccountsPage() {
       setIsAddOpen(false);
       resetForm();
       fetchAccounts();
-    } catch (err: any) {
-      setFormErrors({ submit: err.message || tx('Lỗi xử lý yêu cầu', 'Request failed') });
+    } catch (err: unknown) {
+      setFormErrors({ submit: err instanceof Error ? err.message : tx('Lỗi xử lý yêu cầu', 'Request failed') });
     } finally {
       setActionLoading(false);
     }
@@ -204,8 +204,8 @@ export default function AdminAccountsPage() {
       setIsEditOpen(false);
       resetForm();
       fetchAccounts();
-    } catch (err: any) {
-      setFormErrors({ submit: err.message || tx('Lỗi xử lý yêu cầu', 'Request failed') });
+    } catch (err: unknown) {
+      setFormErrors({ submit: err instanceof Error ? err.message : tx('Lỗi xử lý yêu cầu', 'Request failed') });
     } finally {
       setActionLoading(false);
     }
@@ -231,8 +231,8 @@ export default function AdminAccountsPage() {
       setIsDeleteOpen(false);
       setSelectedAccount(null);
       fetchAccounts();
-    } catch (err: any) {
-      setError(err.message || tx('Lỗi xóa tài khoản', 'Failed to delete account'));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : tx('Lỗi xóa tài khoản', 'Failed to delete account'));
       setIsDeleteOpen(false);
     } finally {
       setActionLoading(false);
