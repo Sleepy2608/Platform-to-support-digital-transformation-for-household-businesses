@@ -87,7 +87,7 @@ export default function OnboardingLayout({ children }: { children: React.ReactNo
               return (
                 <div key={step.id} className="flex items-center">
                   {/* Step node */}
-                  <div className="flex flex-col items-center gap-1.5">
+                  <div className="flex flex-col items-center gap-1.5 w-28 sm:w-36 text-center">
                     <motion.div
                       initial={false}
                       animate={{

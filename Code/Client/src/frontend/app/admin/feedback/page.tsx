@@ -534,23 +534,23 @@ export default function AdminFeedbackPage() {
               <div className="flex border-b border-zinc-800 flex-shrink-0">
                 <button
                   onClick={() => setActiveTab('details')}
-                  className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors cursor-pointer ${
+                  className={`flex items-center justify-center gap-2 w-36 py-3 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === 'details'
                       ? 'text-white border-b-2 border-white'
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  <FileText className="w-4 h-4" /> {tx('Chi tiết', 'Details')}
+                  <FileText className="w-4 h-4 shrink-0" /> {tx('Chi tiết', 'Details')}
                 </button>
                 <button
                   onClick={() => setActiveTab('history')}
-                  className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors cursor-pointer ${
+                  className={`flex items-center justify-center gap-2 w-36 py-3 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === 'history'
                       ? 'text-white border-b-2 border-white'
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  <History className="w-4 h-4" /> {tx('Lịch sử', 'History')}
+                  <History className="w-4 h-4 shrink-0" /> {tx('Lịch sử', 'History')}
                 </button>
               </div>
 

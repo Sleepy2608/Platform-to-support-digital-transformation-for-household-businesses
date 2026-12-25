@@ -126,7 +126,7 @@ export default function ManagerDashboard() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-3">
             <div className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-sm">
               <Users className="h-6 w-6" />
@@ -140,32 +140,32 @@ export default function ManagerDashboard() {
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 w-full lg:w-auto">
             <Link
               href="/manager/feedback"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-xs transition-colors hover:bg-slate-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap shadow-xs transition-colors hover:bg-slate-50"
             >
-              <MessageSquare className="h-4 w-4" /> {tx('Quản lý hỗ trợ', 'Support Management')}
+              <MessageSquare className="h-4 w-4 shrink-0" /> <span className="truncate">{tx('Quản lý hỗ trợ', 'Support Management')}</span>
             </Link>
             <Link
               id="manager-analytics-link"
               href="/manager/analytics"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-xs transition-colors hover:bg-slate-50"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap shadow-xs transition-colors hover:bg-slate-50"
             >
-              {tx('Thống kê nền tảng', 'Platform Analytics')}
+              <span className="truncate">{tx('Thống kê nền tảng', 'Platform Analytics')}</span>
             </Link>
             <Link
               href="/manager/coupons"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-xs transition-colors hover:bg-slate-50"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap shadow-xs transition-colors hover:bg-slate-50"
             >
-              {tx('Quản lý mã giảm giá', 'Coupon Management')}
+              <span className="truncate">{tx('Quản lý mã giảm giá', 'Coupon Management')}</span>
             </Link>
             <Link
               id="manager-invoice-history-link"
               href="/manager/invoices"
-              className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-slate-800"
+              className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-white whitespace-nowrap shadow-xs transition-colors hover:bg-slate-800"
             >
-              {tx('Xem lịch sử hóa đơn', 'Invoice History')}
+              <span className="truncate">{tx('Xem lịch sử hóa đơn', 'Invoice History')}</span>
             </Link>
           </div>
         </div>
