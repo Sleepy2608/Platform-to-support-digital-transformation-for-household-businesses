@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, MessageSquare, Shield } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Settings, Shield } from 'lucide-react';
 import AdminFeedbackPage from '../../admin/feedback/page';
-import LanguageToggle from '../../components/LanguageToggle';
 import { useI18n } from '../../lib/i18n';
 
 export default function ManagerFeedbackPage() {
@@ -38,7 +37,13 @@ export default function ManagerFeedbackPage() {
               <MessageSquare className="h-4 w-4" />
               {t('manager.userSupport')}
             </div>
-            <LanguageToggle variant="dark" size="sm" />
+            <Link
+              href="/manager/settings"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:bg-zinc-800 hover:text-white"
+            >
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('manager.settings')}</span>
+            </Link>
           </div>
         </div>
       </header>

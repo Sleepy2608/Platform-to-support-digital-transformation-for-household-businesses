@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { apiClient } from '../../lib/apiClient';
 import { ServiceInvoiceResponse } from '../../lib/invoice-types';
 import { useI18n, getStoredLocale, localizeSystemPlanName } from '@/app/lib/i18n';
-import LanguageToggle from '../../components/LanguageToggle';
-import { ArrowLeft, RotateCcw, Eye, ReceiptText, Shield } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Eye, ReceiptText, Settings, Shield } from 'lucide-react';
 
 export default function ManagerInvoiceHistoryPage() {
   const { locale, tx, intlLocale } = useI18n();
@@ -79,7 +78,13 @@ export default function ManagerInvoiceHistoryPage() {
               <span className="text-base font-bold tracking-tight text-slate-900">MANAGER</span>
             </div>
           </div>
-          <LanguageToggle variant="light" size="sm" />
+          <Link
+            href="/manager/settings"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
+          >
+            <Settings className="h-4 w-4" />
+            <span className="hidden sm:inline">{tx('Cài đặt', 'Settings')}</span>
+          </Link>
         </div>
       </header>
 

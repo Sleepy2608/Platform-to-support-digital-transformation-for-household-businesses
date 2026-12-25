@@ -2,11 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Lock, LogOut, MessageSquare, Search, Shield, Store, Unlock, Users } from 'lucide-react';
+import { Lock, LogOut, MessageSquare, Search, Settings, Shield, Store, Unlock, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { clearAuth, getAccessToken } from '../lib/apiClient';
 import { useI18n, getStoredLocale } from '../lib/i18n';
-import LanguageToggle from '../components/LanguageToggle';
 
 type UserStatus = 'ACTIVE' | 'INACTIVE' | 'PENDING_VERIFICATION' | 'LOCKED' | 'DEACTIVATED';
 
@@ -105,6 +104,13 @@ export default function ManagerDashboard() {
             <span className="text-base font-bold tracking-tight text-slate-900">MANAGER</span>
           </div>
           <div className="flex items-center gap-2.5">
+            <Link
+              href="/manager/settings"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
+            >
+              <Settings className="h-4 w-4" />
+              {t('manager.settings')}
+            </Link>
             <button
               onClick={() => {
                 clearAuth();
@@ -115,7 +121,6 @@ export default function ManagerDashboard() {
               <LogOut className="h-4 w-4" />
               {t('common.logout')}
             </button>
-            <LanguageToggle variant="light" size="sm" />
           </div>
         </div>
       </header>

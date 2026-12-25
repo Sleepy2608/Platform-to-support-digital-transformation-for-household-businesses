@@ -2,9 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Shield, ArrowLeft, LogOut } from 'lucide-react';
+import { Shield, ArrowLeft, LogOut, Settings } from 'lucide-react';
 import PlatformAnalyticsDashboard from '../../components/PlatformAnalyticsDashboard';
-import LanguageToggle from '../../components/LanguageToggle';
 import { clearAuth } from '../../lib/apiClient';
 import { useI18n } from '../../lib/i18n';
 
@@ -41,6 +40,13 @@ export default function ManagerAnalyticsPage() {
             >
               {t('manager.invoiceHistory')}
             </Link>
+            <Link
+              href="/manager/settings"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
+            >
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('manager.settings')}</span>
+            </Link>
             <button
               onClick={() => {
                 clearAuth();
@@ -51,7 +57,6 @@ export default function ManagerAnalyticsPage() {
               <LogOut className="h-4 w-4" />
               {t('common.logout')}
             </button>
-            <LanguageToggle variant="light" size="sm" />
           </div>
         </div>
       </header>
