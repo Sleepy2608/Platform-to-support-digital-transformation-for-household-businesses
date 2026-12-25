@@ -169,19 +169,16 @@ describe('i18n static regression guards', () => {
     assert.deepEqual(offenders, []);
   });
 
-  test('nút LanguageToggle hiện diện ở Navbar, các trang Auth và tất cả portal layout', () => {
+  test('nút LanguageToggle hiện diện ở Landing Navbar, các trang Auth, Onboarding và WorkspaceSettingsView', () => {
     const requiredFiles = [
       'components/Navbar.tsx',
+      'components/WorkspaceSettingsView.tsx',
       'login/page.tsx',
       'register/page.tsx',
       'forgot-password/page.tsx',
       'verify-email/page.tsx',
       'admin/login/page.tsx',
       'onboarding/layout.tsx',
-      'owner/layout.tsx',
-      'employee/layout.tsx',
-      'admin/layout.tsx',
-      'manager/page.tsx',
     ];
 
     for (const rel of requiredFiles) {
@@ -189,6 +186,39 @@ describe('i18n static regression guards', () => {
       assert.ok(
         content.includes('LanguageToggle'),
         `Expected LanguageToggle in ${rel}`,
+      );
+    }
+  });
+
+  test('các workspace (Owner, Employee, Admin, Manager) đưa chuyển ngôn ngữ vào tab/trang Cài đặt thay vì đặt trực tiếp trên sidebar/header', () => {
+    const workspaceLinks: Array<{ file: string; href: string }> = [
+      { file: 'owner/layout.tsx', href: '/owner/account#settings' },
+      { file: 'employee/layout.tsx', href: '/employee/account#settings' },
+      { file: 'admin/layout.tsx', href: '/admin/settings' },
+      { file: 'manager/page.tsx', href: '/manager/settings' },
+    ];
+
+    for (const { file, href } of workspaceLinks) {
+      const content = fs.readFileSync(path.join(appRoot, file), 'utf8');
+      assert.ok(content.includes(href), `Expected settings entry "${href}" in ${file}`);
+      assert.ok(
+        !content.includes('LanguageToggle'),
+        `Expected LanguageToggle to be moved into Settings instead of ${file}`,
+      );
+    }
+
+    const settingsHostFiles = [
+      'owner/account/page.tsx',
+      'employee/account/page.tsx',
+      'admin/settings/page.tsx',
+      'manager/settings/page.tsx',
+    ];
+
+    for (const rel of settingsHostFiles) {
+      const content = fs.readFileSync(path.join(appRoot, rel), 'utf8');
+      assert.ok(
+        content.includes('WorkspaceSettingsView'),
+        `Expected WorkspaceSettingsView in ${rel}`,
       );
     }
   });
