@@ -135,7 +135,7 @@ export default function AdminLayout({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -260, opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className={`fixed md:sticky top-0 left-0 bottom-0 z-50 w-[260px] bg-zinc-900 border-r border-zinc-800/80 flex flex-col h-screen md:translate-x-0 ${
+            className={`fixed md:sticky top-0 left-0 bottom-0 z-50 w-[270px] bg-zinc-900 border-r border-zinc-800/80 flex flex-col h-screen md:translate-x-0 ${
               sidebarOpen ? 'flex' : 'hidden md:flex'
             }`}
           >
@@ -150,7 +150,7 @@ export default function AdminLayout({
             </div>
 
             {/* Scrollable Navigation & Profile Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 py-4 flex flex-col gap-6 custom-scrollbar-dark">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-4 flex flex-col gap-5 custom-scrollbar-dark">
               {/* User Profile Summary */}
               <Link
                 href="/admin/profile"
@@ -176,7 +176,7 @@ export default function AdminLayout({
               </Link>
 
               {/* Navigation Links */}
-              <nav className="flex flex-col gap-2">
+              <nav className="flex flex-col gap-1.5">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = pathname === item.href;
@@ -184,15 +184,16 @@ export default function AdminLayout({
                     <Link
                       key={item.href}
                       href={item.href}
+                      title={item.name}
                       onClick={() => setSidebarOpen(false)}
-                      className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
+                      className={`flex items-center gap-3 h-11 px-3.5 rounded-xl text-[13px] font-medium whitespace-nowrap transition-all duration-200 ${
                         isActive 
-                          ? 'bg-white text-zinc-950 shadow-lg shadow-white/5 font-bold scale-[1.02]' 
+                          ? 'bg-white text-zinc-950 shadow-lg shadow-white/5 font-bold' 
                           : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
                       }`}
                     >
                       <Icon className="w-4 h-4 flex-shrink-0" />
-                      <span>{item.name}</span>
+                      <span className="truncate">{item.name}</span>
                     </Link>
                   );
                 })}

@@ -219,7 +219,7 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
             </div>
 
             {/* Scrollable Navigation & Profile Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-5 py-4 flex flex-col gap-6 custom-scrollbar">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-4 flex flex-col gap-5 custom-scrollbar">
               {/* User summary — no own background so it matches the sidebar background */}
               <div className="p-3.5 border border-slate-200/70 rounded-2xl flex items-center gap-3 shadow-2xs">
                 {avatarUrl ? (
@@ -263,30 +263,33 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
                     <div key={item.href}>
                       <Link
                         href={item.href}
+                        title={t(item.labelKey)}
                         onClick={() => setSidebarOpen(false)}
-                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 group cursor-pointer
+                        className={`flex items-center justify-between gap-2 h-10 px-3 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-all duration-200 group cursor-pointer
                           ${isActive
                             ? 'bg-slate-900 text-white shadow-sm'
                             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'}`}
                       >
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'}`} />
-                          <span>{t(item.labelKey)}</span>
+                          <span className="truncate">{t(item.labelKey)}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
                           {hasAlertChild && lowStockCount > 0 && !isActive && (
-                            <span className="rounded-full px-2 py-0.5 text-[10px] font-black bg-red-100 text-red-700">
+                            <span className="rounded-full px-1.5 py-0.5 text-[10px] font-black bg-red-100 text-red-700 leading-none">
                               {lowStockCount > 99 ? '99+' : lowStockCount}
                             </span>
                           )}
+                          <ChevronRight
+                            className={`w-3.5 h-3.5 transition-transform ${
+                              isActive
+                                ? hasChildren
+                                  ? 'rotate-90'
+                                  : 'translate-x-0'
+                                : 'opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0'
+                            }`}
+                          />
                         </div>
-                        <ChevronRight
-                          className={`w-3.5 h-3.5 transition-transform ${
-                            isActive
-                              ? hasChildren
-                                ? 'rotate-90'
-                                : 'translate-x-0'
-                              : 'opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0'
-                          }`}
-                        />
                       </Link>
 
                       {/* Sub-items of the group */}
@@ -299,20 +302,21 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
                               <Link
                                 key={child.href}
                                 href={child.href}
+                                title={t(child.labelKey)}
                                 aria-current={childActive ? 'page' : undefined}
                                 onClick={() => setSidebarOpen(false)}
-                                className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                                className={`flex items-center justify-between gap-2 h-9 rounded-xl px-2.5 text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
                                   childActive
                                     ? 'bg-slate-100 text-slate-950 font-bold shadow-2xs'
                                     : 'text-slate-500 hover:bg-slate-100/70 hover:text-slate-900'
                                 }`}
                               >
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
                                   <ChildIcon className={`h-3.5 w-3.5 flex-shrink-0 ${childActive ? 'text-slate-900' : 'text-slate-400'}`} />
-                                  <span>{t(child.labelKey)}</span>
+                                  <span className="truncate">{t(child.labelKey)}</span>
                                 </div>
                                 {child.href === '/employee/inventory-alerts' && lowStockCount > 0 && (
-                                  <span className="rounded-full px-1.5 py-0.5 text-[10px] font-black bg-red-100 text-red-700">
+                                  <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-black bg-red-100 text-red-700 leading-none">
                                     {lowStockCount > 99 ? '99+' : lowStockCount}
                                   </span>
                                 )}

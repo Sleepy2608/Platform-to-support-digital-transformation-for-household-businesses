@@ -58,7 +58,7 @@ export const commonVi = {
   'owner.nav.feedback': 'Viết hỗ trợ',
   'owner.nav.profile': 'Hồ sơ cá nhân',
   'owner.nav.businessProfile': 'Hồ sơ kinh doanh',
-  'owner.nav.personalInfo': 'Thay đổi thông tin cá nhân',
+  'owner.nav.personalInfo': 'Thông tin cá nhân',
   'owner.nav.subscription': 'Gói đăng ký',
   'owner.nav.consent': 'Chính sách & Điều khoản',
   'owner.nav.settings': 'Cài đặt hiển thị',
@@ -77,7 +77,7 @@ export const commonVi = {
   'employee.nav.revenue': 'Doanh thu',
   'employee.nav.customers': 'Khách hàng',
   'employee.nav.profile': 'Hồ sơ cá nhân',
-  'employee.nav.personalInfo': 'Thay đổi thông tin cá nhân',
+  'employee.nav.personalInfo': 'Thông tin cá nhân',
   'employee.nav.policy': 'Chính sách & Điều khoản',
   'employee.nav.settings': 'Cài đặt hiển thị',
 
