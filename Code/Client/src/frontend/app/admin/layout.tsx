@@ -3,12 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { LayoutDashboard, Users, LogOut, Store, Menu, X, Database, BadgeDollarSign, UserCircle, Boxes, FileText, BarChart3, FileCog, MessageSquare, KeyRound, Globe } from 'lucide-react';
+import { LayoutDashboard, Users, LogOut, Store, Menu, X, Database, BadgeDollarSign, UserCircle, Boxes, FileText, BarChart3, FileCog, MessageSquare, KeyRound, Settings } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { clearAuth, getAccessToken, getAuthItem } from '../lib/apiClient';
 import { useI18n } from '../lib/i18n';
-import LanguageToggle from '../components/LanguageToggle';
 import BackToTop from '../components/BackToTop';
 
 export default function AdminLayout({
@@ -103,6 +102,7 @@ export default function AdminLayout({
     { name: t('admin.nav.announcements'), href: '/admin/announcements', icon: Store },
     { name: t('admin.nav.templates'), href: '/admin/templates', icon: FileText },
     { name: t('admin.nav.profile'), href: '/admin/profile', icon: UserCircle },
+    { name: t('admin.nav.settings'), href: '/admin/settings', icon: Settings },
     ...(username === 'Admin'
       ? [{ name: t('admin.nav.seedData'), href: '/admin/seed', icon: Database }]
       : []),
@@ -118,16 +118,13 @@ export default function AdminLayout({
           </div>
           <span className="font-bold tracking-wider text-sm">HBDT.DIGITAL</span>
         </div>
-        <div className="flex items-center gap-2">
-          <LanguageToggle variant="dark" size="sm" showIcon={false} />
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-label={t('common.toggleMenu')}
-            className="p-1 text-zinc-300 hover:text-white"
-          >
-            {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-        </div>
+        <button
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          aria-label={t('common.toggleMenu')}
+          className="p-1 text-zinc-300 hover:text-white"
+        >
+          {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
       </div>
 
       {/* Sidebar - Desktop & Mobile */}
@@ -202,15 +199,8 @@ export default function AdminLayout({
               </nav>
             </div>
 
-            {/* Language Tab & Logout */}
-            <div className="p-6 pt-4 border-t border-zinc-800/80 shrink-0 space-y-2">
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-800/60 border border-zinc-700/60">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Globe className="w-4 h-4 text-zinc-400 shrink-0" />
-                  <span className="text-xs font-semibold text-zinc-300 truncate">{t('lang.label')}</span>
-                </div>
-                <LanguageToggle variant="dark" size="sm" showIcon={false} />
-              </div>
+            {/* Logout Button */}
+            <div className="p-6 pt-4 border-t border-zinc-800/80 shrink-0">
               <button
                 onClick={handleLogout}
                 className="flex items-center gap-3 w-full px-4 py-3 text-red-400 hover:text-red-300 hover:bg-red-950/20 border border-transparent hover:border-red-900/30 rounded-xl text-sm font-medium transition-all active:scale-95 cursor-pointer"
