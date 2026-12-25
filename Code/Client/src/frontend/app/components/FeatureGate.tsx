@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useEntitlement } from '../lib/useEntitlement';
+import { useI18n } from '@/app/lib/i18n';
 import { UpgradeModal } from './UpgradeModal';
 
 type FallbackMode = 'hidden' | 'disabled' | 'locked';
@@ -38,6 +39,7 @@ export function FeatureGate({
   children,
   className = '',
 }: FeatureGateProps) {
+  const { tx } = useI18n();
   const { allowed, isLoading, requiredPackage, featureName } = useEntitlement(feature);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
@@ -65,7 +67,10 @@ export function FeatureGate({
         <div
           className={`relative opacity-50 pointer-events-none select-none ${className}`}
           aria-disabled="true"
-          title={`Tính năng "${featureName || feature}" yêu cầu nâng cấp gói`}
+          title={tx(
+            `Tính năng "${featureName || feature}" yêu cầu nâng cấp gói`,
+            `Feature "${featureName || feature}" requires a plan upgrade`,
+          )}
         >
           {children}
         </div>
@@ -101,7 +106,7 @@ export function FeatureGate({
                   </svg>
                 </div>
                 <span className="text-xs font-semibold text-slate-700 bg-white/90 px-3 py-1 rounded-full shadow-sm border border-slate-200">
-                  Nâng cấp để mở khóa
+                  {tx('Nâng cấp để mở khóa', 'Upgrade to unlock')}
                 </span>
               </div>
             </div>

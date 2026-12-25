@@ -118,6 +118,16 @@
 | **TC44** | Áp dụng Bypass Key giảm 100% | Kiểm tra kích hoạt gói cước ngay lập tức bằng mã ưu đãi 20 ký tự. | Điều kiện trước: Admin đã tạo Bypass Key (20 ký tự).<br>Thao tác: Owner nhập key tại modal ➔ Bấm Áp dụng. | Xác thực hợp lệ, tiền về 0đ, gói được kích hoạt tức thì không cần chuyển khoản. | JUnit / UI | **Đạt** |
 | **TC45** | Xác thực STK thụ hưởng Webhook | Kiểm tra hệ thống từ chối/bỏ qua giao dịch khi STK nhận tiền không khớp với cấu hình hệ thống. | Dữ liệu: Payload chuyển khoản vào STK lạ `999999999999` (khác `107882760609`).<br>Thao tác: POST `/api/sepay/webhook`. | Trả về `200 OK` (không retry), log cảnh báo không đúng tài khoản, không kích hoạt gói. | JUnit Test | **Đạt** |
 
+### 3.10. Đa ngôn ngữ giao diện (i18n `VI | EN`)
+
+| ID | Tên test case | Mô tả | Dữ liệu đầu vào / Thao tác | Kết quả mong đợi | Minh chứng | Trạng thái |
+|---|---|---|---|---|---|:---:|
+| **TC46** | Chuyển đổi ngôn ngữ `VI \| EN` trên trang Public & Auth | Kiểm tra nút toggle `VI \| EN` chuyển toàn bộ nhãn giao diện giữa tiếng Việt và tiếng Anh. | Thao tác:<br>1) Mở `/` và các trang `/login`, `/register`, `/forgot-password`, `/verify-email`, `/admin/login`.<br>2) Bấm `EN` trên `LanguageToggle`.<br>3) Bấm `VI` để chuyển ngược lại. | Toàn bộ tiêu đề, nút, nhãn form, thông báo lỗi, modal chính sách và 404 chuyển sang tiếng Anh khi chọn `EN` và quay lại tiếng Việt khi chọn `VI`. | Unit / Build / UI | **Đạt** |
+| **TC47** | Lưu trạng thái ngôn ngữ & đồng bộ trình duyệt | Kiểm tra ngôn ngữ được giữ sau khi F5 và đồng bộ `<html lang>` + `document.title`. | Thao tác:<br>1) Chuyển sang `EN`.<br>2) Kiểm tra `localStorage['hbdt-locale']`, thuộc tính `lang` của `<html>` và tiêu đề tab.<br>3) Tải lại trang (`F5`). | `localStorage` lưu `'en'`, `<html lang="en">`, tiêu đề tab đổi sang tiếng Anh và vẫn giữ `EN` sau khi tải lại trang. | `tests/i18n.test.ts` | **Đạt** |
+| **TC48** | Chuyển đổi ngôn ngữ trên 4 cổng vai trò | Kiểm tra Owner, Employee, Manager và Admin đều có nút `VI \| EN` và dịch đầy đủ 56 trang. | Thao tác:<br>1) Kiểm tra thanh điều hướng và các trang chính của `/owner/*`, `/employee/*`, `/manager/*`, `/admin/*`.<br>2) Bật `EN` trên Desktop và Mobile. | Toàn bộ sidebar, header, bảng dữ liệu, modal, bộ lọc và thông báo của cả 4 vai trò hiển thị tiếng Anh, không tràn chữ hay lỗi build. | Static Audit / `next build` | **Đạt** |
+| **TC49** | Định dạng số, ngày, tiền tệ & xuất PDF theo ngôn ngữ | Kiểm tra định dạng `en-US` / `VND` và xuất hóa đơn PDF / CSV S2-HKD khi bật `EN`. | Thao tác:<br>1) Chuyển sang `EN`.<br>2) Kiểm tra định dạng số, ngày, tiền tệ và ViewModel (`legal-content`, `debt`, `lowStock`, `inventoryAdjustment`, `inventoryBookkeeping`, `sales-invoice-pdf`). | Ngày giờ/số dùng chuẩn `en-US`, tiền tệ dùng `VND`, hóa đơn PDF và CSV xuất tiêu đề đúng theo locale `en` mà không làm hỏng mặc định `vi`. | `tests/i18n.test.ts` | **Đạt** |
+| **TC50** | Kiểm thử chống hồi quy i18n & Production Build | Kiểm tra tự động không còn hard-code `'vi-VN'` và toàn bộ ứng dụng build sạch. | Thao tác:<br>1) Chạy `npm test` (bao gồm `i18n.test.ts`).<br>2) Chạy `npm run build`. | 114/114 unit test pass (100% khớp key `vi`/`en`, 0 lời gọi hard-code `'vi-VN'`, đủ `LanguageToggle` ở mọi cổng); `next build` thành công 58/58 route. | CI / `npm test` / `next build` | **Đạt** |
+
 ## 4. Hướng dẫn tra cứu
 
 1. Mở [file Excel test case](./hbdt-system-test-cases.xlsx) và chọn sheet `Test Cases` để xem danh sách tổng.
@@ -127,8 +137,8 @@
 
 ## 5. Nội dung cần lưu ý
 
-- **Phạm vi:** Tài liệu bao gồm 45 test case kiểm thử hệ thống, từ TC01 đến TC45.
-- **Kết quả:** Cả 45 test case đều có trạng thái **Đạt** theo kết quả đã ghi nhận.
+- **Phạm vi:** Tài liệu bao gồm 50 test case kiểm thử hệ thống, từ TC01 đến TC50 (bổ sung TC46–TC50 cho tính năng đa ngôn ngữ `VI | EN`).
+- **Kết quả:** Cả 50 test case đều có trạng thái **Đạt** theo kết quả đã ghi nhận.
 - **Thứ tự thực hiện:** Một số kịch bản sử dụng dữ liệu được tạo ở test trước, như `P_TC_001` và `DM_TC_01`; vì vậy nên tra cứu theo thứ tự TC01–TC45.
 - **Cô lập dữ liệu:** Các chức năng theo vai trò Owner và Employee được kiểm tra trong phạm vi đúng `businessId`, bảo đảm không hiển thị dữ liệu của hộ kinh doanh khác.
 - **Dữ liệu kiểm thử:** Các tài khoản, mã sản phẩm, mã danh mục, khách hàng và gói thuê bao trong tài liệu là dữ liệu phục vụ kiểm thử.
@@ -137,9 +147,9 @@
 
 ## 6. Kết luận
 
-- **Tổng số test case:** 45.
-- **Đạt:** 45.
+- **Tổng số test case:** 50.
+- **Đạt:** 50.
 - **Không đạt:** 0.
 - **Tỷ lệ đạt:** 100%.
 
-Bộ test case đã kiểm tra các luồng chính của hệ thống gồm đăng nhập và phân quyền, sản phẩm, danh mục, tồn kho, cảnh báo tồn kho thấp, khách hàng, đơn hàng, thanh toán, doanh thu, biểu đồ, nhân viên, gói thuê bao Admin, cổng thanh toán tự động SePay (VietQR, Webhook, Idempotency, Xác thực STK, Hóa đơn dịch vụ) và mã ưu đãi Bypass Key. Kết quả ghi nhận cho thấy toàn bộ 45 test case đều đáp ứng kết quả mong đợi.
+Bộ test case đã kiểm tra các luồng chính của hệ thống gồm đăng nhập và phân quyền, sản phẩm, danh mục, tồn kho, cảnh báo tồn kho thấp, khách hàng, đơn hàng, thanh toán, doanh thu, biểu đồ, nhân viên, gói thuê bao Admin, cổng thanh toán tự động SePay (VietQR, Webhook, Idempotency, Xác thực STK, Hóa đơn dịch vụ), mã ưu đãi Bypass Key và chuyển đổi đa ngôn ngữ giao diện `VI | EN`. Kết quả ghi nhận cho thấy toàn bộ 50 test case đều đáp ứng kết quả mong đợi.

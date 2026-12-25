@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { Check, ShieldCheck, AlertTriangle } from 'lucide-react';
 import PolicyModal from './PolicyModal';
 import {
-  CONSENT_ITEMS,
+  getConsentItems,
+  getLegalDoc,
   isAllConsented,
-  LEGAL_DOCS,
   type ConsentState,
   type LegalDocKey,
 } from '@/app/lib/legal-content';
+import { useI18n } from '@/app/lib/i18n';
 
 // Map tài liệu pháp lý → mục xác nhận tương ứng (để "đồng ý" trong modal tự tick ô).
 const DOC_TO_CONSENT_KEY: Record<LegalDocKey, keyof ConsentState> = {
@@ -28,7 +29,9 @@ interface ConsentSectionProps {
  * Gồm 6 ô xác nhận + link "Xem chi tiết" mở modal văn bản đầy đủ.
  */
 export default function ConsentSection({ value, onChange }: ConsentSectionProps) {
+  const { locale, tx } = useI18n();
   const [activeDoc, setActiveDoc] = useState<LegalDocKey | null>(null);
+  const consentItems = getConsentItems(locale);
 
   const toggle = (key: keyof ConsentState) => {
     onChange({ ...value, [key]: !value[key] });
@@ -43,12 +46,12 @@ export default function ConsentSection({ value, onChange }: ConsentSectionProps)
   };
 
   const allConsented = isAllConsented(value);
-  const checkedCount = CONSENT_ITEMS.filter((item) => value[item.key]).length;
+  const checkedCount = consentItems.filter((item) => value[item.key]).length;
 
   // Mục "Đồng ý tất cả": nếu chưa đồng ý hết → tick hết; nếu đã đồng ý hết → bỏ tick hết.
   const toggleAll = () => {
     const next = { ...value };
-    for (const item of CONSENT_ITEMS) {
+    for (const item of consentItems) {
       next[item.key] = !allConsented;
     }
     onChange(next);
@@ -66,16 +69,19 @@ export default function ConsentSection({ value, onChange }: ConsentSectionProps)
       <div className="flex items-center gap-2 mb-1">
         <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
         <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-200">
-          Xác nhận điều khoản &amp; chính sách bảo mật
+          {tx('Xác nhận điều khoản & chính sách bảo mật', 'Terms & Privacy Consent')}
         </h3>
       </div>
       <p className="text-[11px] text-zinc-500 mb-3">
-        Bạn phải xác nhận đầy đủ {CONSENT_ITEMS.length} mục bên dưới để tiếp tục đăng ký ({checkedCount}/{CONSENT_ITEMS.length} đã xác nhận).
+        {tx(
+          `Bạn phải xác nhận đầy đủ ${consentItems.length} mục bên dưới để tiếp tục đăng ký (${checkedCount}/${consentItems.length} đã xác nhận).`,
+          `Please confirm all ${consentItems.length} items below to continue signing up (${checkedCount}/${consentItems.length} confirmed).`,
+        )}
       </p>
 
       {/* Checkboxes */}
       <div className="space-y-2.5">
-        {CONSENT_ITEMS.map((item) => {
+        {consentItems.map((item) => {
           const checked = value[item.key];
           return (
             <div key={item.key} className="flex items-start gap-2.5">
@@ -89,7 +95,7 @@ export default function ConsentSection({ value, onChange }: ConsentSectionProps)
                     ? 'bg-emerald-500 border-emerald-500'
                     : 'bg-zinc-800/80 border-zinc-600 hover:border-zinc-400'
                 }`}
-                aria-label="Xác nhận điều khoản"
+                aria-label={tx('Xác nhận điều khoản', 'Confirm consent item')}
               >
                 {checked && <Check className="w-3.5 h-3.5 text-white" />}
               </button>
@@ -132,7 +138,7 @@ export default function ConsentSection({ value, onChange }: ConsentSectionProps)
                   ? 'bg-emerald-500 border-emerald-500'
                   : 'bg-zinc-800/80 border-zinc-600 hover:border-zinc-400'
               }`}
-              aria-label="Đồng ý tất cả"
+              aria-label={tx('Đồng ý tất cả', 'Accept all')}
             >
               {allConsented && <Check className="w-3.5 h-3.5 text-white" />}
             </button>
@@ -140,7 +146,10 @@ export default function ConsentSection({ value, onChange }: ConsentSectionProps)
               onClick={toggleAll}
               className="text-xs sm:text-[13px] text-zinc-200 leading-relaxed select-none cursor-pointer flex-1 font-medium"
             >
-              Tôi đồng ý với tất cả các điều khoản và chính sách ở trên
+              {tx(
+                'Tôi đồng ý với tất cả các điều khoản và chính sách ở trên',
+                'I agree to all the terms and policies above',
+              )}
             </label>
           </div>
         </div>
@@ -150,14 +159,17 @@ export default function ConsentSection({ value, onChange }: ConsentSectionProps)
       {!allConsented && (
         <p className="flex items-center gap-1.5 mt-3 text-[11px] text-amber-400 font-medium">
           <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-          Vui lòng xác nhận tất cả các mục trên để tiếp tục đăng ký tài khoản.
+          {tx(
+            'Vui lòng xác nhận tất cả các mục trên để tiếp tục đăng ký tài khoản.',
+            'Please confirm all items above to continue creating your account.',
+          )}
         </p>
       )}
 
       {/* Modal xem chi tiết văn bản */}
       <PolicyModal
         docKey={activeDoc}
-        doc={activeDoc ? LEGAL_DOCS[activeDoc] : null}
+        doc={activeDoc ? getLegalDoc(activeDoc, locale) : null}
         onClose={() => setActiveDoc(null)}
         onAccept={acceptDoc}
       />

@@ -7,6 +7,12 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '@/app/lib/apiClient';
+import {
+  getStoredLocale,
+  localizeSystemFeatureName,
+  localizeSystemPlanName,
+  useI18n,
+} from '@/app/lib/i18n';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -55,6 +61,7 @@ type Tab = 'features' | 'matrix';
 // ─── Page Component ───────────────────────────────────────────────────────────
 
 export default function FeatureManagementPage() {
+  const { tx } = useI18n();
   const [tab, setTab] = useState<Tab>('features');
   const [openCreateModalTrigger, setOpenCreateModalTrigger] = useState(0);
 
@@ -63,9 +70,9 @@ export default function FeatureManagementPage() {
       {/* Header section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">Quản lý tính năng</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight text-white">{tx('Quản lý tính năng', 'Feature Management')}</h1>
           <p className="text-zinc-400 text-sm mt-1">
-            Quản lý danh sách features hệ thống và phân bổ định mức vào các gói thuê bao.
+            {tx('Quản lý danh sách features hệ thống và phân bổ định mức vào các gói thuê bao.', 'Manage system features and assign quotas across subscription plans.')}
           </p>
         </div>
         {tab === 'features' && (
@@ -73,7 +80,7 @@ export default function FeatureManagementPage() {
             onClick={() => setOpenCreateModalTrigger((prev) => prev + 1)}
             className="bg-white hover:bg-zinc-200 text-zinc-950 font-bold px-5 py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-lg flex-shrink-0"
           >
-            <Plus className="w-4 h-4 stroke-[3]" /> Thêm Feature
+            <Plus className="w-4 h-4 stroke-[3]" /> {tx('Thêm Feature', 'Add Feature')}
           </button>
         )}
       </div>
@@ -89,7 +96,7 @@ export default function FeatureManagementPage() {
           }`}
         >
           <List className="w-4 h-4" />
-          Danh sách Features
+          {tx('Danh sách Features', 'Features List')}
         </button>
         <button
           onClick={() => setTab('matrix')}
@@ -100,7 +107,7 @@ export default function FeatureManagementPage() {
           }`}
         >
           <Grid3x3 className="w-4 h-4" />
-          Ma trận Package–Feature
+          {tx('Ma trận Package–Feature', 'Plan–Feature Matrix')}
         </button>
       </div>
 
@@ -118,6 +125,7 @@ export default function FeatureManagementPage() {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function FeaturesTab({ openTrigger }: { openTrigger: number }) {
+  const { tx } = useI18n();
   const [features, setFeatures] = useState<Feature[]>([]);
   const [keyword, setKeyword] = useState('');
   const [loading, setLoading] = useState(true);
@@ -134,7 +142,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
     try {
       setFeatures(await apiClient.get<Feature[]>('/api/admin/features'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách tính năng');
+      setError(err instanceof Error ? err.message : (getStoredLocale() === 'en' ? 'Failed to load features' : 'Không thể tải danh sách tính năng'));
     } finally {
       setLoading(false);
     }
@@ -194,15 +202,15 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
     try {
       if (editing) {
         await apiClient.put(`/api/admin/features/${editing.id}`, form);
-        setNotice('Cập nhật tính năng thành công');
+        setNotice(tx('Cập nhật tính năng thành công', 'Feature updated successfully'));
       } else {
         await apiClient.post('/api/admin/features', form);
-        setNotice('Tạo tính năng thành công');
+        setNotice(tx('Tạo tính năng thành công', 'Feature created successfully'));
       }
       setModalOpen(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra khi lưu');
+      setError(err instanceof Error ? err.message : tx('Có lỗi xảy ra khi lưu', 'Failed to save feature'));
     } finally {
       setSaving(false);
     }
@@ -211,10 +219,15 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
   const handleToggle = async (f: Feature) => {
     try {
       await apiClient.patch(`/api/admin/features/${f.id}/toggle`);
-      setNotice(`Đã ${f.status === 'ACTIVE' ? 'tắt' : 'bật'} tính năng "${f.featureName}"`);
+      setNotice(
+        tx(
+          `Đã ${f.status === 'ACTIVE' ? 'tắt' : 'bật'} tính năng "${f.featureName}"`,
+          `${f.status === 'ACTIVE' ? 'Disabled' : 'Enabled'} feature "${f.featureName}"`
+        )
+      );
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể thay đổi trạng thái');
+      setError(err instanceof Error ? err.message : tx('Không thể thay đổi trạng thái', 'Failed to toggle status'));
     }
   };
 
@@ -255,7 +268,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
         <Search className="w-5 h-5 text-zinc-400 flex-shrink-0" />
         <input
           type="text"
-          placeholder="Tìm kiếm tính năng theo mã hoặc tên..."
+          placeholder={tx('Tìm kiếm tính năng theo mã hoặc tên...', 'Search features by code or name...')}
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           className="bg-transparent border-none outline-none w-full text-sm text-white placeholder-zinc-500"
@@ -272,7 +285,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
           onClick={load}
           disabled={loading}
           className="rounded-xl border border-zinc-700/80 p-2.5 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors flex-shrink-0 cursor-pointer disabled:opacity-50"
-          title="Tải lại"
+          title={tx('Tải lại', 'Reload')}
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
@@ -284,11 +297,11 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-zinc-800 text-zinc-400 font-semibold bg-zinc-800/20">
-                <th className="p-4 pl-6">Mã tính năng</th>
-                <th className="p-4">Tên tính năng</th>
-                <th className="p-4 hidden md:table-cell">Mô tả</th>
-                <th className="p-4 text-center">Trạng thái</th>
-                <th className="p-4 pr-6 text-right">Thao tác</th>
+                <th className="p-4 pl-6">{tx('Mã tính năng', 'Feature Code')}</th>
+                <th className="p-4">{tx('Tên tính năng', 'Feature Name')}</th>
+                <th className="p-4 hidden md:table-cell">{tx('Mô tả', 'Description')}</th>
+                <th className="p-4 text-center">{tx('Trạng thái', 'Status')}</th>
+                <th className="p-4 pr-6 text-right">{tx('Thao tác', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/60">
@@ -297,7 +310,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
                   <td colSpan={5} className="py-20 text-center text-zinc-500 text-sm">
                     <div className="flex flex-col items-center gap-2">
                       <RefreshCw className="w-6 h-6 animate-spin text-zinc-400" />
-                      <span>Đang tải danh sách tính năng...</span>
+                      <span>{tx('Đang tải danh sách tính năng...', 'Loading features...')}</span>
                     </div>
                   </td>
                 </tr>
@@ -305,8 +318,8 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
                 <tr>
                   <td colSpan={5} className="py-20 text-center text-zinc-500 text-sm">
                     {keyword
-                      ? 'Không tìm thấy tính năng nào khớp với từ khóa'
-                      : 'Chưa có tính năng nào được cấu hình'}
+                      ? tx('Không tìm thấy tính năng nào khớp với từ khóa', 'No features match your search')
+                      : tx('Chưa có tính năng nào được cấu hình', 'No features configured yet')}
                   </td>
                 </tr>
               ) : (
@@ -332,14 +345,14 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
                             f.status === 'ACTIVE' ? 'bg-emerald-400' : 'bg-zinc-500'
                           }`}
                         />
-                        {f.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tắt'}
+                        {f.status === 'ACTIVE' ? tx('Đang hoạt động', 'Active') : tx('Tắt', 'Disabled')}
                       </span>
                     </td>
                     <td className="p-4 pr-6 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => handleToggle(f)}
-                          title={f.status === 'ACTIVE' ? 'Tắt tính năng' : 'Bật tính năng'}
+                          title={f.status === 'ACTIVE' ? tx('Tắt tính năng', 'Disable feature') : tx('Bật tính năng', 'Enable feature')}
                           className="p-2 hover:bg-zinc-800 text-zinc-400 hover:text-emerald-400 rounded-lg transition-colors cursor-pointer"
                         >
                           {f.status === 'ACTIVE' ? (
@@ -350,7 +363,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
                         </button>
                         <button
                           onClick={() => openEdit(f)}
-                          title="Chỉnh sửa tính năng"
+                          title={tx('Chỉnh sửa tính năng', 'Edit feature')}
                           className="p-2 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-lg transition-colors cursor-pointer"
                         >
                           <Pencil className="w-4 h-4" />
@@ -377,7 +390,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
             >
               <div className="flex items-center justify-between pb-4 border-b border-zinc-800 mb-6">
                 <h2 className="text-xl font-extrabold text-white">
-                  {editing ? 'Chỉnh sửa tính năng' : 'Thêm tính năng mới'}
+                  {editing ? tx('Chỉnh sửa tính năng', 'Edit Feature') : tx('Thêm tính năng mới', 'Add New Feature')}
                 </h2>
                 <button
                   onClick={() => setModalOpen(false)}
@@ -390,42 +403,42 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                    Mã tính năng <span className="text-red-400">*</span>
+                    {tx('Mã tính năng', 'Feature Code')} <span className="text-red-400">*</span>
                   </label>
                   <input
                     className={inputClass}
                     value={form.featureCode}
                     onChange={(e) => setForm({ ...form, featureCode: e.target.value })}
-                    placeholder="VD: EMPLOYEE_MANAGEMENT"
+                    placeholder={tx('VD: EMPLOYEE_MANAGEMENT', 'e.g. EMPLOYEE_MANAGEMENT')}
                     required
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                    Tên tính năng <span className="text-red-400">*</span>
+                    {tx('Tên tính năng', 'Feature Name')} <span className="text-red-400">*</span>
                   </label>
                   <input
                     className={inputClass}
                     value={form.featureName}
                     onChange={(e) => setForm({ ...form, featureName: e.target.value })}
-                    placeholder="VD: Quản lý nhân viên"
+                    placeholder={tx('VD: Quản lý nhân viên', 'e.g. Employee Management')}
                     required
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                    Mô tả
+                    {tx('Mô tả', 'Description')}
                   </label>
                   <textarea
                     className={`${inputClass} resize-none h-24`}
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    placeholder="Mô tả phạm vi hoặc nghiệp vụ của tính năng..."
+                    placeholder={tx('Mô tả phạm vi hoặc nghiệp vụ của tính năng...', 'Describe the scope or purpose of this feature...')}
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                    Trạng thái
+                    {tx('Trạng thái', 'Status')}
                   </label>
                   <select
                     className={inputClass}
@@ -434,8 +447,8 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
                       setForm({ ...form, status: e.target.value as 'ACTIVE' | 'INACTIVE' })
                     }
                   >
-                    <option value="ACTIVE">Đang hoạt động</option>
-                    <option value="INACTIVE">Tắt</option>
+                    <option value="ACTIVE">{tx('Đang hoạt động', 'Active')}</option>
+                    <option value="INACTIVE">{tx('Tắt', 'Disabled')}</option>
                   </select>
                 </div>
 
@@ -445,14 +458,14 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
                     onClick={() => setModalOpen(false)}
                     className="px-5 py-3 border border-zinc-700/80 hover:bg-zinc-800 text-zinc-300 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                   >
-                    Hủy
+                    {tx('Hủy', 'Cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
                     className="bg-white hover:bg-zinc-200 text-zinc-950 font-bold px-6 py-3 rounded-xl transition-all cursor-pointer shadow-lg disabled:opacity-50"
                   >
-                    {saving ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Tạo mới'}
+                    {saving ? tx('Đang lưu...', 'Saving...') : editing ? tx('Cập nhật', 'Update') : tx('Tạo mới', 'Create')}
                   </button>
                 </div>
               </form>
@@ -481,6 +494,7 @@ interface QuotaEditState {
 }
 
 function MatrixTab() {
+  const { locale, tx } = useI18n();
   const [matrix, setMatrix] = useState<FeatureMatrixData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -494,7 +508,7 @@ function MatrixTab() {
     try {
       setMatrix(await apiClient.get<FeatureMatrixData>('/api/admin/features/matrix'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải ma trận');
+      setError(err instanceof Error ? err.message : (getStoredLocale() === 'en' ? 'Failed to load feature matrix' : 'Không thể tải ma trận'));
     } finally {
       setLoading(false);
     }
@@ -545,7 +559,12 @@ function MatrixTab() {
         await apiClient.delete(
           `/api/admin/features/matrix/unmap?planId=${editModal.planId}&featureId=${editModal.featureId}`
         );
-        setNotice(`Đã khóa "${editModal.featureName}" khỏi gói ${editModal.planName}`);
+        setNotice(
+          tx(
+            `Đã khóa "${editModal.featureName}" khỏi gói ${editModal.planName}`,
+            `Locked "${editModal.featureName}" from plan ${editModal.planName}`
+          )
+        );
       } else {
         const quota =
           editModal.isUnlimited || editModal.quotaLimit === ''
@@ -559,15 +578,16 @@ function MatrixTab() {
           quotaLimit: quota,
         });
         setNotice(
-          `Đã cập nhật định mức "${editModal.featureName}" cho gói ${editModal.planName} (${
-            quota ? `≤${quota}` : 'Không giới hạn'
-          })`
+          tx(
+            `Đã cập nhật định mức "${editModal.featureName}" cho gói ${editModal.planName} (${quota ? `≤${quota}` : 'Không giới hạn'})`,
+            `Updated quota for "${editModal.featureName}" on plan ${editModal.planName} (${quota ? `≤${quota}` : 'Unlimited'})`
+          )
         );
       }
       setEditModal(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra khi lưu');
+      setError(err instanceof Error ? err.message : tx('Có lỗi xảy ra khi lưu', 'Failed to save configuration'));
     } finally {
       setSavingModal(false);
     }
@@ -577,7 +597,7 @@ function MatrixTab() {
     return (
       <div className="py-20 flex flex-col items-center justify-center gap-3 text-zinc-400">
         <RefreshCw className="w-8 h-8 animate-spin text-zinc-400" />
-        <span className="text-sm">Đang tải ma trận Package–Feature...</span>
+        <span className="text-sm">{tx('Đang tải ma trận Package–Feature...', 'Loading Plan–Feature matrix...')}</span>
       </div>
     );
   }
@@ -585,7 +605,7 @@ function MatrixTab() {
   if (!matrix || matrix.plans.length === 0) {
     return (
       <div className="py-20 text-center text-zinc-500 text-sm bg-zinc-900 border border-zinc-800 rounded-2xl">
-        Chưa có dữ liệu. Hãy tạo gói thuê bao và tính năng trước.
+        {tx('Chưa có dữ liệu. Hãy tạo gói thuê bao và tính năng trước.', 'No data yet. Please create subscription plans and features first.')}
       </div>
     );
   }
@@ -628,10 +648,10 @@ function MatrixTab() {
           onClick={load}
           disabled={loading}
           className="rounded-xl border border-zinc-700/80 p-2.5 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors flex items-center gap-2 text-sm font-medium cursor-pointer disabled:opacity-50"
-          title="Tải lại ma trận"
+          title={tx('Tải lại ma trận', 'Reload matrix')}
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Tải lại ma trận
+          {tx('Tải lại ma trận', 'Reload Matrix')}
         </button>
       </div>
 
@@ -642,7 +662,7 @@ function MatrixTab() {
             <thead>
               <tr className="border-b border-zinc-800 bg-zinc-800/20">
                 <th className="text-left px-5 py-4 font-semibold text-zinc-400 sticky left-0 bg-zinc-900 z-10 min-w-[220px]">
-                  Tính năng
+                  {tx('Tính năng', 'Feature')}
                 </th>
                 {matrix.plans.map((plan) => (
                   <th
@@ -651,7 +671,9 @@ function MatrixTab() {
                   >
                     <div className="flex flex-col items-center gap-0.5">
                       <span className="text-xs font-mono text-zinc-400">{plan.planCode}</span>
-                      <span className="text-sm font-bold text-white">{plan.planName}</span>
+                      <span className="text-sm font-bold text-white">
+                        {localizeSystemPlanName(plan.planName, plan.planCode, locale)}
+                      </span>
                     </div>
                   </th>
                 ))}
@@ -666,7 +688,7 @@ function MatrixTab() {
                   <td className="px-5 py-3.5 sticky left-0 bg-zinc-900 z-10">
                     <div className="flex flex-col">
                       <span className="text-white font-semibold text-sm">
-                        {feature.featureName}
+                        {localizeSystemFeatureName(feature.featureName, feature.featureCode, locale)}
                       </span>
                       <span className="text-xs font-mono text-zinc-500">
                         {feature.featureCode}
@@ -686,7 +708,7 @@ function MatrixTab() {
                               ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
                               : 'bg-zinc-800 text-zinc-500 border border-zinc-700/60 hover:bg-zinc-700/60 hover:text-zinc-300'
                           }`}
-                          title="Click để chỉnh sửa định mức / bật tắt"
+                          title={tx('Click để chỉnh sửa định mức / bật tắt', 'Click to edit quota or toggle access')}
                         >
                           {isMapped ? (
                             <>
@@ -723,9 +745,9 @@ function MatrixTab() {
               {/* Modal Header */}
               <div className="flex items-center justify-between px-6 py-5 border-b border-zinc-800">
                 <div>
-                  <h2 className="text-base font-extrabold text-white">Cấu hình định mức tính năng</h2>
+                  <h2 className="text-base font-extrabold text-white">{tx('Cấu hình định mức tính năng', 'Configure Feature Quota')}</h2>
                   <p className="text-xs text-zinc-400 mt-0.5">
-                    Gói <span className="text-white font-semibold">{editModal.planName}</span>{' '}
+                    {tx('Gói', 'Plan')} <span className="text-white font-semibold">{editModal.planName}</span>{' '}
                     • <span className="text-zinc-300">{editModal.featureName}</span>
                   </p>
                 </div>
@@ -741,7 +763,7 @@ function MatrixTab() {
               <div className="p-6 space-y-5">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                    Trạng thái trong gói
+                    {tx('Trạng thái trong gói', 'Plan Access')}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -753,7 +775,7 @@ function MatrixTab() {
                           : 'bg-zinc-800/60 border-zinc-700/60 text-zinc-400 hover:bg-zinc-800'
                       }`}
                     >
-                      <Link2 className="w-4 h-4" /> Được phép dùng
+                      <Link2 className="w-4 h-4" /> {tx('Được phép dùng', 'Allowed')}
                     </button>
                     <button
                       type="button"
@@ -764,7 +786,7 @@ function MatrixTab() {
                           : 'bg-zinc-800/60 border-zinc-700/60 text-zinc-400 hover:bg-zinc-800'
                       }`}
                     >
-                      <Unlink className="w-4 h-4" /> Khóa tính năng
+                      <Unlink className="w-4 h-4" /> {tx('Khóa tính năng', 'Locked')}
                     </button>
                   </div>
                 </div>
@@ -773,7 +795,7 @@ function MatrixTab() {
                 {editModal.isMapped && (
                   <div className="p-4 bg-zinc-950/60 border border-zinc-800 rounded-2xl space-y-3">
                     <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
-                      Định mức sử dụng (Quota)
+                      {tx('Định mức sử dụng (Quota)', 'Usage Quota')}
                     </label>
 
                     <label className="flex items-center gap-3 cursor-pointer text-sm text-zinc-200">
@@ -786,7 +808,7 @@ function MatrixTab() {
                         }
                         className="accent-white w-4 h-4 cursor-pointer"
                       />
-                      <span className="font-medium">Không giới hạn (∞)</span>
+                      <span className="font-medium">{tx('Không giới hạn (∞)', 'Unlimited (∞)')}</span>
                     </label>
 
                     <label className="flex items-center gap-3 cursor-pointer text-sm text-zinc-200">
@@ -803,13 +825,13 @@ function MatrixTab() {
                         }
                         className="accent-white w-4 h-4 cursor-pointer"
                       />
-                      <span className="font-medium">Giới hạn số lượng (≤ N)</span>
+                      <span className="font-medium">{tx('Giới hạn số lượng (≤ N)', 'Limited quantity (≤ N)')}</span>
                     </label>
 
                     {!editModal.isUnlimited && (
                       <div className="pt-2 pl-7">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-zinc-400 font-medium">Tối đa:</span>
+                          <span className="text-xs text-zinc-400 font-medium">{tx('Tối đa:', 'Max:')}</span>
                           <input
                             type="number"
                             min="1"
@@ -821,14 +843,14 @@ function MatrixTab() {
                                 quotaLimit: e.target.value === '' ? '' : Number(e.target.value),
                               })
                             }
-                            placeholder="VD: 20, 50, 100..."
+                            placeholder={tx('VD: 20, 50, 100...', 'e.g. 20, 50, 100...')}
                             className="w-32 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white font-bold outline-none focus:border-zinc-400"
                             autoFocus
                           />
-                          <span className="text-xs text-zinc-500">(đơn vị/lần)</span>
+                          <span className="text-xs text-zinc-500">{tx('(đơn vị/lần)', '(units)')}</span>
                         </div>
                         <p className="text-[11px] text-zinc-500 mt-1.5">
-                          Người dùng gói này sẽ bị chặn khi số lượng đạt tới mức này.
+                          {tx('Người dùng gói này sẽ bị chặn khi số lượng đạt tới mức này.', 'Users on this plan will be blocked once they reach this limit.')}
                         </p>
                       </div>
                     )}
@@ -843,7 +865,7 @@ function MatrixTab() {
                   onClick={() => setEditModal(null)}
                   className="px-5 py-2.5 border border-zinc-700/80 hover:bg-zinc-800 text-zinc-300 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                 >
-                  Hủy
+                  {tx('Hủy', 'Cancel')}
                 </button>
                 <button
                   type="button"
@@ -852,7 +874,7 @@ function MatrixTab() {
                   className="bg-white hover:bg-zinc-200 text-zinc-950 font-bold px-6 py-2.5 rounded-xl transition-all cursor-pointer shadow-lg disabled:opacity-50 text-sm flex items-center gap-2"
                 >
                   {savingModal ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                  {savingModal ? 'Đang lưu...' : 'Lưu cấu hình'}
+                  {savingModal ? tx('Đang lưu...', 'Saving...') : tx('Lưu cấu hình', 'Save Settings')}
                 </button>
               </div>
             </motion.div>
@@ -862,24 +884,24 @@ function MatrixTab() {
 
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-6 mt-4 p-4 bg-zinc-900/60 border border-zinc-800/80 rounded-2xl text-xs text-zinc-400 shadow-sm">
-        <span className="font-semibold text-zinc-300">Chú thích ma trận:</span>
+        <span className="font-semibold text-zinc-300">{tx('Chú thích ma trận:', 'Matrix Legend:')}</span>
         <span className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
             <Link2 className="w-3.5 h-3.5" /> ∞
           </span>
-          = Đã kích hoạt (Không giới hạn định mức)
+          {tx('= Đã kích hoạt (Không giới hạn định mức)', '= Enabled (Unlimited quota)')}
         </span>
         <span className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
             <Link2 className="w-3.5 h-3.5" /> ≤ N
           </span>
-          = Đã kích hoạt (Có giới hạn định mức: SP, đơn hàng, nhân viên...)
+          {tx('= Đã kích hoạt (Có giới hạn định mức: SP, đơn hàng, nhân viên...)', '= Enabled (With quota limit: products, orders, staff...)')}
         </span>
         <span className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 border border-zinc-700/60 font-semibold">
             <Unlink className="w-3.5 h-3.5" /> —
           </span>
-          = Chưa kích hoạt (Bị khóa trong gói này)
+          {tx('= Chưa kích hoạt (Bị khóa trong gói này)', '= Disabled (Locked for this plan)')}
         </span>
       </div>
     </>

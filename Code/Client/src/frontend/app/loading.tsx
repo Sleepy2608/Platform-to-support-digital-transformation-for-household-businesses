@@ -1,6 +1,11 @@
+'use client';
+
 import { Store } from 'lucide-react';
+import { useI18n } from './lib/i18n';
 
 export default function Loading() {
+  const { tx } = useI18n();
+
   return (
     <div className="min-h-screen bg-zinc-950 text-white flex flex-col justify-between relative overflow-hidden font-sans">
       {/* Ambient background glow */}
@@ -39,7 +44,10 @@ export default function Loading() {
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 flex items-center justify-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-            Đang tải dữ liệu và kết nối tài nguyên hệ thống...
+            {tx(
+              'Đang tải dữ liệu và kết nối tài nguyên hệ thống...',
+              'Loading data and connecting system resources...'
+            )}
           </p>
         </div>
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AlertCircle, Check, Download, FileSpreadsheet, Loader2, Upload, X } from 'lucide-react';
 import { getAccessToken } from '@/app/lib/apiClient';
+import { useI18n, type Locale } from '@/app/lib/i18n';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
@@ -33,18 +34,19 @@ interface ApiResponseBody<T> {
   data?: T;
 }
 
-const IMPORT_FIELD_LABELS: Record<string, string> = {
-  productCode: 'Mã sản phẩm',
-  productName: 'Tên sản phẩm',
-  categoryCode: 'Mã danh mục',
-  baseUnitCode: 'Mã đơn vị tính',
-  salePrice: 'Giá bán',
-  quantityOnHand: 'Số lượng tồn kho',
-  status: 'Trạng thái',
-  description: 'Mô tả',
+const IMPORT_FIELD_LABELS: Record<string, { vi: string; en: string }> = {
+  productCode: { vi: 'Mã sản phẩm', en: 'Product Code' },
+  productName: { vi: 'Tên sản phẩm', en: 'Product Name' },
+  categoryCode: { vi: 'Mã danh mục', en: 'Category Code' },
+  baseUnitCode: { vi: 'Mã đơn vị tính', en: 'Base Unit Code' },
+  salePrice: { vi: 'Giá bán', en: 'Sale Price' },
+  quantityOnHand: { vi: 'Số lượng tồn kho', en: 'Quantity on Hand' },
+  status: { vi: 'Trạng thái', en: 'Status' },
+  description: { vi: 'Mô tả', en: 'Description' },
 };
 
 export function ProductImportSection({ onImportSuccess }: ProductImportSectionProps) {
+  const { locale, tx } = useI18n();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -63,19 +65,19 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
     try {
       const token = getAccessToken();
       if (!token) {
-        throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
+        throw new Error(tx('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.', 'Invalid login session. Please sign in again.'));
       }
 
       const response = await fetch(`${API_BASE}/api/v1/products/import/template?format=${format}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) {
-        throw new Error(await readApiError(response, 'Không thể tải tệp mẫu.'));
+        throw new Error(await readApiError(response, tx('Không thể tải tệp mẫu.', 'Unable to download template file.'), locale));
       }
       const blob = await response.blob();
       downloadBlob(blob, `mau_nhap_san_pham.${format}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải tệp mẫu.');
+      setError(err instanceof Error ? err.message : tx('Không thể tải tệp mẫu.', 'Unable to download template file.'));
     }
   };
 
@@ -84,11 +86,11 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
     if (!file) return;
     const lowerFileName = file.name.toLowerCase();
     if (!lowerFileName.endsWith('.xlsx') && !lowerFileName.endsWith('.csv')) {
-      setError('Vui lòng chọn tệp .xlsx hoặc .csv');
+      setError(tx('Vui lòng chọn tệp .xlsx hoặc .csv', 'Please select an .xlsx or .csv file'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError('Dung lượng tệp không được vượt quá 5MB');
+      setError(tx('Dung lượng tệp không được vượt quá 5MB', 'File size must not exceed 5MB'));
       return;
     }
     setSelectedFile(file);
@@ -104,7 +106,7 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
     try {
       const token = getAccessToken();
       if (!token) {
-        throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
+        throw new Error(tx('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.', 'Invalid login session. Please sign in again.'));
       }
 
       const formData = new FormData();
@@ -114,9 +116,9 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
       });
-      const json = await readApiResponse<ProductImportResponse>(response);
+      const json = await readApiResponse<ProductImportResponse>(response, locale);
       if (!json.data) {
-        throw new Error('Máy chủ không trả về kết quả nhập sản phẩm.');
+        throw new Error(tx('Máy chủ không trả về kết quả nhập sản phẩm.', 'Server did not return import results.'));
       }
       const importResult = json.data;
       setResult(importResult);
@@ -125,11 +127,14 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
         try {
           await onImportSuccess?.(importResult.successCount);
         } catch {
-          setError('Đã nhập sản phẩm nhưng chưa thể cập nhật danh sách. Vui lòng thử làm mới danh sách.');
+          setError(tx(
+            'Đã nhập sản phẩm nhưng chưa thể cập nhật danh sách. Vui lòng thử làm mới danh sách.',
+            'Products imported, but the list failed to refresh. Please refresh manually.',
+          ));
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Lỗi khi nhập dữ liệu');
+      setError(err instanceof Error ? err.message : tx('Lỗi khi nhập dữ liệu', 'Error importing data'));
     } finally {
       setIsUploading(false);
     }
@@ -142,7 +147,7 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
     try {
       const token = getAccessToken();
       if (!token) {
-        throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
+        throw new Error(tx('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.', 'Invalid login session. Please sign in again.'));
       }
 
       const response = await fetch(`${API_BASE}/api/v1/products/import/error-report`, {
@@ -154,11 +159,11 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
         body: JSON.stringify(resultErrors),
       });
       if (!response.ok) {
-        throw new Error(await readApiError(response, 'Không thể tải báo cáo lỗi.'));
+        throw new Error(await readApiError(response, tx('Không thể tải báo cáo lỗi.', 'Unable to download error report.'), locale));
       }
       downloadBlob(await response.blob(), 'bao_cao_loi_nhap_san_pham.csv');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải báo cáo lỗi.');
+      setError(err instanceof Error ? err.message : tx('Không thể tải báo cáo lỗi.', 'Unable to download error report.'));
     } finally {
       setIsDownloadingReport(false);
     }
@@ -172,7 +177,7 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
         className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition"
       >
         <Upload className="h-4 w-4 text-emerald-600" />
-        <span>Nhập từ tệp</span>
+        <span>{tx('Nhập từ tệp', 'Import File')}</span>
       </button>
 
       {isModalOpen && (
@@ -184,13 +189,18 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                   <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-black text-slate-950">Nhập sản phẩm từ tệp</h2>
-                  <p className="text-xs text-slate-500">Hỗ trợ định dạng .xlsx và .csv</p>
+                  <h2 className="text-lg font-black text-slate-950">
+                    {tx('Nhập sản phẩm từ tệp', 'Import Products from File')}
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {tx('Hỗ trợ định dạng .xlsx và .csv', 'Supports .xlsx and .csv formats')}
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
+                aria-label={tx('Đóng', 'Close')}
                 className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
@@ -201,12 +211,12 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800">
                   <AlertCircle className="h-4 w-4 text-slate-500" />
-                  Hướng dẫn
+                  {tx('Hướng dẫn', 'Instructions')}
                 </h3>
                 <ol className="space-y-1 text-xs text-slate-600">
-                  <li>1. Tải tệp mẫu bên dưới</li>
-                  <li>2. Nhập dữ liệu sản phẩm vào tệp</li>
-                  <li>3. Tải lên tệp đã điền đầy đủ thông tin</li>
+                  <li>{tx('1. Tải tệp mẫu bên dưới', '1. Download a template file below')}</li>
+                  <li>{tx('2. Nhập dữ liệu sản phẩm vào tệp', '2. Fill in your product data')}</li>
+                  <li>{tx('3. Tải lên tệp đã điền đầy đủ thông tin', '3. Upload the completed file')}</li>
                 </ol>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
@@ -215,7 +225,7 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                     className="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700"
                   >
                     <Download className="h-4 w-4" />
-                    Tải mẫu Excel
+                    {tx('Tải mẫu Excel', 'Download Excel Template')}
                   </button>
                   <button
                     type="button"
@@ -223,14 +233,14 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                     className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
                   >
                     <Download className="h-4 w-4" />
-                    Tải mẫu CSV
+                    {tx('Tải mẫu CSV', 'Download CSV Template')}
                   </button>
                 </div>
               </div>
 
               <div>
                 <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Chọn tệp dữ liệu
+                  {tx('Chọn tệp dữ liệu', 'Select Data File')}
                 </span>
                 <input
                   type="file"
@@ -240,7 +250,7 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                 />
                 {selectedFile && (
                   <p className="mt-2 text-xs text-slate-500">
-                    Đã chọn: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
+                    {tx('Đã chọn:', 'Selected:')} {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
                   </p>
                 )}
               </div>
@@ -280,24 +290,27 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                       }`}
                     >
                       {isCompleteFailure
-                        ? `Không thể nhập ${result.totalRows} dòng dữ liệu`
+                        ? tx(`Không thể nhập ${result.totalRows} dòng dữ liệu`, `Failed to import ${result.totalRows} rows`)
                         : hasResultErrors
-                          ? `Nhập hoàn tất: ${result.successCount} thành công, ${failedRowCount} thất bại`
-                          : `Nhập thành công ${result.successCount} sản phẩm`}
+                          ? tx(
+                              `Nhập hoàn tất: ${result.successCount} thành công, ${failedRowCount} thất bại`,
+                              `Import complete: ${result.successCount} succeeded, ${failedRowCount} failed`,
+                            )
+                          : tx(`Nhập thành công ${result.successCount} sản phẩm`, `Successfully imported ${result.successCount} products`)}
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-3">
                     <div className="rounded-lg bg-white p-3 text-center border border-slate-200">
                       <p className="text-lg font-black text-slate-800">{result.totalRows}</p>
-                      <p className="text-xs text-slate-500">Tổng dòng</p>
+                      <p className="text-xs text-slate-500">{tx('Tổng dòng', 'Total Rows')}</p>
                     </div>
                     <div className="rounded-lg bg-white p-3 text-center border border-emerald-200">
                       <p className="text-lg font-black text-emerald-600">{result.successCount}</p>
-                      <p className="text-xs text-slate-500">Thành công</p>
+                      <p className="text-xs text-slate-500">{tx('Thành công', 'Succeeded')}</p>
                     </div>
                     <div className="rounded-lg bg-white p-3 text-center border border-rose-200">
                       <p className="text-lg font-black text-rose-600">{failedRowCount}</p>
-                      <p className="text-xs text-slate-500">Thất bại</p>
+                      <p className="text-xs text-slate-500">{tx('Thất bại', 'Failed')}</p>
                     </div>
                   </div>
 
@@ -307,7 +320,7 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                         <div className="flex items-center gap-2">
                           <AlertCircle className="h-4 w-4 text-rose-600" />
                           <h3 className="text-sm font-bold text-rose-800">
-                            Chi tiết {resultErrors.length} lỗi
+                            {tx(`Chi tiết ${resultErrors.length} lỗi`, `${resultErrors.length} Error Details`)}
                           </h3>
                         </div>
                         <button
@@ -321,7 +334,7 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                           ) : (
                             <Download className="h-3.5 w-3.5" />
                           )}
-                          Tải báo cáo lỗi
+                          {tx('Tải báo cáo lỗi', 'Download Error Report')}
                         </button>
                       </div>
 
@@ -330,20 +343,20 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                           <li key={`${rowError.rowNumber}-${rowError.field}-${index}`} className="px-4 py-3">
                             <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
                               <span className="rounded-md bg-rose-100 px-2 py-1 font-bold text-rose-700">
-                                Lỗi {index + 1}
+                                {tx(`Lỗi ${index + 1}`, `Error ${index + 1}`)}
                               </span>
                               <span className="font-semibold text-slate-700">
-                                Dòng trong tệp {rowError.rowNumber}
+                                {tx(`Dòng trong tệp ${rowError.rowNumber}`, `Row ${rowError.rowNumber}`)}
                               </span>
                               <span className="text-slate-300">•</span>
                               <span className="font-semibold text-slate-700">
-                                {IMPORT_FIELD_LABELS[rowError.field] ?? rowError.field}
+                                {IMPORT_FIELD_LABELS[rowError.field]?.[locale] ?? rowError.field}
                               </span>
                             </div>
                             <p className="text-sm font-medium text-rose-700">{rowError.errorMessage}</p>
                             {rowError.value && (
                               <p className="mt-1 text-xs text-slate-500">
-                                Giá trị trong tệp:{' '}
+                                {tx('Giá trị trong tệp:', 'File value:')}{' '}
                                 <code className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
                                   {rowError.value}
                                 </code>
@@ -363,7 +376,7 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                   onClick={() => setIsModalOpen(false)}
                   className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
                 >
-                  Đóng
+                  {tx('Đóng', 'Close')}
                 </button>
                 <button
                   type="button"
@@ -372,7 +385,7 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
                   className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50"
                 >
                   {isUploading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {isUploading ? 'Đang nhập...' : 'Nhập sản phẩm'}
+                  {isUploading ? tx('Đang nhập...', 'Importing...') : tx('Nhập sản phẩm', 'Import Products')}
                 </button>
               </div>
             </div>
@@ -383,26 +396,26 @@ export function ProductImportSection({ onImportSuccess }: ProductImportSectionPr
   );
 }
 
-async function readApiResponse<T>(response: Response): Promise<ApiResponseBody<T>> {
+async function readApiResponse<T>(response: Response, locale: Locale): Promise<ApiResponseBody<T>> {
   const text = await response.text();
   if (!text.trim()) {
-    throw new Error(httpStatusMessage(response.status));
+    throw new Error(httpStatusMessage(response.status, locale));
   }
 
   let body: ApiResponseBody<T>;
   try {
     body = JSON.parse(text) as ApiResponseBody<T>;
   } catch {
-    throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');
+    throw new Error(locale === 'en' ? 'Server returned invalid data.' : 'Máy chủ trả về dữ liệu không hợp lệ.');
   }
 
   if (!response.ok) {
-    throw new Error(body.message || httpStatusMessage(response.status));
+    throw new Error(body.message || httpStatusMessage(response.status, locale));
   }
   return body;
 }
 
-async function readApiError(response: Response, fallback: string): Promise<string> {
+async function readApiError(response: Response, fallback: string, locale: Locale): Promise<string> {
   const text = await response.text();
   if (text.trim()) {
     try {
@@ -413,14 +426,15 @@ async function readApiError(response: Response, fallback: string): Promise<strin
       return text;
     }
   }
-  return response.status ? httpStatusMessage(response.status) : fallback;
+  return response.status ? httpStatusMessage(response.status, locale) : fallback;
 }
 
-function httpStatusMessage(status: number) {
-  if (status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
-  if (status === 403) return 'Bạn không có quyền thực hiện thao tác này.';
-  if (status >= 500) return 'Máy chủ đang gặp lỗi. Vui lòng thử lại sau.';
-  return `Yêu cầu không thành công (HTTP ${status}).`;
+function httpStatusMessage(status: number, locale: Locale) {
+  const isEn = locale === 'en';
+  if (status === 401) return isEn ? 'Session expired. Please sign in again.' : 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+  if (status === 403) return isEn ? 'You do not have permission to perform this action.' : 'Bạn không có quyền thực hiện thao tác này.';
+  if (status >= 500) return isEn ? 'Server error. Please try again later.' : 'Máy chủ đang gặp lỗi. Vui lòng thử lại sau.';
+  return isEn ? `Request failed (HTTP ${status}).` : `Yêu cầu không thành công (HTTP ${status}).`;
 }
 
 function downloadBlob(blob: Blob, filename: string) {

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Crown, ArrowRight, Lock } from 'lucide-react';
+import { localizeSystemFeatureName, localizeSystemPlanName, useI18n } from '@/app/lib/i18n';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -23,6 +24,11 @@ export function UpgradeModal({
   featureName,
   requiredPackage,
 }: UpgradeModalProps) {
+  const { locale, tx } = useI18n();
+  const displayFeatureName = localizeSystemFeatureName(featureName, featureCode, locale);
+  const displayRequiredPackage = requiredPackage
+    ? localizeSystemPlanName(requiredPackage, undefined, locale)
+    : requiredPackage;
   const overlayRef = useRef<HTMLDivElement>(null);
 
   // Close on Escape
@@ -65,7 +71,7 @@ export function UpgradeModal({
             <button
               onClick={onClose}
               className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors z-10 cursor-pointer"
-              aria-label="Đóng"
+              aria-label={tx('Đóng', 'Close')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -76,10 +82,10 @@ export function UpgradeModal({
                 <Lock className="w-8 h-8 text-white" />
               </div>
               <h3 className="text-xl font-bold text-white mb-1">
-                Tính năng bị giới hạn
+                {tx('Tính năng bị giới hạn', 'Feature Restricted')}
               </h3>
               <p className="text-amber-100 text-sm font-medium">
-                Nâng cấp gói để sử dụng đầy đủ
+                {tx('Nâng cấp gói để sử dụng đầy đủ', 'Upgrade your plan for full access')}
               </p>
             </div>
 
@@ -93,14 +99,26 @@ export function UpgradeModal({
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-slate-900 mb-0.5">
-                      {featureName}
+                      {displayFeatureName}
                     </p>
                     <p className="text-xs text-slate-500 leading-relaxed">
-                      Tính năng này yêu cầu gói{' '}
-                      <span className="font-semibold text-amber-600">
-                        {requiredPackage || 'cao hơn'}
-                      </span>{' '}
-                      để sử dụng.
+                      {displayRequiredPackage ? (
+                        <>
+                          {tx('Tính năng này yêu cầu gói ', 'This feature requires ')}
+                          <span className="font-semibold text-amber-600">
+                            {displayRequiredPackage}
+                          </span>
+                          {tx(' để sử dụng.', ' to unlock.')}
+                        </>
+                      ) : (
+                        <>
+                          {tx('Tính năng này yêu cầu gói ', 'This feature requires a ')}
+                          <span className="font-semibold text-amber-600">
+                            {tx('cao hơn', 'higher plan')}
+                          </span>
+                          {tx(' để sử dụng.', ' to use.')}
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -109,12 +127,12 @@ export function UpgradeModal({
               {/* Benefits teaser */}
               <div className="space-y-2.5 mb-6">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Lợi ích khi nâng cấp
+                  {tx('Lợi ích khi nâng cấp', 'Upgrade Benefits')}
                 </p>
                 {[
-                  'Mở khóa tất cả tính năng nâng cao',
-                  'Không giới hạn số lượng sử dụng',
-                  'Hỗ trợ ưu tiên từ đội ngũ kỹ thuật',
+                  tx('Mở khóa tất cả tính năng nâng cao', 'Unlock all advanced features'),
+                  tx('Không giới hạn số lượng sử dụng', 'Unlimited usage capacity'),
+                  tx('Hỗ trợ ưu tiên từ đội ngũ kỹ thuật', 'Priority technical support'),
                 ].map((benefit, i) => (
                   <div key={i} className="flex items-center gap-2.5">
                     <div className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
@@ -134,14 +152,14 @@ export function UpgradeModal({
                   className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all duration-200 group"
                 >
                   <Crown className="w-4 h-4" />
-                  Nâng cấp gói ngay
+                  {tx('Nâng cấp gói ngay', 'Upgrade Plan Now')}
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </a>
                 <button
                   onClick={onClose}
                   className="w-full py-2.5 px-4 text-slate-500 hover:text-slate-700 font-medium text-sm rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  Để sau
+                  {tx('Để sau', 'Maybe later')}
                 </button>
               </div>
             </div>

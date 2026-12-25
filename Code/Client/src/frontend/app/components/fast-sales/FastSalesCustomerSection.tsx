@@ -16,6 +16,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { apiClient } from '@/app/lib/apiClient';
+import { useI18n } from '@/app/lib/i18n';
 import { useDebounce } from '@/app/lib/useDebounce';
 import { FastSalesCustomer } from './FastSalesTypes';
 
@@ -32,6 +33,7 @@ export function FastSalesCustomerSection({
   paymentMode = 'PAY_NOW',
   onPaymentModeChange,
 }: FastSalesCustomerSectionProps) {
+  const { tx, intlLocale } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [keyword, setKeyword] = useState('');
   const debouncedKeyword = useDebounce(keyword, 250);
@@ -64,14 +66,16 @@ export function FastSalesCustomerSection({
       setCustomers(results || []);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Không thể kết nối danh sách khách hàng'
+        err instanceof Error
+          ? err.message
+          : tx('Không thể kết nối danh sách khách hàng', 'Unable to load customer list')
       );
       setCustomers([]);
     } flexFinally();
     function flexFinally() {
       setLoading(false);
     }
-  }, []);
+  }, [tx]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -100,16 +104,16 @@ export function FastSalesCustomerSection({
       <div className="flex items-center justify-between">
         <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
           <User className="w-4 h-4 text-slate-400" />
-          <span>Khách hàng mua hàng</span>
+          <span>{tx('Khách hàng mua hàng', 'Customer')}</span>
         </label>
         {selectedCustomer && (
           <button
             type="button"
             onClick={() => handleSelectCustomer(null)}
             className="text-xs font-bold text-slate-500 hover:text-red-600 transition-colors cursor-pointer"
-            title="Bỏ chọn và quay về Khách mua lẻ"
+            title={tx('Bỏ chọn và quay về Khách mua lẻ', 'Clear selection (Walk-in customer)')}
           >
-            Bỏ chọn
+            {tx('Bỏ chọn', 'Clear')}
           </button>
         )}
       </div>
@@ -124,19 +128,21 @@ export function FastSalesCustomerSection({
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center font-black text-xs shrink-0">
-                KL
+                {tx('KL', 'WC')}
               </div>
               <div className="min-w-0">
                 <h4 className="font-bold text-slate-900 text-sm truncate">
-                  Khách mua lẻ (Khách vãng lai)
+                  {tx('Khách mua lẻ (Khách vãng lai)', 'Walk-in customer')}
                 </h4>
                 <p className="text-xs text-slate-500 font-medium truncate">
-                  Thanh toán ngay • Không cần lưu hồ sơ khách
+                  {tx('Thanh toán ngay • Không cần lưu hồ sơ khách', 'Pay now • No customer profile needed')}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1 text-slate-400">
-              <span className="text-xs font-bold hidden sm:inline text-slate-600">Chọn khách</span>
+              <span className="text-xs font-bold hidden sm:inline text-slate-600">
+                {tx('Chọn khách', 'Select')}
+              </span>
               <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
             </div>
           </button>
@@ -174,15 +180,15 @@ export function FastSalesCustomerSection({
                 type="button"
                 onClick={handleOpenDropdown}
                 className="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200/70 rounded-lg transition-colors cursor-pointer"
-                title="Đổi khách hàng khác"
+                title={tx('Đổi khách hàng khác', 'Change customer')}
               >
-                Đổi
+                {tx('Đổi', 'Change')}
               </button>
               <button
                 type="button"
                 onClick={() => handleSelectCustomer(null)}
                 className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                title="Bỏ chọn (chuyển về Khách lẻ)"
+                title={tx('Bỏ chọn (chuyển về Khách lẻ)', 'Clear (switch to Walk-in)')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -193,10 +199,10 @@ export function FastSalesCustomerSection({
           <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-200/80 text-xs">
             <span className="flex items-center gap-1.5 text-slate-600 font-medium">
               <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-              Công nợ hiện tại:
+              {tx('Công nợ hiện tại:', 'Current debt:')}
             </span>
             <strong className={Number(selectedCustomer.debtBalance || 0) > 0 ? 'text-amber-700 font-extrabold' : 'text-slate-700 font-bold'}>
-              {Number(selectedCustomer.debtBalance || 0).toLocaleString('vi-VN')} ₫
+              {Number(selectedCustomer.debtBalance || 0).toLocaleString(intlLocale)} ₫
             </strong>
           </div>
         </div>
@@ -214,7 +220,7 @@ export function FastSalesCustomerSection({
                 type="text"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Gõ tên hoặc số điện thoại..."
+                placeholder={tx('Gõ tên hoặc số điện thoại...', 'Search name or phone...')}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-8 pr-8 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-slate-400 focus:bg-white"
               />
               {keyword && (
@@ -241,9 +247,9 @@ export function FastSalesCustomerSection({
                 }`}
               >
                 <div>
-                  <p className="text-xs font-bold">Khách mua lẻ (Khách vãng lai)</p>
+                  <p className="text-xs font-bold">{tx('Khách mua lẻ (Khách vãng lai)', 'Walk-in customer')}</p>
                   <p className={`text-[10px] ${!selectedCustomer ? 'text-slate-300' : 'text-slate-400'}`}>
-                    Không quản lý công nợ
+                    {tx('Không quản lý công nợ', 'No debt tracking')}
                   </p>
                 </div>
                 {!selectedCustomer && <Check className="w-4 h-4 text-white" />}
@@ -253,7 +259,7 @@ export function FastSalesCustomerSection({
               {loading && (
                 <div className="flex items-center justify-center py-4 text-slate-400 gap-2 text-xs font-semibold">
                   <Loader2 className="w-4 h-4 animate-spin text-slate-600" />
-                  <span>Đang tìm kiếm khách hàng...</span>
+                  <span>{tx('Đang tìm kiếm khách hàng...', 'Searching customers...')}</span>
                 </div>
               )}
 
@@ -266,7 +272,7 @@ export function FastSalesCustomerSection({
                     onClick={() => void fetchCustomers(debouncedKeyword)}
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-800 hover:underline"
                   >
-                    <RefreshCw className="w-3 h-3" /> Thử lại
+                    <RefreshCw className="w-3 h-3" /> {tx('Thử lại', 'Retry')}
                   </button>
                 </div>
               )}
@@ -315,7 +321,7 @@ export function FastSalesCustomerSection({
                                   : 'bg-amber-100 text-amber-800'
                               }`}
                             >
-                              Nợ: {Number(c.debtBalance).toLocaleString('vi-VN')} ₫
+                              {tx('Nợ:', 'Debt:')} {Number(c.debtBalance).toLocaleString(intlLocale)} ₫
                             </span>
                           )}
                         </div>
@@ -328,9 +334,11 @@ export function FastSalesCustomerSection({
               {/* No Results Empty State */}
               {!loading && !error && customers.length === 0 && (
                 <div className="py-4 text-center">
-                  <p className="text-xs font-bold text-slate-600">Không tìm thấy khách hàng</p>
+                  <p className="text-xs font-bold text-slate-600">
+                    {tx('Không tìm thấy khách hàng', 'No customers found')}
+                  </p>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Thử tìm với tên hoặc số điện thoại khác
+                    {tx('Thử tìm với tên hoặc số điện thoại khác', 'Try another name or phone number')}
                   </p>
                 </div>
               )}
@@ -342,7 +350,7 @@ export function FastSalesCustomerSection({
       {/* Payment / Debt UI Selector */}
       <div className="pt-2 border-t border-slate-100 space-y-2">
         <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-          Hình thức thanh toán
+          {tx('Hình thức thanh toán', 'Payment method')}
         </label>
 
         <div className="grid grid-cols-2 gap-2">
@@ -356,7 +364,7 @@ export function FastSalesCustomerSection({
             }`}
           >
             <Wallet className="w-3.5 h-3.5 text-emerald-700" />
-            <span>Thanh toán ngay</span>
+            <span>{tx('Thanh toán ngay', 'Pay now')}</span>
           </button>
 
           <button
@@ -369,7 +377,7 @@ export function FastSalesCustomerSection({
             }`}
           >
             <Clock className="w-3.5 h-3.5 text-amber-700" />
-            <span>Ghi nhận công nợ</span>
+            <span>{tx('Ghi nhận công nợ', 'Record debt')}</span>
           </button>
         </div>
 
@@ -379,18 +387,21 @@ export function FastSalesCustomerSection({
             {!selectedCustomer ? (
               <p className="flex items-center gap-1.5 font-bold text-amber-800 text-[11px]">
                 <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
-                ⚠️ Ghi nhận công nợ bắt buộc phải chọn khách hàng cụ thể!
+                {tx(
+                  '⚠️ Ghi nhận công nợ bắt buộc phải chọn khách hàng cụ thể!',
+                  '⚠️ Please select a specific customer to record debt!'
+                )}
               </p>
             ) : (
               <div className="space-y-1 text-amber-900">
                 <div className="flex items-center justify-between text-[11px] font-semibold">
-                  <span>Khách nợ:</span>
+                  <span>{tx('Khách nợ:', 'Customer:')}</span>
                   <span className="font-bold">{selectedCustomer.customerName}</span>
                 </div>
                 <div className="flex items-center justify-between text-[11px]">
-                  <span>Nợ hiện tại:</span>
+                  <span>{tx('Nợ hiện tại:', 'Current debt:')}</span>
                   <span className="font-bold text-amber-800">
-                    {Number(selectedCustomer.debtBalance || 0).toLocaleString('vi-VN')} ₫
+                    {Number(selectedCustomer.debtBalance || 0).toLocaleString(intlLocale)} ₫
                   </span>
                 </div>
               </div>

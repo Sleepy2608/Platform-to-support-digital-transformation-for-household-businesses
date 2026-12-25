@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Lock, LogOut, MessageSquare, Search, Shield, Store, Unlock, Users } from 'lucide-react';
+import { Lock, LogOut, MessageSquare, Search, Settings, Shield, Store, Unlock, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { clearAuth, getAccessToken } from '../lib/apiClient';
+import { useI18n, getStoredLocale } from '../lib/i18n';
 
 type UserStatus = 'ACTIVE' | 'INACTIVE' | 'PENDING_VERIFICATION' | 'LOCKED' | 'DEACTIVATED';
 
@@ -18,16 +19,9 @@ interface BusinessOwner {
   businessId?: number | null;
 }
 
-const statusLabel: Record<UserStatus, string> = {
-  ACTIVE: 'Đang hoạt động',
-  INACTIVE: 'Không hoạt động',
-  PENDING_VERIFICATION: 'Chờ xác thực',
-  LOCKED: 'Đã khóa',
-  DEACTIVATED: 'Đã hủy',
-};
-
 export default function ManagerDashboard() {
   const router = useRouter();
+  const { t, tx } = useI18n();
   const [owners, setOwners] = useState<BusinessOwner[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -42,10 +36,23 @@ export default function ManagerDashboard() {
         headers: { Authorization: `Bearer ${getAccessToken()}` },
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Không thể tải danh sách chủ hộ kinh doanh');
+      if (!response.ok) {
+        throw new Error(
+          result.message ||
+            (getStoredLocale() === 'en'
+              ? 'Unable to load business owners'
+              : 'Không thể tải danh sách chủ hộ kinh doanh'),
+        );
+      }
       setOwners(Array.isArray(result.data) ? result.data : []);
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : 'Không thể kết nối máy chủ');
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : getStoredLocale() === 'en'
+            ? 'Unable to connect to server'
+            : 'Không thể kết nối máy chủ',
+      );
     } finally {
       setLoading(false);
     }
@@ -77,10 +84,10 @@ export default function ManagerDashboard() {
         body: JSON.stringify({ status }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Không thể cập nhật trạng thái');
+      if (!response.ok) throw new Error(result.message || tx('Không thể cập nhật trạng thái', 'Unable to update status'));
       setOwners((current) => current.map((item) => (item.id === owner.id ? result.data : item)));
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : 'Không thể cập nhật trạng thái');
+      setError(caught instanceof Error ? caught.message : tx('Không thể cập nhật trạng thái', 'Unable to update status'));
     } finally {
       setUpdatingId(null);
     }
@@ -96,73 +103,82 @@ export default function ManagerDashboard() {
             </div>
             <span className="text-base font-bold tracking-tight text-slate-900">MANAGER</span>
           </div>
-          <button
-            onClick={() => {
-              clearAuth();
-              router.push('/login');
-            }}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-            Đăng xuất
-          </button>
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/manager/settings"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs"
+            >
+              <Settings className="h-4 w-4" />
+              {t('manager.settings')}
+            </Link>
+            <button
+              onClick={() => {
+                clearAuth();
+                router.push('/login');
+              }}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" />
+              {t('common.logout')}
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-3">
             <div className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-sm">
               <Users className="h-6 w-6" />
             </div>
             <div>
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                Quản lý Chủ hộ kinh doanh
+                {tx('Quản lý Chủ hộ kinh doanh', 'Business Owner Management')}
               </h1>
               <p className="mt-1 text-sm text-slate-500 font-medium">
-                Theo dõi, khóa hoặc mở khóa tài khoản chủ hộ kinh doanh.
+                {tx('Theo dõi, khóa hoặc mở khóa tài khoản chủ hộ kinh doanh.', 'Monitor, lock, or unlock business owner accounts.')}
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 w-full lg:w-auto">
             <Link
               href="/manager/feedback"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-xs transition-colors hover:bg-slate-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap shadow-xs transition-colors hover:bg-slate-50"
             >
-              <MessageSquare className="h-4 w-4" /> Quản lý hỗ trợ
+              <MessageSquare className="h-4 w-4 shrink-0" /> <span className="truncate">{tx('Quản lý hỗ trợ', 'Support Management')}</span>
             </Link>
             <Link
               id="manager-analytics-link"
               href="/manager/analytics"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-xs transition-colors hover:bg-slate-50"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap shadow-xs transition-colors hover:bg-slate-50"
             >
-              Thống kê nền tảng
+              <span className="truncate">{tx('Thống kê nền tảng', 'Platform Analytics')}</span>
             </Link>
             <Link
               href="/manager/coupons"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 shadow-xs transition-colors hover:bg-slate-50"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap shadow-xs transition-colors hover:bg-slate-50"
             >
-              Quản lý mã giảm giá
+              <span className="truncate">{tx('Quản lý mã giảm giá', 'Coupon Management')}</span>
             </Link>
             <Link
               id="manager-invoice-history-link"
               href="/manager/invoices"
-              className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-slate-800"
+              className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-white whitespace-nowrap shadow-xs transition-colors hover:bg-slate-800"
             >
-              Xem lịch sử hóa đơn
+              <span className="truncate">{tx('Xem lịch sử hóa đơn', 'Invoice History')}</span>
             </Link>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Stat label="Tổng chủ hộ" value={owners.length} />
+          <Stat label={tx('Tổng chủ hộ', 'Total Owners')} value={owners.length} />
           <Stat
-            label="Đang hoạt động"
+            label={tx('Đang hoạt động', 'Active')}
             value={owners.filter((owner) => owner.status === 'ACTIVE').length}
             color="text-emerald-700"
           />
           <Stat
-            label="Đã khóa"
+            label={tx('Đã khóa', 'Locked')}
             value={owners.filter((owner) => owner.status === 'LOCKED').length}
             color="text-red-700"
           />
@@ -173,7 +189,7 @@ export default function ManagerDashboard() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Tìm theo tên, tên đăng nhập, email hoặc số điện thoại..."
+            placeholder={tx('Tìm theo tên, tên đăng nhập, email hoặc số điện thoại...', 'Search by name, username, email, or phone...')}
             className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 font-medium"
           />
         </div>
@@ -186,19 +202,19 @@ export default function ManagerDashboard() {
 
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
           {loading ? (
-            <div className="p-12 text-center text-slate-500 font-medium">Đang tải danh sách chủ hộ...</div>
+            <div className="p-12 text-center text-slate-500 font-medium">{tx('Đang tải danh sách chủ hộ...', 'Loading business owners...')}</div>
           ) : filteredOwners.length === 0 ? (
-            <div className="p-12 text-center text-slate-500 font-medium">Chưa có chủ hộ kinh doanh phù hợp.</div>
+            <div className="p-12 text-center text-slate-500 font-medium">{tx('Chưa có chủ hộ kinh doanh phù hợp.', 'No matching business owners found.')}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 font-semibold">
                   <tr>
-                    <th className="p-4">Chủ hộ</th>
-                    <th className="p-4">Liên hệ</th>
-                    <th className="p-4">Cửa hàng</th>
-                    <th className="p-4">Trạng thái</th>
-                    <th className="p-4 text-right">Thao tác</th>
+                    <th className="p-4">{tx('Chủ hộ', 'Owner')}</th>
+                    <th className="p-4">{tx('Liên hệ', 'Contact')}</th>
+                    <th className="p-4">{tx('Cửa hàng', 'Store')}</th>
+                    <th className="p-4">{tx('Trạng thái', 'Status')}</th>
+                    <th className="p-4 text-right">{tx('Thao tác', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -222,7 +238,7 @@ export default function ManagerDashboard() {
                       <td className="p-4 text-slate-600">
                         <span className="inline-flex items-center gap-1.5 font-medium">
                           <Store className="h-3.5 w-3.5 text-slate-400" />
-                          {owner.businessId ? `ID #${owner.businessId}` : 'Chưa tạo hồ sơ'}
+                          {owner.businessId ? `ID #${owner.businessId}` : tx('Chưa tạo hồ sơ', 'No profile yet')}
                         </span>
                       </td>
                       <td className="p-4">
@@ -244,10 +260,10 @@ export default function ManagerDashboard() {
                             <Lock className="h-3.5 w-3.5 text-red-600" />
                           )}
                           {updatingId === owner.id
-                            ? 'Đang cập nhật...'
+                            ? tx('Đang cập nhật...', 'Updating...')
                             : owner.status === 'LOCKED'
-                            ? 'Mở khóa'
-                            : 'Khóa tài khoản'}
+                            ? tx('Mở khóa', 'Unlock')
+                            : tx('Khóa tài khoản', 'Lock Account')}
                         </button>
                       </td>
                     </tr>
@@ -272,6 +288,14 @@ function Stat({ label, value, color = 'text-slate-900' }: { label: string; value
 }
 
 function StatusBadge({ status }: { status: UserStatus }) {
+  const { tx } = useI18n();
+  const statusLabel: Record<UserStatus, string> = {
+    ACTIVE: tx('Đang hoạt động', 'Active'),
+    INACTIVE: tx('Không hoạt động', 'Inactive'),
+    PENDING_VERIFICATION: tx('Chờ xác thực', 'Pending Verification'),
+    LOCKED: tx('Đã khóa', 'Locked'),
+    DEACTIVATED: tx('Đã hủy', 'Deactivated'),
+  };
   const style =
     status === 'ACTIVE'
       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ArrowRight, CheckCircle2, ShoppingBag, User, Wallet, Clock, Loader2, AlertCircle } from 'lucide-react';
+import { useI18n } from '@/app/lib/i18n';
 import { FastSalesCustomer } from './FastSalesTypes';
 
 interface FastSalesOrderSummaryProps {
@@ -29,6 +30,7 @@ export function FastSalesOrderSummary({
   validationError = '',
   onCreateOrderClick,
 }: FastSalesOrderSummaryProps) {
+  const { tx, intlLocale } = useI18n();
   const isCartEmpty = cartItemCount === 0;
   const canSubmit = !isCartEmpty && !isSubmitting && !validationError;
 
@@ -40,10 +42,10 @@ export function FastSalesOrderSummary({
         <div className="flex items-center justify-between">
           <span className="text-slate-500 font-medium flex items-center gap-1.5">
             <User className="w-3.5 h-3.5 text-slate-400" />
-            Khách hàng:
+            {tx('Khách hàng:', 'Customer:')}
           </span>
           <span className="font-bold text-slate-900 truncate max-w-[180px]">
-            {selectedCustomer ? selectedCustomer.customerName : 'Khách mua lẻ'}
+            {selectedCustomer ? selectedCustomer.customerName : tx('Khách mua lẻ', 'Walk-in customer')}
           </span>
         </div>
 
@@ -55,7 +57,7 @@ export function FastSalesOrderSummary({
             ) : (
               <Clock className="w-3.5 h-3.5 text-amber-600" />
             )}
-            Hình thức:
+            {tx('Hình thức:', 'Payment:')}
           </span>
           <span
             className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
@@ -64,7 +66,9 @@ export function FastSalesOrderSummary({
                 : 'bg-amber-100 text-amber-800'
             }`}
           >
-            {paymentMode === 'PAY_NOW' ? 'Thanh toán ngay' : 'Ghi nhận công nợ'}
+            {paymentMode === 'PAY_NOW'
+              ? tx('Thanh toán ngay', 'Pay now')
+              : tx('Ghi nhận công nợ', 'Record debt')}
           </span>
         </div>
       </div>
@@ -73,26 +77,33 @@ export function FastSalesOrderSummary({
       <div className="space-y-2 text-xs">
         {/* Subtotal */}
         <div className="flex items-center justify-between text-slate-500 font-medium">
-          <span>Tạm tính ({cartItemCount} SP • {totalQuantity} món):</span>
-          <span className="text-slate-800 font-bold">{subtotal.toLocaleString('vi-VN')} ₫</span>
+          <span>
+            {tx(
+              `Tạm tính (${cartItemCount} SP • ${totalQuantity} món):`,
+              `Subtotal (${cartItemCount} items • ${totalQuantity} qty):`
+            )}
+          </span>
+          <span className="text-slate-800 font-bold">{subtotal.toLocaleString(intlLocale)} ₫</span>
         </div>
 
         {/* Discount */}
         {discount > 0 && (
           <div className="flex items-center justify-between text-slate-500 font-medium">
-            <span>Chiết khấu / Giảm giá:</span>
-            <span className="text-emerald-700 font-bold">-{discount.toLocaleString('vi-VN')} ₫</span>
+            <span>{tx('Chiết khấu / Giảm giá:', 'Discount:')}</span>
+            <span className="text-emerald-700 font-bold">-{discount.toLocaleString(intlLocale)} ₫</span>
           </div>
         )}
 
         {/* Grand Total */}
         <div className="pt-3 border-t border-slate-100 flex items-baseline justify-between">
           <div>
-            <span className="text-sm font-black text-slate-900 block">Tổng tiền</span>
-            <span className="text-[10px] text-slate-400 font-medium">Đã bao gồm thuế (nếu có)</span>
+            <span className="text-sm font-black text-slate-900 block">{tx('Tổng tiền', 'Total')}</span>
+            <span className="text-[10px] text-slate-400 font-medium">
+              {tx('Đã bao gồm thuế (nếu có)', 'Tax included (if any)')}
+            </span>
           </div>
           <strong className="text-xl sm:text-2xl font-black text-emerald-700">
-            {totalAmount.toLocaleString('vi-VN')} ₫
+            {totalAmount.toLocaleString(intlLocale)} ₫
           </strong>
         </div>
       </div>
@@ -119,12 +130,19 @@ export function FastSalesOrderSummary({
         {isSubmitting ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin text-white" />
-            <span>Đang xử lý đơn hàng...</span>
+            <span>{tx('Đang xử lý đơn hàng...', 'Processing order...')}</span>
           </>
         ) : (
           <>
             <ShoppingBag className="w-4 h-4" />
-            <span>{isCartEmpty ? 'Giỏ hàng đang trống' : `Tạo đơn hàng (${totalAmount.toLocaleString('vi-VN')} ₫)`}</span>
+            <span>
+              {isCartEmpty
+                ? tx('Giỏ hàng đang trống', 'Cart is empty')
+                : tx(
+                    `Tạo đơn hàng (${totalAmount.toLocaleString(intlLocale)} ₫)`,
+                    `Create order (${totalAmount.toLocaleString(intlLocale)} ₫)`
+                  )}
+            </span>
             {!isCartEmpty && <ArrowRight className="w-4 h-4 ml-1" />}
           </>
         )}
@@ -134,7 +152,7 @@ export function FastSalesOrderSummary({
       {canSubmit && !isSubmitting && (
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500 text-center">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          Sẵn sàng xác nhận đơn hàng tại quầy
+          {tx('Sẵn sàng xác nhận đơn hàng tại quầy', 'Ready to confirm POS order')}
         </p>
       )}
     </div>

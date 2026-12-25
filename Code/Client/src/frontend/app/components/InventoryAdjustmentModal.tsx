@@ -12,6 +12,7 @@ import {
   previewStockAdjustment,
   validateAdjustmentForm,
 } from '../lib/inventoryAdjustmentViewModel';
+import { useI18n } from '../lib/i18n';
 
 export interface SelectedProductInfo {
   id: number;
@@ -45,6 +46,7 @@ export function InventoryAdjustmentModal({
   initialProduct,
   onSuccess,
 }: InventoryAdjustmentModalProps) {
+  const { locale, tx, intlLocale } = useI18n();
   // Product state
   const [selectedProduct, setSelectedProduct] = useState<SelectedProductInfo | null>(null);
   const [searchingProduct, setSearchingProduct] = useState(false);
@@ -178,9 +180,10 @@ export function InventoryAdjustmentModal({
       currentBalance,
       parsedQuantity,
       conversionRate,
-      adjustmentType
+      adjustmentType,
+      locale
     );
-  }, [currentBalance, parsedQuantity, conversionRate, adjustmentType]);
+  }, [currentBalance, parsedQuantity, conversionRate, adjustmentType, locale]);
 
   // Validate form
   const formValidation = useMemo(() => {
@@ -189,14 +192,15 @@ export function InventoryAdjustmentModal({
       selectedUnitId,
       parsedQuantity,
       reason,
-      preview
+      preview,
+      locale
     );
-  }, [selectedProduct, selectedUnitId, parsedQuantity, reason, preview]);
+  }, [selectedProduct, selectedUnitId, parsedQuantity, reason, preview, locale]);
 
   // Submit adjustment to API
   const handleSubmit = async () => {
     if (!formValidation.isValid || !selectedProduct?.id || !selectedUnitId) {
-      setApiError(formValidation.error || 'Dữ liệu không hợp lệ');
+      setApiError(formValidation.error || tx('Dữ liệu không hợp lệ', 'Invalid data'));
       return;
     }
 
@@ -211,7 +215,7 @@ export function InventoryAdjustmentModal({
         reason: reason.trim(),
       });
 
-      setSuccessMessage('Điều chỉnh tồn kho thành công!');
+      setSuccessMessage(tx('Điều chỉnh tồn kho thành công!', 'Stock adjusted successfully!'));
       window.dispatchEvent(new CustomEvent('product-updated'));
 
       setTimeout(() => {
@@ -219,7 +223,9 @@ export function InventoryAdjustmentModal({
         onClose();
       }, 1000);
     } catch (err) {
-      setApiError(err instanceof Error ? err.message : 'Có lỗi xảy ra khi điều chỉnh tồn kho.');
+      setApiError(err instanceof Error
+        ? err.message
+        : tx('Có lỗi xảy ra khi điều chỉnh tồn kho.', 'An error occurred while adjusting stock.'));
       setIsConfirmStep(false);
     } finally {
       setSubmitting(false);
@@ -239,14 +245,19 @@ export function InventoryAdjustmentModal({
               <Scale className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-lg">Điều chỉnh tồn kho</h3>
-              <p className="text-xs text-slate-500">Cập nhật số lượng kiểm kê thực tế hoặc điều chỉnh phát sinh</p>
+              <h3 className="font-bold text-slate-900 text-lg">
+                {tx('Điều chỉnh tồn kho', 'Adjust Inventory')}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {tx('Cập nhật số lượng kiểm kê thực tế hoặc điều chỉnh phát sinh', 'Update stocktake count or record manual adjustments')}
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
+            aria-label={tx('Đóng', 'Close')}
             className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
           >
             <X className="h-5 w-5" />
@@ -259,7 +270,7 @@ export function InventoryAdjustmentModal({
             <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
               <AlertTriangle className="h-5 w-5 shrink-0 text-red-600 mt-0.5" />
               <div>
-                <p className="font-bold">Lỗi điều chỉnh tồn kho</p>
+                <p className="font-bold">{tx('Lỗi điều chỉnh tồn kho', 'Stock Adjustment Error')}</p>
                 <p className="mt-0.5 text-xs text-red-700">{apiError}</p>
               </div>
             </div>
@@ -277,13 +288,13 @@ export function InventoryAdjustmentModal({
               {/* Product Selection */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                  Sản phẩm <span className="text-red-500">*</span>
+                  {tx('Sản phẩm', 'Product')} <span className="text-red-500">*</span>
                 </label>
                 {selectedProduct ? (
                   <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
                     <div>
                       <p className="font-bold text-slate-900">{selectedProduct.productName}</p>
-                      <p className="text-xs font-semibold text-slate-500">Mã: {selectedProduct.productCode}</p>
+                      <p className="text-xs font-semibold text-slate-500">{tx('Mã:', 'Code:')} {selectedProduct.productCode}</p>
                     </div>
                     {!initialProduct && (
                       <button
@@ -294,7 +305,7 @@ export function InventoryAdjustmentModal({
                         }}
                         className="text-xs font-bold text-blue-600 hover:underline"
                       >
-                        Đổi sản phẩm
+                        {tx('Đổi sản phẩm', 'Change product')}
                       </button>
                     )}
                   </div>
@@ -306,7 +317,7 @@ export function InventoryAdjustmentModal({
                         type="text"
                         value={productSearchQuery}
                         onChange={(e) => setProductSearchQuery(e.target.value)}
-                        placeholder="Tìm theo tên hoặc mã sản phẩm..."
+                        placeholder={tx('Tìm theo tên hoặc mã sản phẩm...', 'Search by product name or code...')}
                         className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-4 text-sm outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600"
                       />
                       {searchLoading && (
@@ -339,7 +350,7 @@ export function InventoryAdjustmentModal({
                               <p className="text-xs text-slate-500">{p.productCode}</p>
                             </div>
                             <span className="text-xs font-semibold text-slate-600">
-                              Tồn: {p.quantityOnHand} {p.baseUnitName || ''}
+                              {tx('Tồn:', 'Stock:')} {p.quantityOnHand} {p.baseUnitName || ''}
                             </span>
                           </button>
                         ))}
@@ -353,7 +364,7 @@ export function InventoryAdjustmentModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                    Đơn vị tính <span className="text-red-500">*</span>
+                    {tx('Đơn vị tính', 'Unit')} <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={selectedUnitId ?? ''}
@@ -362,11 +373,16 @@ export function InventoryAdjustmentModal({
                     className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-purple-600 disabled:bg-slate-100"
                   >
                     {units.length === 0 ? (
-                      <option value="">{loadingUnits ? 'Đang tải đơn vị...' : 'Chưa có đơn vị'}</option>
+                      <option value="">
+                        {loadingUnits ? tx('Đang tải đơn vị...', 'Loading units...') : tx('Chưa có đơn vị', 'No units')}
+                      </option>
                     ) : (
                       units.map((u) => (
                         <option key={u.id} value={u.unitId}>
-                          {u.unitName} {u.baseUnit ? '(Đơn vị chuẩn)' : `(Quy đổi: x${u.conversionRate})`}
+                          {u.unitName}{' '}
+                          {u.baseUnit
+                            ? tx('(Đơn vị chuẩn)', '(Base unit)')
+                            : tx(`(Quy đổi: x${u.conversionRate})`, `(Rate: x${u.conversionRate})`)}
                         </option>
                       ))
                     )}
@@ -375,14 +391,14 @@ export function InventoryAdjustmentModal({
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                    Tồn kho hiện tại
+                    {tx('Tồn kho hiện tại', 'Current Stock')}
                   </label>
                   <div className="flex h-[42px] items-center rounded-xl border border-slate-200 bg-slate-50 px-4">
                     <span className="text-sm font-bold text-slate-900">
-                      {loadingBalance ? '...' : currentBalance.toLocaleString('vi-VN', { maximumFractionDigits: 3 })}
+                      {loadingBalance ? '...' : currentBalance.toLocaleString(intlLocale, { maximumFractionDigits: 3 })}
                     </span>
                     <span className="ml-1.5 text-xs font-semibold text-slate-500">
-                      {selectedProduct?.baseUnitName || 'đơn vị chuẩn'}
+                      {selectedProduct?.baseUnitName || tx('đơn vị chuẩn', 'base unit')}
                     </span>
                   </div>
                 </div>
@@ -391,13 +407,13 @@ export function InventoryAdjustmentModal({
               {/* Adjustment Mode Selection */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                  Hình thức điều chỉnh
+                  {tx('Hình thức điều chỉnh', 'Adjustment Type')}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { type: 'SET', label: 'Đặt lại tồn', desc: 'Kiểm kê thực tế' },
-                    { type: 'INCREASE', label: 'Tăng tồn (+)', desc: 'Nhập bù / Tìm thấy' },
-                    { type: 'DECREASE', label: 'Giảm tồn (-)', desc: 'Hao hụt / Hỏng vỡ' },
+                    { type: 'SET', label: tx('Đặt lại tồn', 'Set Count'), desc: tx('Kiểm kê thực tế', 'Actual stocktake') },
+                    { type: 'INCREASE', label: tx('Tăng tồn (+)', 'Increase (+)'), desc: tx('Nhập bù / Tìm thấy', 'Surplus / Found') },
+                    { type: 'DECREASE', label: tx('Giảm tồn (-)', 'Decrease (-)'), desc: tx('Hao hụt / Hỏng vỡ', 'Loss / Damaged') },
                   ].map((item) => (
                     <button
                       key={item.type}
@@ -420,10 +436,10 @@ export function InventoryAdjustmentModal({
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
                   {adjustmentType === 'SET'
-                    ? 'Số lượng thực tế kiểm kê'
+                    ? tx('Số lượng thực tế kiểm kê', 'Actual Counted Quantity')
                     : adjustmentType === 'INCREASE'
-                    ? 'Số lượng tăng thêm'
-                    : 'Số lượng giảm bớt'}{' '}
+                    ? tx('Số lượng tăng thêm', 'Quantity to Add')
+                    : tx('Số lượng giảm bớt', 'Quantity to Deduct')}{' '}
                   <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
@@ -442,7 +458,8 @@ export function InventoryAdjustmentModal({
                 </div>
                 {conversionRate > 1 && parsedQuantity > 0 && (
                   <p className="mt-1.5 text-xs text-slate-500">
-                    Quy đổi cơ sở: <strong>{preview.baseQuantity} {selectedProduct?.baseUnitName || ''}</strong> (x{conversionRate})
+                    {tx('Quy đổi cơ sở:', 'Base conversion:')}{' '}
+                    <strong>{preview.baseQuantity} {selectedProduct?.baseUnitName || ''}</strong> (x{conversionRate})
                   </p>
                 )}
               </div>
@@ -450,18 +467,18 @@ export function InventoryAdjustmentModal({
               {/* Live Preview Box */}
               <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
-                  <span>Xem trước chênh lệch tồn</span>
+                  <span>{tx('Xem trước chênh lệch tồn', 'Adjustment Preview')}</span>
                   <RotateCcw className="h-3.5 w-3.5" />
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center pt-1">
                   <div className="rounded-lg bg-white p-2.5 shadow-2xs border border-slate-100">
-                    <p className="text-[11px] font-semibold text-slate-500">Tồn hiện tại</p>
+                    <p className="text-[11px] font-semibold text-slate-500">{tx('Tồn hiện tại', 'Current')}</p>
                     <p className="mt-1 text-base font-black text-slate-800">
                       {preview.balanceBefore}
                     </p>
                   </div>
                   <div className="rounded-lg bg-white p-2.5 shadow-2xs border border-slate-100">
-                    <p className="text-[11px] font-semibold text-slate-500">Thay đổi</p>
+                    <p className="text-[11px] font-semibold text-slate-500">{tx('Thay đổi', 'Change')}</p>
                     <p
                       className={`mt-1 text-base font-black ${
                         preview.quantityChange > 0
@@ -475,7 +492,7 @@ export function InventoryAdjustmentModal({
                     </p>
                   </div>
                   <div className="rounded-lg bg-white p-2.5 shadow-2xs border border-slate-100">
-                    <p className="text-[11px] font-semibold text-slate-500">Tồn sau điều chỉnh</p>
+                    <p className="text-[11px] font-semibold text-slate-500">{tx('Tồn sau điều chỉnh', 'New Balance')}</p>
                     <p
                       className={`mt-1 text-base font-black ${
                         preview.balanceAfter < 0 ? 'text-red-600' : 'text-purple-700'
@@ -497,7 +514,7 @@ export function InventoryAdjustmentModal({
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Lý do điều chỉnh <span className="text-red-500">*</span>
+                    {tx('Lý do điều chỉnh', 'Adjustment Reason')} <span className="text-red-500">*</span>
                   </label>
                   <span className="text-xs text-slate-400">{reason.length}/500</span>
                 </div>
@@ -506,7 +523,10 @@ export function InventoryAdjustmentModal({
                   maxLength={500}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="Ví dụ: Kiểm kê định kỳ tháng 9, Hàng hỏng do vận chuyển, Nhập dư..."
+                  placeholder={tx(
+                    'Ví dụ: Kiểm kê định kỳ tháng 9, Hàng hỏng do vận chuyển, Nhập dư...',
+                    'e.g. Monthly stocktake, damaged in transit, surplus count...',
+                  )}
                   className="w-full rounded-xl border border-slate-300 p-3 text-sm outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600"
                 />
               </div>
@@ -515,45 +535,48 @@ export function InventoryAdjustmentModal({
             /* Confirmation Step */
             <div className="space-y-4 py-2">
               <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900">
-                <p className="font-bold">Xác nhận điều chỉnh tồn kho</p>
+                <p className="font-bold">{tx('Xác nhận điều chỉnh tồn kho', 'Confirm Stock Adjustment')}</p>
                 <p className="mt-1 text-xs text-amber-800">
-                  Hành động này sẽ ghi nhận vào Sổ kho S2-HKD và lịch sử biến động kho. Vui lòng kiểm tra kỹ các thông tin dưới đây:
+                  {tx(
+                    'Hành động này sẽ ghi nhận vào Sổ kho S2-HKD và lịch sử biến động kho. Vui lòng kiểm tra kỹ các thông tin dưới đây:',
+                    'This action will be recorded in the S2-HKD Inventory Ledger and transaction history. Please review carefully:',
+                  )}
                 </p>
               </div>
 
               <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden text-sm">
                 <div className="flex justify-between px-4 py-3 bg-slate-50/50">
-                  <span className="text-slate-500">Sản phẩm:</span>
+                  <span className="text-slate-500">{tx('Sản phẩm:', 'Product:')}</span>
                   <span className="font-bold text-slate-900">{selectedProduct?.productName} ({selectedProduct?.productCode})</span>
                 </div>
                 <div className="flex justify-between px-4 py-3">
-                  <span className="text-slate-500">Hình thức:</span>
+                  <span className="text-slate-500">{tx('Hình thức:', 'Type:')}</span>
                   <span className="font-bold text-purple-700">
                     {adjustmentType === 'SET'
-                      ? 'Đặt lại tồn kiểm kê'
+                      ? tx('Đặt lại tồn kiểm kê', 'Set Stocktake Count')
                       : adjustmentType === 'INCREASE'
-                      ? 'Tăng thêm tồn kho'
-                      : 'Giảm bớt tồn kho'}
+                      ? tx('Tăng thêm tồn kho', 'Increase Stock')
+                      : tx('Giảm bớt tồn kho', 'Decrease Stock')}
                   </span>
                 </div>
                 <div className="flex justify-between px-4 py-3 bg-slate-50/50">
-                  <span className="text-slate-500">Số lượng nhập:</span>
+                  <span className="text-slate-500">{tx('Số lượng nhập:', 'Entered Qty:')}</span>
                   <span className="font-bold text-slate-900">{parsedQuantity} {currentUnit?.unitName}</span>
                 </div>
                 {conversionRate > 1 && (
                   <div className="flex justify-between px-4 py-3">
-                    <span className="text-slate-500">Quy đổi cơ sở:</span>
+                    <span className="text-slate-500">{tx('Quy đổi cơ sở:', 'Base Conversion:')}</span>
                     <span className="font-bold text-slate-900">{preview.baseQuantity} {selectedProduct?.baseUnitName}</span>
                   </div>
                 )}
                 <div className="flex justify-between px-4 py-3 bg-slate-50/50">
-                  <span className="text-slate-500">Biến động tồn:</span>
+                  <span className="text-slate-500">{tx('Biến động tồn:', 'Balance Change:')}</span>
                   <span className="font-bold text-slate-900">
                     {preview.balanceBefore} → <strong className="text-purple-700">{preview.balanceAfter}</strong> ({preview.quantityChange > 0 ? `+${preview.quantityChange}` : preview.quantityChange})
                   </span>
                 </div>
                 <div className="flex justify-between px-4 py-3">
-                  <span className="text-slate-500">Lý do:</span>
+                  <span className="text-slate-500">{tx('Lý do:', 'Reason:')}</span>
                   <span className="font-semibold text-slate-800 text-right max-w-xs">{reason.trim()}</span>
                 </div>
               </div>
@@ -569,7 +592,7 @@ export function InventoryAdjustmentModal({
             disabled={submitting}
             className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition"
           >
-            {isConfirmStep ? 'Quay lại' : 'Hủy bỏ'}
+            {isConfirmStep ? tx('Quay lại', 'Back') : tx('Hủy bỏ', 'Cancel')}
           </button>
 
           {!isConfirmStep ? (
@@ -577,7 +600,7 @@ export function InventoryAdjustmentModal({
               type="button"
               onClick={() => {
                 if (!formValidation.isValid) {
-                  setApiError(formValidation.error || 'Vui lòng kiểm tra lại thông tin.');
+                  setApiError(formValidation.error || tx('Vui lòng kiểm tra lại thông tin.', 'Please review the form details.'));
                   return;
                 }
                 setApiError('');
@@ -586,7 +609,7 @@ export function InventoryAdjustmentModal({
               disabled={!formValidation.isValid || submitting}
               className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-purple-700 transition disabled:opacity-50"
             >
-              Tiếp tục
+              {tx('Tiếp tục', 'Continue')}
               <ArrowRight className="h-4 w-4" />
             </button>
           ) : (
@@ -599,10 +622,10 @@ export function InventoryAdjustmentModal({
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Đang xử lý...
+                  {tx('Đang xử lý...', 'Saving...')}
                 </>
               ) : (
-                'Xác nhận & Lưu'
+                tx('Xác nhận & Lưu', 'Confirm & Save')
               )}
             </button>
           )}

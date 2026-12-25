@@ -14,6 +14,7 @@ import {
 } from '@/app/lib/payment';
 import { validatePaymentAmount } from '@/app/lib/debtBookkeepingViewModel';
 import { downloadQrImage } from '@/app/lib/qrDownload';
+import { useI18n } from '@/app/lib/i18n';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ interface PaymentModalProps {
 }
 
 export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: PaymentModalProps) {
+  const { locale, tx, intlLocale, formatCurrency } = useI18n();
   const [summary, setSummary] = useState<OrderPaymentSummaryResponse | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [amount, setAmount] = useState<string>('');
@@ -49,7 +51,9 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
         setAmount(data.remainingAmount.toString());
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể tải thông tin đơn hàng';
+      const msg = err instanceof Error
+        ? err.message
+        : tx('Không thể tải thông tin đơn hàng', 'Unable to load order details');
       setError(msg);
     } finally {
       setLoadingSummary(false);
@@ -83,14 +87,14 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
     e.preventDefault();
     setError('');
 
-    const validation = validatePaymentAmount(numericAmount, remaining);
+    const validation = validatePaymentAmount(numericAmount, remaining, undefined, locale);
     if (!validation.valid) {
-      setError(validation.error || 'Số tiền thanh toán không hợp lệ');
+      setError(validation.error || tx('Số tiền thanh toán không hợp lệ', 'Invalid payment amount'));
       return;
     }
 
     if (paymentMethod === 'BANK_TRANSFER' && !referenceNumber.trim()) {
-      setError('Vui lòng nhập mã tham chiếu cho giao dịch chuyển khoản');
+      setError(tx('Vui lòng nhập mã tham chiếu cho giao dịch chuyển khoản', 'Please enter a reference number for bank transfer'));
       return;
     }
 
@@ -107,13 +111,13 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
       };
 
       await createPayment(requestData);
-      setSuccessMsg('Ghi nhận thanh toán thành công!');
+      setSuccessMsg(tx('Ghi nhận thanh toán thành công!', 'Payment recorded successfully!'));
       if (onSuccess) onSuccess();
       setTimeout(() => {
         onClose();
       }, 1000);
     } catch (err: unknown) {
-      let msg = 'Đã xảy ra lỗi khi ghi nhận thanh toán';
+      let msg = tx('Đã xảy ra lỗi khi ghi nhận thanh toán', 'An error occurred while recording payment');
       if (err instanceof Error) {
         msg = err.message;
       } else if (typeof err === 'object' && err !== null) {
@@ -130,8 +134,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
     }
   };
 
-  const formatVND = (val: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
+  const formatVND = (val: number) => formatCurrency(val);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
@@ -145,15 +148,16 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
             </div>
             <div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                Ghi Nhận Thanh Toán
+                {tx('Ghi Nhận Thanh Toán', 'Record Payment')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Đơn hàng #{summary?.orderCode || orderId}
+                {tx('Đơn hàng #', 'Order #')}{summary?.orderCode || orderId}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={tx('Đóng', 'Close')}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
@@ -165,14 +169,19 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
           {loadingSummary ? (
             <div className="flex flex-col items-center justify-center py-10 text-slate-500">
               <RefreshCw className="h-8 w-8 animate-spin text-blue-500 mb-2" />
-              <p className="text-sm">Đang tải thông tin đơn hàng...</p>
+              <p className="text-sm">{tx('Đang tải thông tin đơn hàng...', 'Loading order details...')}</p>
             </div>
           ) : summary ? (
             <>
               {/* Order Payment Summary Card */}
               <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-100 dark:border-slate-700/50 space-y-3">
                 <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
-                  <span>Khách hàng: <strong className="text-slate-800 dark:text-slate-200">{summary.customerName || 'Khách lẻ'}</strong></span>
+                  <span>
+                    {tx('Khách hàng:', 'Customer:')}{' '}
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {summary.customerName || tx('Khách lẻ', 'Walk-in customer')}
+                    </strong>
+                  </span>
                   <span className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
                     summary.paymentStatus === 'PAID'
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400'
@@ -180,25 +189,29 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                       ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400'
                       : 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400'
                   }`}>
-                    {summary.paymentStatus === 'PAID' ? 'Đã thanh toán' : summary.paymentStatus === 'PARTIALLY_PAID' ? 'Thanh toán 1 phần' : 'Chưa thanh toán'}
+                    {summary.paymentStatus === 'PAID'
+                      ? tx('Đã thanh toán', 'Paid')
+                      : summary.paymentStatus === 'PARTIALLY_PAID'
+                      ? tx('Thanh toán 1 phần', 'Partially Paid')
+                      : tx('Chưa thanh toán', 'Unpaid')}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 text-center">
                   <div>
-                    <span className="block text-[11px] text-slate-500">Tổng tiền</span>
+                    <span className="block text-[11px] text-slate-500">{tx('Tổng tiền', 'Total')}</span>
                     <span className="font-semibold text-sm text-slate-900 dark:text-white">
                       {formatVND(summary.totalAmount)}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-500">Đã thanh toán</span>
+                    <span className="block text-[11px] text-slate-500">{tx('Đã thanh toán', 'Paid')}</span>
                     <span className="font-semibold text-sm text-emerald-600 dark:text-emerald-400">
                       {formatVND(summary.paidAmount)}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-500">Còn phải trả</span>
+                    <span className="block text-[11px] text-slate-500">{tx('Còn phải trả', 'Remaining')}</span>
                     <span className="font-bold text-sm text-rose-600 dark:text-rose-400">
                       {formatVND(summary.remainingAmount)}
                     </span>
@@ -226,7 +239,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                 {/* Payment Method Selector */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Phương thức thanh toán
+                    {tx('Phương thức thanh toán', 'Payment Method')}
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
@@ -239,7 +252,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                       }`}
                     >
                       <DollarSign className="h-4 w-4" />
-                      <span>Tiền mặt</span>
+                      <span>{tx('Tiền mặt', 'Cash')}</span>
                     </button>
                     <button
                       type="button"
@@ -251,7 +264,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                       }`}
                     >
                       <CreditCard className="h-4 w-4" />
-                      <span>Chuyển khoản</span>
+                      <span>{tx('Chuyển khoản', 'Bank Transfer')}</span>
                     </button>
                   </div>
                 </div>
@@ -260,7 +273,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Số tiền thanh toán (VNĐ) <span className="text-rose-500">*</span>
+                      {tx('Số tiền thanh toán (VNĐ)', 'Payment Amount (VND)')} <span className="text-rose-500">*</span>
                     </label>
                     {summary.remainingAmount > 0 && (
                       <button
@@ -268,7 +281,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                         onClick={handleFillMaxAmount}
                         className="text-xs text-blue-600 hover:underline dark:text-blue-400 font-medium"
                       >
-                        Trả hết ({formatVND(summary.remainingAmount)})
+                        {tx('Trả hết', 'Pay full')} ({formatVND(summary.remainingAmount)})
                       </button>
                     )}
                   </div>
@@ -288,12 +301,12 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                       }`}
                     />
                     <span className="absolute right-3.5 top-3 text-xs font-semibold text-slate-400">
-                      VNĐ
+                      {tx('VNĐ', 'VND')}
                     </span>
                   </div>
                   {isOverpaid && (
                     <p className="mt-1 text-xs text-rose-500">
-                      Vượt quá số tiền còn phải trả ({formatVND(remaining)})
+                      {tx('Vượt quá số tiền còn phải trả', 'Exceeds remaining amount')} ({formatVND(remaining)})
                     </p>
                   )}
                 </div>
@@ -328,7 +341,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                         <div className="flex items-center gap-2">
                           <QrCode className="h-4 w-4 text-blue-400" />
                           <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                            Quét mã QR để thanh toán
+                            {tx('Quét mã QR để thanh toán', 'Scan QR code to pay')}
                           </span>
                         </div>
                         <button
@@ -338,7 +351,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                           className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20 active:scale-95 disabled:opacity-50 cursor-pointer"
                         >
                           {downloadingQr ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5 text-amber-400" />}
-                          <span>{downloadingQr ? 'Đang tải...' : 'Tải mã QR'}</span>
+                          <span>{downloadingQr ? tx('Đang tải...', 'Downloading...') : tx('Tải mã QR', 'Download QR')}</span>
                         </button>
                       </div>
 
@@ -346,7 +359,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                         <div className="rounded-xl bg-white p-2 shadow-inner shrink-0">
                           <img
                             src={qrImageUrl}
-                            alt="Mã QR thanh toán đơn hàng"
+                            alt={tx('Mã QR thanh toán đơn hàng', 'Order payment QR code')}
                             className="h-36 w-36 object-contain rounded-lg"
                             onError={(e) => {
                               const target = e.currentTarget as HTMLImageElement;
@@ -358,29 +371,29 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                         </div>
                         <div className="w-full space-y-1.5 text-xs">
                           <div className="flex justify-between border-b border-slate-800 pb-1">
-                            <span className="text-slate-400">Ngân hàng:</span>
+                            <span className="text-slate-400">{tx('Ngân hàng:', 'Bank:')}</span>
                             <span className="font-bold text-slate-100">VietinBank</span>
                           </div>
                           <div className="flex justify-between items-center border-b border-slate-800 pb-1">
-                            <span className="text-slate-400">Số tài khoản:</span>
+                            <span className="text-slate-400">{tx('Số tài khoản:', 'Account No.:')}</span>
                             <div className="flex items-center gap-1.5">
                               <span className="font-mono font-bold text-slate-100">107882760609</span>
                               <button
                                 type="button"
                                 onClick={() => copyText('107882760609', 'acc')}
                                 className="p-0.5 text-slate-400 hover:text-white"
-                                title="Sao chép STK"
+                                title={tx('Sao chép STK', 'Copy account number')}
                               >
                                 {copiedAccount ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                               </button>
                             </div>
                           </div>
                           <div className="flex justify-between border-b border-slate-800 pb-1">
-                            <span className="text-slate-400">Chủ TK:</span>
+                            <span className="text-slate-400">{tx('Chủ TK:', 'Account Name:')}</span>
                             <span className="font-bold text-slate-100">NGUYEN LE HUY TAM</span>
                           </div>
                           <div className="flex justify-between items-center border-b border-slate-800 pb-1">
-                            <span className="text-slate-400">Nội dung:</span>
+                            <span className="text-slate-400">{tx('Nội dung:', 'Transfer Note:')}</span>
                             <div className="flex items-center gap-1.5">
                               <span className="font-mono font-bold text-blue-300 bg-blue-900/40 px-1.5 py-0.5 rounded">
                                 {transferSyntax}
@@ -389,14 +402,14 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                                 type="button"
                                 onClick={() => copyText(transferSyntax, 'syn')}
                                 className="p-0.5 text-slate-400 hover:text-white"
-                                title="Sao chép nội dung"
+                                title={tx('Sao chép nội dung', 'Copy transfer note')}
                               >
                                 {copiedSyntax ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                               </button>
                             </div>
                           </div>
                           <div className="flex justify-between pt-0.5">
-                            <span className="text-slate-400">Số tiền:</span>
+                            <span className="text-slate-400">{tx('Số tiền:', 'Amount:')}</span>
                             <span className="font-black text-amber-400 text-sm">
                               {formatVND(numericAmount)}
                             </span>
@@ -406,13 +419,13 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
 
                       <div>
                         <label className="block text-xs font-semibold text-slate-300 mb-1">
-                          Mã tham chiếu / Mã giao dịch ngân hàng <span className="text-rose-400">*</span>
+                          {tx('Mã tham chiếu / Mã giao dịch ngân hàng', 'Bank Reference / Transaction ID')} <span className="text-rose-400">*</span>
                         </label>
                         <input
                           type="text"
                           value={referenceNumber}
                           onChange={(e) => setReferenceNumber(e.target.value)}
-                          placeholder={`Ví dụ: FT${Date.now().toString().slice(-6)}`}
+                          placeholder={tx(`Ví dụ: FT${Date.now().toString().slice(-6)}`, `e.g. FT${Date.now().toString().slice(-6)}`)}
                           className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
                         />
                       </div>
@@ -424,7 +437,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5" />
-                    <span>Thời điểm thanh toán</span>
+                    <span>{tx('Thời điểm thanh toán', 'Payment Date & Time')}</span>
                   </label>
                   <input
                     type="datetime-local"
@@ -438,13 +451,13 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1">
                     <FileText className="h-3.5 w-3.5" />
-                    <span>Ghi chú</span>
+                    <span>{tx('Ghi chú', 'Note')}</span>
                   </label>
                   <textarea
                     rows={2}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Ghi chú thêm về khoản thanh toán này (nếu có)..."
+                    placeholder={tx('Ghi chú thêm về khoản thanh toán này (nếu có)...', 'Additional notes about this payment (optional)...')}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-sm text-slate-900 dark:text-white bg-transparent focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none resize-none"
                   />
                 </div>
@@ -456,7 +469,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                     onClick={onClose}
                     className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
                   >
-                    Hủy
+                    {tx('Hủy', 'Cancel')}
                   </button>
                   <button
                     type="submit"
@@ -466,11 +479,11 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
                     {submitting ? (
                       <>
                         <RefreshCw className="h-4 w-4 animate-spin" />
-                        <span>Đang xử lý...</span>
+                        <span>{tx('Đang xử lý...', 'Processing...')}</span>
                       </>
                     ) : (
                       <>
-                        <span>Xác Nhận Thanh Toán</span>
+                        <span>{tx('Xác Nhận Thanh Toán', 'Confirm Payment')}</span>
                         <ArrowRight className="h-4 w-4" />
                       </>
                     )}
@@ -480,7 +493,7 @@ export default function PaymentModal({ isOpen, onClose, orderId, onSuccess }: Pa
             </>
           ) : (
             <div className="text-center py-6 text-slate-500">
-              Không tìm thấy thông tin thanh toán cho đơn hàng này.
+              {tx('Không tìm thấy thông tin thanh toán cho đơn hàng này.', 'Payment information not found for this order.')}
             </div>
           )}
         </div>

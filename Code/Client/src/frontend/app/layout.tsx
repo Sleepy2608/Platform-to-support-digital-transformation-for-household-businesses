@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import AuthSync from "./components/AuthSync";
+import { I18nProvider } from "./lib/i18n";
 
 export const metadata: Metadata = {
   title: {
@@ -25,8 +26,10 @@ export default function RootLayout({
   return (
     <html lang="vi" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <AuthSync />
-        {children}
+        <I18nProvider>
+          <AuthSync />
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

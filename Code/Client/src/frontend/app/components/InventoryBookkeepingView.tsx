@@ -16,6 +16,7 @@ import {
   generateLedgerCsv,
   generateSummaryCsv,
 } from '../lib/inventoryBookkeepingViewModel';
+import { useI18n } from '../lib/i18n';
 
 interface ProductPickerItem {
   id: number;
@@ -25,6 +26,7 @@ interface ProductPickerItem {
 }
 
 export function InventoryBookkeepingView() {
+  const { locale, tx } = useI18n();
   // Mode: 'LEDGER' (Sổ chi tiết) or 'SUMMARY' (Tổng hợp nhập xuất tồn)
   const [viewMode, setViewMode] = useState<'LEDGER' | 'SUMMARY'>('LEDGER');
 
@@ -111,12 +113,14 @@ export function InventoryBookkeepingView() {
       );
       setLedgerData(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu Sổ kho S2-HKD.');
+      setError(err instanceof Error
+        ? err.message
+        : tx('Không thể tải dữ liệu Sổ kho S2-HKD.', 'Unable to load S2-HKD Inventory Ledger.'));
       setLedgerData(null);
     } finally {
       setLoading(false);
     }
-  }, [selectedProduct, startDate, endDate]);
+  }, [selectedProduct, startDate, endDate, tx]);
 
   // Load Summary
   const fetchSummary = useCallback(async () => {
@@ -132,12 +136,14 @@ export function InventoryBookkeepingView() {
       );
       setSummaryData(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải báo cáo tổng hợp sổ kho.');
+      setError(err instanceof Error
+        ? err.message
+        : tx('Không thể tải báo cáo tổng hợp sổ kho.', 'Unable to load inventory summary report.'));
       setSummaryData(null);
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate]);
+  }, [startDate, endDate, tx]);
 
   // Fetch when viewMode, product, or dates change
   useEffect(() => {
@@ -151,11 +157,11 @@ export function InventoryBookkeepingView() {
   // Handle Export CSV
   const handleExportCsv = () => {
     if (viewMode === 'LEDGER' && ledgerData) {
-      const csv = generateLedgerCsv(ledgerData);
+      const csv = generateLedgerCsv(ledgerData, locale);
       const filename = `So-kho-S2-HKD_${ledgerData.productCode}_${startDate}_${endDate}.csv`;
       downloadCsv(filename, csv);
     } else if (viewMode === 'SUMMARY' && summaryData) {
-      const csv = generateSummaryCsv(summaryData);
+      const csv = generateSummaryCsv(summaryData, locale);
       const filename = `Tong-hop-so-kho-S2-HKD_${startDate}_${endDate}.csv`;
       downloadCsv(filename, csv);
     }
@@ -208,7 +214,7 @@ export function InventoryBookkeepingView() {
               }`}
             >
               <BookOpen className="h-4 w-4" />
-              Sổ chi tiết hàng hóa (Mẫu S2-HKD)
+              {tx('Sổ chi tiết hàng hóa (Mẫu S2-HKD)', 'Detailed Ledger (Form S2-HKD)')}
             </button>
             <button
               type="button"
@@ -220,7 +226,7 @@ export function InventoryBookkeepingView() {
               }`}
             >
               <FileSpreadsheet className="h-4 w-4" />
-              Bảng tổng hợp nhập - xuất - tồn
+              {tx('Bảng tổng hợp nhập - xuất - tồn', 'In-Out-Balance Summary')}
             </button>
           </div>
 
@@ -233,7 +239,7 @@ export function InventoryBookkeepingView() {
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition disabled:opacity-50"
             >
               <Printer className="h-4 w-4 text-slate-500" />
-              In sổ (A4)
+              {tx('In sổ (A4)', 'Print (A4)')}
             </button>
             <button
               type="button"
@@ -242,7 +248,7 @@ export function InventoryBookkeepingView() {
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-emerald-700 transition disabled:opacity-50"
             >
               <Download className="h-4 w-4" />
-              Xuất Excel (CSV)
+              {tx('Xuất Excel (CSV)', 'Export CSV')}
             </button>
           </div>
         </div>
@@ -253,7 +259,7 @@ export function InventoryBookkeepingView() {
           {viewMode === 'LEDGER' && (
             <div className="relative">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                Chọn sản phẩm xem sổ
+                {tx('Chọn sản phẩm xem sổ', 'Select Product')}
               </label>
               {selectedProduct ? (
                 <div className="flex items-center justify-between rounded-xl border border-slate-300 bg-slate-50/80 px-3.5 py-2">
@@ -266,7 +272,7 @@ export function InventoryBookkeepingView() {
                     onClick={() => { setSelectedProduct(null); setProductQuery(''); }}
                     className="text-xs font-bold text-purple-600 hover:underline shrink-0"
                   >
-                    Đổi
+                    {tx('Đổi', 'Change')}
                   </button>
                 </div>
               ) : (
@@ -276,7 +282,7 @@ export function InventoryBookkeepingView() {
                     type="text"
                     value={productQuery}
                     onChange={(e) => setProductQuery(e.target.value)}
-                    placeholder="Tìm theo tên hoặc mã SP..."
+                    placeholder={tx('Tìm theo tên hoặc mã SP...', 'Search by name or code...')}
                     className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-xs font-semibold outline-none focus:border-purple-600"
                   />
                   {searchingProduct && (
@@ -312,7 +318,7 @@ export function InventoryBookkeepingView() {
           {/* Start Date */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              Từ ngày
+              {tx('Từ ngày', 'From Date')}
             </label>
             <input
               type="date"
@@ -325,7 +331,7 @@ export function InventoryBookkeepingView() {
           {/* End Date */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              Đến ngày
+              {tx('Đến ngày', 'To Date')}
             </label>
             <input
               type="date"
@@ -350,7 +356,9 @@ export function InventoryBookkeepingView() {
         {loading ? (
           <div className="py-24 text-center">
             <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-purple-600 border-r-transparent" />
-            <p className="mt-3 text-sm font-semibold text-slate-500">Đang lập sổ kho kế toán...</p>
+            <p className="mt-3 text-sm font-semibold text-slate-500">
+              {tx('Đang lập sổ kho kế toán...', 'Generating inventory ledger...')}
+            </p>
           </div>
         ) : viewMode === 'LEDGER' ? (
           ledgerData ? (
@@ -360,26 +368,36 @@ export function InventoryBookkeepingView() {
               <div className="text-center space-y-1 border-b border-slate-200 pb-5">
                 <div className="flex flex-col sm:flex-row justify-between text-left text-xs text-slate-600 mb-2">
                   <div>
-                    <p><strong>Hộ kinh doanh:</strong> {ledgerData.businessName || '—'}</p>
-                    <p><strong>Địa chỉ:</strong> {ledgerData.businessAddress || '—'}</p>
-                    <p><strong>Mã số thuế:</strong> {ledgerData.taxCode || '—'}</p>
+                    <p><strong>{tx('Hộ kinh doanh:', 'Household Business:')}</strong> {ledgerData.businessName || '—'}</p>
+                    <p><strong>{tx('Địa chỉ:', 'Address:')}</strong> {ledgerData.businessAddress || '—'}</p>
+                    <p><strong>{tx('Mã số thuế:', 'Tax Code:')}</strong> {ledgerData.taxCode || '—'}</p>
                   </div>
                   <div className="text-right mt-2 sm:mt-0">
-                    <p className="font-bold text-slate-900">Mẫu số S2-HKD</p>
+                    <p className="font-bold text-slate-900">{tx('Mẫu số S2-HKD', 'Form S2-HKD')}</p>
                     <p className="text-[11px] text-slate-500 italic max-w-xs">
-                      (Ban hành kèm theo Thông tư 88/2021/TT-BTC ngày 11/10/2021 của Bộ trưởng Bộ Tài chính)
+                      {tx(
+                        '(Ban hành kèm theo Thông tư 88/2021/TT-BTC ngày 11/10/2021 của Bộ trưởng Bộ Tài chính)',
+                        '(Issued with Circular 88/2021/TT-BTC dated 11/10/2021 by the Minister of Finance)',
+                      )}
                     </p>
                   </div>
                 </div>
 
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight">
-                  SỔ CHI TIẾT VẬT LIỆU, DỤNG CỤ, SẢN PHẨM, HÀNG HÓA
+                  {tx(
+                    'SỔ CHI TIẾT VẬT LIỆU, DỤNG CỤ, SẢN PHẨM, HÀNG HÓA',
+                    'DETAILED INVENTORY LEDGER (MATERIALS, SUPPLIES, PRODUCTS & GOODS)',
+                  )}
                 </h1>
                 <p className="text-sm font-semibold text-slate-700">
-                  Tên hàng hóa: <span className="text-purple-700 uppercase font-bold">{ledgerData.productName}</span> | Mã số: <strong>{ledgerData.productCode}</strong> | ĐVT: <strong>{ledgerData.unitName}</strong>
+                  {tx('Tên hàng hóa:', 'Product:')}{' '}
+                  <span className="text-purple-700 uppercase font-bold">{ledgerData.productName}</span> |{' '}
+                  {tx('Mã số:', 'Code:')} <strong>{ledgerData.productCode}</strong> |{' '}
+                  {tx('ĐVT:', 'Unit:')} <strong>{ledgerData.unitName}</strong>
                 </p>
                 <p className="text-xs text-slate-500 italic">
-                  Kỳ báo cáo: Từ {formatDateOnly(ledgerData.startDate)} đến {formatDateOnly(ledgerData.endDate)}
+                  {tx('Kỳ báo cáo: Từ', 'Period: From')} {formatDateOnly(ledgerData.startDate, locale)}{' '}
+                  {tx('đến', 'to')} {formatDateOnly(ledgerData.endDate, locale)}
                 </p>
               </div>
 
@@ -388,24 +406,24 @@ export function InventoryBookkeepingView() {
                 <table className="w-full min-w-[950px] border-collapse border border-slate-300 text-xs">
                   <thead>
                     <tr className="bg-slate-100 text-slate-800 text-center font-bold">
-                      <th colSpan={2} className="border border-slate-300 p-2">Chứng từ</th>
-                      <th rowSpan={2} className="border border-slate-300 p-2 min-w-[160px]">Diễn giải</th>
-                      <th rowSpan={2} className="border border-slate-300 p-2">ĐVT</th>
-                      <th rowSpan={2} className="border border-slate-300 p-2">Đơn giá</th>
-                      <th colSpan={2} className="border border-slate-300 p-2">Nhập</th>
-                      <th colSpan={2} className="border border-slate-300 p-2">Xuất</th>
-                      <th colSpan={2} className="border border-slate-300 p-2">Tồn</th>
-                      <th rowSpan={2} className="border border-slate-300 p-2">Ghi chú</th>
+                      <th colSpan={2} className="border border-slate-300 p-2">{tx('Chứng từ', 'Voucher')}</th>
+                      <th rowSpan={2} className="border border-slate-300 p-2 min-w-[160px]">{tx('Diễn giải', 'Description')}</th>
+                      <th rowSpan={2} className="border border-slate-300 p-2">{tx('ĐVT', 'Unit')}</th>
+                      <th rowSpan={2} className="border border-slate-300 p-2">{tx('Đơn giá', 'Unit Cost')}</th>
+                      <th colSpan={2} className="border border-slate-300 p-2">{tx('Nhập', 'Stock In')}</th>
+                      <th colSpan={2} className="border border-slate-300 p-2">{tx('Xuất', 'Stock Out')}</th>
+                      <th colSpan={2} className="border border-slate-300 p-2">{tx('Tồn', 'Balance')}</th>
+                      <th rowSpan={2} className="border border-slate-300 p-2">{tx('Ghi chú', 'Type')}</th>
                     </tr>
                     <tr className="bg-slate-100 text-slate-700 text-center font-bold">
-                      <th className="border border-slate-300 p-1.5 min-w-[85px]">Số hiệu (A)</th>
-                      <th className="border border-slate-300 p-1.5 min-w-[80px]">Ngày (B)</th>
-                      <th className="border border-slate-300 p-1.5">Số lượng (2)</th>
-                      <th className="border border-slate-300 p-1.5">Thành tiền (3)</th>
-                      <th className="border border-slate-300 p-1.5">Số lượng (4)</th>
-                      <th className="border border-slate-300 p-1.5">Thành tiền (5)</th>
-                      <th className="border border-slate-300 p-1.5">Số lượng (6)</th>
-                      <th className="border border-slate-300 p-1.5">Thành tiền (7)</th>
+                      <th className="border border-slate-300 p-1.5 min-w-[85px]">{tx('Số hiệu (A)', 'No. (A)')}</th>
+                      <th className="border border-slate-300 p-1.5 min-w-[80px]">{tx('Ngày (B)', 'Date (B)')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Số lượng (2)', 'Qty (2)')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Thành tiền (3)', 'Amount (3)')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Số lượng (4)', 'Qty (4)')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Thành tiền (5)', 'Amount (5)')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Số lượng (6)', 'Qty (6)')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Thành tiền (7)', 'Amount (7)')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -413,18 +431,18 @@ export function InventoryBookkeepingView() {
                     <tr className="bg-slate-50 font-bold text-slate-900">
                       <td className="border border-slate-300 p-2 text-center">—</td>
                       <td className="border border-slate-300 p-2 text-center">—</td>
-                      <td className="border border-slate-300 p-2">Số dư đầu kỳ</td>
+                      <td className="border border-slate-300 p-2">{tx('Số dư đầu kỳ', 'Opening Balance')}</td>
                       <td className="border border-slate-300 p-2 text-center">{ledgerData.unitName}</td>
-                      <td className="border border-slate-300 p-2 text-right">{formatCurrency(ledgerData.openingUnitCost)}</td>
+                      <td className="border border-slate-300 p-2 text-right">{formatCurrency(ledgerData.openingUnitCost, locale)}</td>
                       <td className="border border-slate-300 p-2 text-right">—</td>
                       <td className="border border-slate-300 p-2 text-right">—</td>
                       <td className="border border-slate-300 p-2 text-right">—</td>
                       <td className="border border-slate-300 p-2 text-right">—</td>
                       <td className="border border-slate-300 p-2 text-right text-purple-900 font-black">
-                        {formatQuantity(ledgerData.openingQuantity)}
+                        {formatQuantity(ledgerData.openingQuantity, locale)}
                       </td>
                       <td className="border border-slate-300 p-2 text-right text-purple-900 font-black">
-                        {formatCurrency(ledgerData.openingAmount)}
+                        {formatCurrency(ledgerData.openingAmount, locale)}
                       </td>
                       <td className="border border-slate-300 p-2 text-center">—</td>
                     </tr>
@@ -433,7 +451,7 @@ export function InventoryBookkeepingView() {
                     {ledgerData.entries.length === 0 ? (
                       <tr>
                         <td colSpan={12} className="border border-slate-300 py-6 text-center text-slate-400 italic">
-                          Không có giao dịch phát sinh trong kỳ báo cáo này
+                          {tx('Không có giao dịch phát sinh trong kỳ báo cáo này', 'No transactions recorded during this period')}
                         </td>
                       </tr>
                     ) : (
@@ -443,30 +461,30 @@ export function InventoryBookkeepingView() {
                             {entry.referenceCode || entry.voucherNo}
                           </td>
                           <td className="border border-slate-300 p-2 text-center whitespace-nowrap">
-                            {formatDateOnly(entry.voucherDate)}
+                            {formatDateOnly(entry.voucherDate, locale)}
                           </td>
                           <td className="border border-slate-300 p-2">{entry.description}</td>
                           <td className="border border-slate-300 p-2 text-center">{entry.unitName}</td>
                           <td className="border border-slate-300 p-2 text-right">
-                            {entry.unitCost ? formatCurrency(entry.unitCost) : '—'}
+                            {entry.unitCost ? formatCurrency(entry.unitCost, locale) : '—'}
                           </td>
                           <td className="border border-slate-300 p-2 text-right font-semibold text-emerald-700">
-                            {entry.importQuantity > 0 ? formatQuantity(entry.importQuantity) : '—'}
+                            {entry.importQuantity > 0 ? formatQuantity(entry.importQuantity, locale) : '—'}
                           </td>
                           <td className="border border-slate-300 p-2 text-right text-emerald-700">
-                            {entry.importAmount > 0 ? formatCurrency(entry.importAmount) : '—'}
+                            {entry.importAmount > 0 ? formatCurrency(entry.importAmount, locale) : '—'}
                           </td>
                           <td className="border border-slate-300 p-2 text-right font-semibold text-amber-700">
-                            {entry.exportQuantity > 0 ? formatQuantity(entry.exportQuantity) : '—'}
+                            {entry.exportQuantity > 0 ? formatQuantity(entry.exportQuantity, locale) : '—'}
                           </td>
                           <td className="border border-slate-300 p-2 text-right text-amber-700">
-                            {entry.exportAmount > 0 ? formatCurrency(entry.exportAmount) : '—'}
+                            {entry.exportAmount > 0 ? formatCurrency(entry.exportAmount, locale) : '—'}
                           </td>
                           <td className="border border-slate-300 p-2 text-right font-bold text-slate-900">
-                            {formatQuantity(entry.balanceAfterQuantity)}
+                            {formatQuantity(entry.balanceAfterQuantity, locale)}
                           </td>
                           <td className="border border-slate-300 p-2 text-right text-slate-900">
-                            {formatCurrency(entry.balanceAfterValue)}
+                            {formatCurrency(entry.balanceAfterValue, locale)}
                           </td>
                           <td className="border border-slate-300 p-2 text-center text-[11px] text-slate-500">
                             {entry.transactionType}
@@ -478,20 +496,20 @@ export function InventoryBookkeepingView() {
                     {/* Total Row */}
                     <tr className="bg-slate-100 font-bold text-slate-900">
                       <td colSpan={2} className="border border-slate-300 p-2 text-center">—</td>
-                      <td className="border border-slate-300 p-2">Cộng phát sinh trong kỳ</td>
+                      <td className="border border-slate-300 p-2">{tx('Cộng phát sinh trong kỳ', 'Total Period Movements')}</td>
                       <td className="border border-slate-300 p-2 text-center">{ledgerData.unitName}</td>
                       <td className="border border-slate-300 p-2 text-center">—</td>
                       <td className="border border-slate-300 p-2 text-right text-emerald-800 font-black">
-                        {formatQuantity(ledgerData.totalImportQuantity)}
+                        {formatQuantity(ledgerData.totalImportQuantity, locale)}
                       </td>
                       <td className="border border-slate-300 p-2 text-right text-emerald-800 font-black">
-                        {formatCurrency(ledgerData.totalImportAmount)}
+                        {formatCurrency(ledgerData.totalImportAmount, locale)}
                       </td>
                       <td className="border border-slate-300 p-2 text-right text-amber-800 font-black">
-                        {formatQuantity(ledgerData.totalExportQuantity)}
+                        {formatQuantity(ledgerData.totalExportQuantity, locale)}
                       </td>
                       <td className="border border-slate-300 p-2 text-right text-amber-800 font-black">
-                        {formatCurrency(ledgerData.totalExportAmount)}
+                        {formatCurrency(ledgerData.totalExportAmount, locale)}
                       </td>
                       <td colSpan={3} className="border border-slate-300 p-2 text-center">—</td>
                     </tr>
@@ -499,15 +517,15 @@ export function InventoryBookkeepingView() {
                     {/* Closing Balance Row */}
                     <tr className="bg-purple-50/70 font-black text-purple-950">
                       <td colSpan={2} className="border border-slate-300 p-2 text-center">—</td>
-                      <td className="border border-slate-300 p-2">Số dư cuối kỳ</td>
+                      <td className="border border-slate-300 p-2">{tx('Số dư cuối kỳ', 'Closing Balance')}</td>
                       <td className="border border-slate-300 p-2 text-center">{ledgerData.unitName}</td>
-                      <td className="border border-slate-300 p-2 text-right">{formatCurrency(ledgerData.closingUnitCost)}</td>
+                      <td className="border border-slate-300 p-2 text-right">{formatCurrency(ledgerData.closingUnitCost, locale)}</td>
                       <td colSpan={4} className="border border-slate-300 p-2 text-center">—</td>
                       <td className="border border-slate-300 p-2 text-right text-base text-purple-700">
-                        {formatQuantity(ledgerData.closingQuantity)}
+                        {formatQuantity(ledgerData.closingQuantity, locale)}
                       </td>
                       <td className="border border-slate-300 p-2 text-right text-base text-purple-700">
-                        {formatCurrency(ledgerData.closingAmount)}
+                        {formatCurrency(ledgerData.closingAmount, locale)}
                       </td>
                       <td className="border border-slate-300 p-2 text-center">—</td>
                     </tr>
@@ -518,21 +536,26 @@ export function InventoryBookkeepingView() {
               {/* Signature Section */}
               <div className="pt-8 grid grid-cols-2 text-center text-xs">
                 <div>
-                  <p className="font-bold text-slate-800">Người ghi sổ</p>
-                  <p className="text-slate-400 italic text-[11px] mt-0.5">(Ký, họ tên)</p>
+                  <p className="font-bold text-slate-800">{tx('Người ghi sổ', 'Bookkeeper')}</p>
+                  <p className="text-slate-400 italic text-[11px] mt-0.5">{tx('(Ký, họ tên)', '(Signature, full name)')}</p>
                 </div>
                 <div>
                   <p className="italic text-slate-500 mb-1">
-                    Ngày ..... tháng ..... năm 20....
+                    {tx('Ngày ..... tháng ..... năm 20....', 'Date ..... / ..... / 20....')}
                   </p>
-                  <p className="font-bold text-slate-800">Chủ hộ kinh doanh</p>
-                  <p className="text-slate-400 italic text-[11px] mt-0.5">(Ký, họ tên, đóng dấu nếu có)</p>
+                  <p className="font-bold text-slate-800">{tx('Chủ hộ kinh doanh', 'Business Owner')}</p>
+                  <p className="text-slate-400 italic text-[11px] mt-0.5">
+                    {tx('(Ký, họ tên, đóng dấu nếu có)', '(Signature, full name, stamp if any)')}
+                  </p>
                 </div>
               </div>
             </div>
           ) : (
             <div className="py-16 text-center text-slate-500">
-              Vui lòng chọn sản phẩm để hiển thị Sổ chi tiết Mẫu S2-HKD.
+              {tx(
+                'Vui lòng chọn sản phẩm để hiển thị Sổ chi tiết Mẫu S2-HKD.',
+                'Please select a product to view the Form S2-HKD Detailed Ledger.',
+              )}
             </div>
           )
         ) : (
@@ -543,21 +566,24 @@ export function InventoryBookkeepingView() {
               <div className="text-center space-y-1 border-b border-slate-200 pb-5">
                 <div className="flex flex-col sm:flex-row justify-between text-left text-xs text-slate-600 mb-2">
                   <div>
-                    <p><strong>Hộ kinh doanh:</strong> {summaryData.businessName || '—'}</p>
-                    <p><strong>Địa chỉ:</strong> {summaryData.businessAddress || '—'}</p>
-                    <p><strong>Mã số thuế:</strong> {summaryData.taxCode || '—'}</p>
+                    <p><strong>{tx('Hộ kinh doanh:', 'Household Business:')}</strong> {summaryData.businessName || '—'}</p>
+                    <p><strong>{tx('Địa chỉ:', 'Address:')}</strong> {summaryData.businessAddress || '—'}</p>
+                    <p><strong>{tx('Mã số thuế:', 'Tax Code:')}</strong> {summaryData.taxCode || '—'}</p>
                   </div>
                   <div className="text-right mt-2 sm:mt-0">
-                    <p className="font-bold text-slate-900">Báo cáo Mẫu S2-HKD</p>
-                    <p className="text-[11px] text-slate-500 italic">Tổng hợp xuất - nhập - tồn kho</p>
+                    <p className="font-bold text-slate-900">{tx('Báo cáo Mẫu S2-HKD', 'Form S2-HKD Report')}</p>
+                    <p className="text-[11px] text-slate-500 italic">
+                      {tx('Tổng hợp xuất - nhập - tồn kho', 'Inventory in-out-balance summary')}
+                    </p>
                   </div>
                 </div>
 
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight">
-                  BÁO CÁO TỔNG HỢP NHẬP - XUẤT - TỒN KHO
+                  {tx('BÁO CÁO TỔNG HỢP NHẬP - XUẤT - TỒN KHO', 'INVENTORY IN - OUT - BALANCE SUMMARY REPORT')}
                 </h1>
                 <p className="text-xs text-slate-500 italic">
-                  Kỳ báo cáo: Từ {formatDateOnly(summaryData.startDate)} đến {formatDateOnly(summaryData.endDate)}
+                  {tx('Kỳ báo cáo: Từ', 'Period: From')} {formatDateOnly(summaryData.startDate, locale)}{' '}
+                  {tx('đến', 'to')} {formatDateOnly(summaryData.endDate, locale)}
                 </p>
               </div>
 
@@ -566,31 +592,31 @@ export function InventoryBookkeepingView() {
                 <table className="w-full min-w-[900px] border-collapse border border-slate-300 text-xs">
                   <thead>
                     <tr className="bg-slate-100 text-slate-800 text-center font-bold">
-                      <th rowSpan={2} className="border border-slate-300 p-2">STT</th>
-                      <th rowSpan={2} className="border border-slate-300 p-2">Mã SP</th>
-                      <th rowSpan={2} className="border border-slate-300 p-2 min-w-[150px]">Tên hàng hóa</th>
-                      <th rowSpan={2} className="border border-slate-300 p-2">ĐVT</th>
-                      <th colSpan={2} className="border border-slate-300 p-2">Đầu kỳ</th>
-                      <th colSpan={2} className="border border-slate-300 p-2">Nhập trong kỳ</th>
-                      <th colSpan={2} className="border border-slate-300 p-2">Xuất trong kỳ</th>
-                      <th colSpan={2} className="border border-slate-300 p-2">Cuối kỳ</th>
+                      <th rowSpan={2} className="border border-slate-300 p-2">{tx('STT', 'No.')}</th>
+                      <th rowSpan={2} className="border border-slate-300 p-2">{tx('Mã SP', 'Code')}</th>
+                      <th rowSpan={2} className="border border-slate-300 p-2 min-w-[150px]">{tx('Tên hàng hóa', 'Product Name')}</th>
+                      <th rowSpan={2} className="border border-slate-300 p-2">{tx('ĐVT', 'Unit')}</th>
+                      <th colSpan={2} className="border border-slate-300 p-2">{tx('Đầu kỳ', 'Opening')}</th>
+                      <th colSpan={2} className="border border-slate-300 p-2">{tx('Nhập trong kỳ', 'Stock In')}</th>
+                      <th colSpan={2} className="border border-slate-300 p-2">{tx('Xuất trong kỳ', 'Stock Out')}</th>
+                      <th colSpan={2} className="border border-slate-300 p-2">{tx('Cuối kỳ', 'Closing')}</th>
                     </tr>
                     <tr className="bg-slate-100 text-slate-700 text-center font-bold">
-                      <th className="border border-slate-300 p-1.5">Số lượng</th>
-                      <th className="border border-slate-300 p-1.5">Thành tiền</th>
-                      <th className="border border-slate-300 p-1.5">Số lượng</th>
-                      <th className="border border-slate-300 p-1.5">Thành tiền</th>
-                      <th className="border border-slate-300 p-1.5">Số lượng</th>
-                      <th className="border border-slate-300 p-1.5">Thành tiền</th>
-                      <th className="border border-slate-300 p-1.5">Số lượng</th>
-                      <th className="border border-slate-300 p-1.5">Thành tiền</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Số lượng', 'Qty')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Thành tiền', 'Amount')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Số lượng', 'Qty')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Thành tiền', 'Amount')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Số lượng', 'Qty')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Thành tiền', 'Amount')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Số lượng', 'Qty')}</th>
+                      <th className="border border-slate-300 p-1.5">{tx('Thành tiền', 'Amount')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {summaryData.productSummaries.length === 0 ? (
                       <tr>
                         <td colSpan={12} className="border border-slate-300 py-8 text-center text-slate-400 italic">
-                          Không có dữ liệu tổng hợp kho trong kỳ này
+                          {tx('Không có dữ liệu tổng hợp kho trong kỳ này', 'No inventory summary data for this period')}
                         </td>
                       </tr>
                     ) : (
@@ -600,25 +626,25 @@ export function InventoryBookkeepingView() {
                           <td className="border border-slate-300 p-2 font-mono font-semibold">{p.productCode}</td>
                           <td className="border border-slate-300 p-2 font-bold text-slate-900">{p.productName}</td>
                           <td className="border border-slate-300 p-2 text-center text-slate-600">{p.unitName}</td>
-                          <td className="border border-slate-300 p-2 text-right">{formatQuantity(p.openingQuantity)}</td>
-                          <td className="border border-slate-300 p-2 text-right">{formatCurrency(p.openingAmount)}</td>
+                          <td className="border border-slate-300 p-2 text-right">{formatQuantity(p.openingQuantity, locale)}</td>
+                          <td className="border border-slate-300 p-2 text-right">{formatCurrency(p.openingAmount, locale)}</td>
                           <td className="border border-slate-300 p-2 text-right font-semibold text-emerald-700">
-                            {formatQuantity(p.importQuantity)}
+                            {formatQuantity(p.importQuantity, locale)}
                           </td>
                           <td className="border border-slate-300 p-2 text-right text-emerald-700">
-                            {formatCurrency(p.importAmount)}
+                            {formatCurrency(p.importAmount, locale)}
                           </td>
                           <td className="border border-slate-300 p-2 text-right font-semibold text-amber-700">
-                            {formatQuantity(p.exportQuantity)}
+                            {formatQuantity(p.exportQuantity, locale)}
                           </td>
                           <td className="border border-slate-300 p-2 text-right text-amber-700">
-                            {formatCurrency(p.exportAmount)}
+                            {formatCurrency(p.exportAmount, locale)}
                           </td>
                           <td className="border border-slate-300 p-2 text-right font-black text-purple-900">
-                            {formatQuantity(p.closingQuantity)}
+                            {formatQuantity(p.closingQuantity, locale)}
                           </td>
                           <td className="border border-slate-300 p-2 text-right font-black text-purple-900">
-                            {formatCurrency(p.closingAmount)}
+                            {formatCurrency(p.closingAmount, locale)}
                           </td>
                         </tr>
                       ))
@@ -627,18 +653,20 @@ export function InventoryBookkeepingView() {
                   {summaryData.productSummaries.length > 0 && (
                     <tfoot>
                       <tr className="bg-slate-100 font-bold text-slate-900">
-                        <td colSpan={6} className="border border-slate-300 p-2 text-center uppercase">Tổng cộng phát sinh toàn bộ kho</td>
-                        <td className="border border-slate-300 p-2 text-right text-emerald-800 font-black">
-                          {formatQuantity(summaryData.totalImportQuantity)}
+                        <td colSpan={6} className="border border-slate-300 p-2 text-center uppercase">
+                          {tx('Tổng cộng phát sinh toàn bộ kho', 'Total Inventory Movements')}
                         </td>
                         <td className="border border-slate-300 p-2 text-right text-emerald-800 font-black">
-                          {formatCurrency(summaryData.totalImportAmount)}
+                          {formatQuantity(summaryData.totalImportQuantity, locale)}
+                        </td>
+                        <td className="border border-slate-300 p-2 text-right text-emerald-800 font-black">
+                          {formatCurrency(summaryData.totalImportAmount, locale)}
                         </td>
                         <td className="border border-slate-300 p-2 text-right text-amber-800 font-black">
-                          {formatQuantity(summaryData.totalExportQuantity)}
+                          {formatQuantity(summaryData.totalExportQuantity, locale)}
                         </td>
                         <td className="border border-slate-300 p-2 text-right text-amber-800 font-black">
-                          {formatCurrency(summaryData.totalExportAmount)}
+                          {formatCurrency(summaryData.totalExportAmount, locale)}
                         </td>
                         <td colSpan={2} className="border border-slate-300 p-2 text-center">—</td>
                       </tr>
@@ -650,21 +678,23 @@ export function InventoryBookkeepingView() {
               {/* Signature Section */}
               <div className="pt-8 grid grid-cols-2 text-center text-xs">
                 <div>
-                  <p className="font-bold text-slate-800">Người lập biểu</p>
-                  <p className="text-slate-400 italic text-[11px] mt-0.5">(Ký, họ tên)</p>
+                  <p className="font-bold text-slate-800">{tx('Người lập biểu', 'Prepared by')}</p>
+                  <p className="text-slate-400 italic text-[11px] mt-0.5">{tx('(Ký, họ tên)', '(Signature, full name)')}</p>
                 </div>
                 <div>
                   <p className="italic text-slate-500 mb-1">
-                    Ngày ..... tháng ..... năm 20....
+                    {tx('Ngày ..... tháng ..... năm 20....', 'Date ..... / ..... / 20....')}
                   </p>
-                  <p className="font-bold text-slate-800">Chủ hộ kinh doanh</p>
-                  <p className="text-slate-400 italic text-[11px] mt-0.5">(Ký, họ tên, đóng dấu nếu có)</p>
+                  <p className="font-bold text-slate-800">{tx('Chủ hộ kinh doanh', 'Business Owner')}</p>
+                  <p className="text-slate-400 italic text-[11px] mt-0.5">
+                    {tx('(Ký, họ tên, đóng dấu nếu có)', '(Signature, full name, stamp if any)')}
+                  </p>
                 </div>
               </div>
             </div>
           ) : (
             <div className="py-16 text-center text-slate-500">
-              Chưa có dữ liệu tổng hợp kho.
+              {tx('Chưa có dữ liệu tổng hợp kho.', 'No inventory summary data available.')}
             </div>
           )
         )}

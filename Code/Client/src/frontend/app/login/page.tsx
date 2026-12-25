@@ -5,11 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Store, ArrowLeft, LogIn, Lock, User, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
+import LanguageToggle from '../components/LanguageToggle';
+import { localizeSystemErrorMessage, useI18n } from '../lib/i18n';
 import { saveAuthData } from '../lib/apiClient';
 import { getLoginRedirectPath, type AppRole } from '../lib/roles';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { locale, tx } = useI18n();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -21,7 +24,7 @@ export default function LoginPage() {
     setError('');
 
     if (!username.trim() || !password.trim()) {
-      setError('Vui lòng nhập tên đăng nhập và mật khẩu');
+      setError(tx('Vui lòng nhập tên đăng nhập và mật khẩu', 'Please enter your username and password'));
       return;
     }
 
@@ -36,7 +39,11 @@ export default function LoginPage() {
       const resData = await response.json();
 
       if (!response.ok) {
-        throw new Error(resData.message || 'Đăng nhập không thành công');
+        throw new Error(
+          resData.message
+            ? localizeSystemErrorMessage(resData.message, locale)
+            : tx('Đăng nhập không thành công', 'Sign in failed'),
+        );
       }
 
       if (resData.success && resData.data) {
@@ -56,7 +63,12 @@ export default function LoginPage() {
 
         // ADMIN thì bắt buộc qua /admin/login
         if (rolesArr.includes('ADMIN')) {
-          setError('Tài khoản admin đăng nhập tại trang đăng nhập cho admin');
+          setError(
+            tx(
+              'Tài khoản admin đăng nhập tại trang đăng nhập cho admin',
+              'Admin accounts must sign in through the Admin login page'
+            )
+          );
           setLoading(false);
           return;
         }
@@ -68,7 +80,12 @@ export default function LoginPage() {
           rolesArr.includes('EMPLOYEE');
 
         if (!hasValidRole) {
-          setError('Tài khoản không có quyền truy cập cổng này.');
+          setError(
+            tx(
+              'Tài khoản không có quyền truy cập cổng này.',
+              'This account does not have permission to access this portal.'
+            )
+          );
           setLoading(false);
           return;
         }
@@ -90,10 +107,13 @@ export default function LoginPage() {
         const redirectPath = getLoginRedirectPath(rolesArr, businessId);
         router.push(redirectPath);
       } else {
-        throw new Error('Dữ liệu phản hồi không hợp lệ');
+        throw new Error(tx('Dữ liệu phản hồi không hợp lệ', 'Invalid response data'));
       }
     } catch (err: unknown) {
-      setError((err as Error).message || 'Có lỗi xảy ra, vui lòng thử lại sau');
+      setError(
+        (err as Error).message ||
+          tx('Có lỗi xảy ra, vui lòng thử lại sau', 'An error occurred. Please try again later.')
+      );
     } finally {
       setLoading(false);
     }
@@ -114,8 +134,13 @@ export default function LoginPage() {
         href="/"
         className="absolute top-6 left-6 z-20 flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/80 border border-zinc-700/80 px-4 py-2 rounded-xl backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95 text-sm font-medium shadow-lg"
       >
-        <ArrowLeft className="w-4 h-4" /> Quay lại trang chủ
+        <ArrowLeft className="w-4 h-4" /> {tx('Quay lại trang chủ', 'Back to Home')}
       </Link>
+
+      {/* Language toggle */}
+      <div className="absolute top-6 right-6 z-20">
+        <LanguageToggle variant="dark" size="sm" />
+      </div>
 
       {/* Login Form */}
       <div className="relative z-10 w-full max-w-md">
@@ -126,9 +151,14 @@ export default function LoginPage() {
               <div className="inline-flex p-3 bg-white/10 rounded-2xl border border-zinc-600 mb-4 shadow-inner">
                 <Store className="w-8 h-8 text-white" />
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white">Đăng Nhập</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                {tx('Đăng Nhập', 'Sign In')}
+              </h1>
               <p className="text-zinc-400 text-sm mt-2">
-                Hệ thống Quản lý &amp; AI Kế toán HBDT.DIGITAL
+                {tx(
+                  'Hệ thống Quản lý & AI Kế toán HBDT.DIGITAL',
+                  'HBDT.DIGITAL Management & AI Accounting Platform'
+                )}
               </p>
             </div>
 
@@ -143,7 +173,7 @@ export default function LoginPage() {
               {/* Username */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
-                  Tên đăng nhập
+                  {tx('Tên đăng nhập', 'Username')}
                 </label>
                 <div className="relative">
                   <User className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
@@ -152,7 +182,7 @@ export default function LoginPage() {
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Nhập tên đăng nhập"
+                    placeholder={tx('Nhập tên đăng nhập', 'Enter username')}
                     className="w-full bg-zinc-800/80 border border-zinc-700 rounded-xl py-3 pl-11 pr-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white focus:ring-1 focus:ring-white transition-all"
                     required
                   />
@@ -163,13 +193,13 @@ export default function LoginPage() {
               <div>
                 <div className="flex justify-between items-center mb-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                    Mật khẩu
+                    {tx('Mật khẩu', 'Password')}
                   </label>
                   <Link
                     href="/forgot-password"
                     className="text-xs text-zinc-400 hover:text-white transition-colors"
                   >
-                    Quên mật khẩu?
+                    {tx('Quên mật khẩu?', 'Forgot password?')}
                   </Link>
                 </div>
                 <div className="relative">
@@ -186,6 +216,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? tx('Ẩn mật khẩu', 'Hide password') : tx('Hiện mật khẩu', 'Show password')}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -201,20 +232,20 @@ export default function LoginPage() {
                 className="w-full py-3.5 bg-white text-zinc-950 font-bold rounded-xl hover:bg-zinc-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 shadow-xl flex items-center justify-center gap-2 cursor-pointer mt-2"
               >
                 <LogIn className="w-4 h-4" />
-                {loading ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
+                {loading ? tx('Đang xác thực...', 'Signing in...') : tx('Đăng nhập hệ thống', 'Sign In')}
               </button>
             </form>
 
             {/* Footer */}
             <div className="text-center mt-6 pt-6 border-t border-zinc-800 text-xs text-zinc-400">
-              Chưa có tài khoản?{' '}
+              {tx('Chưa có tài khoản?', "Don't have an account?")}{' '}
               <Link href="/register" className="text-white font-semibold hover:underline">
-                Đăng ký dùng thử
+                {tx('Đăng ký dùng thử', 'Start Free Trial')}
               </Link>
-              <br></br>
-              Bạn là Admin?{' '}
+              <br />
+              {tx('Bạn là Admin?', 'Are you an Admin?')}{' '}
               <Link href="/admin/login" className="text-white font-semibold hover:underline">
-                Đăng nhập bằng Admin
+                {tx('Đăng nhập bằng Admin', 'Sign in as Admin')}
               </Link>
             </div>
           </div>

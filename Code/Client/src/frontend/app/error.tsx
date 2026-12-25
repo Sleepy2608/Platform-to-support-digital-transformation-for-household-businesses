@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, RotateCcw, RefreshCw, Home, ChevronDown, ChevronUp, Store, ShieldAlert } from 'lucide-react';
+import { useI18n } from './lib/i18n';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -10,6 +11,7 @@ interface ErrorProps {
 }
 
 export default function GlobalError({ error, reset }: ErrorProps) {
+  const { tx } = useI18n();
   const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
@@ -59,19 +61,26 @@ export default function GlobalError({ error, reset }: ErrorProps) {
 
         {/* Heading & description */}
         <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">
-          Đã xảy ra sự cố không mong muốn
+          {tx('Đã xảy ra sự cố không mong muốn', 'An unexpected error occurred')}
         </h1>
         <p className="text-zinc-400 text-sm sm:text-base max-w-lg mx-auto mb-2 leading-relaxed">
-          Hệ thống gặp sự cố trong quá trình kết xuất giao diện. Cây component đã được cô lập an toàn bởi Global Error Boundary.
+          {tx(
+            'Hệ thống gặp sự cố trong quá trình kết xuất giao diện. Cây component đã được cô lập an toàn bởi Global Error Boundary.',
+            'The interface encountered an issue while rendering. The component tree has been safely isolated by the Global Error Boundary.'
+          )}
         </p>
         <p className="text-zinc-500 text-xs max-w-md mx-auto mb-6 font-mono">
-          An unexpected runtime exception was intercepted. You can retry the component state or reload the page.
+          {tx(
+            'Ngoại lệ thời gian chạy đã được chặn. Bạn có thể thử lại hoặc tải lại trang.',
+            'An unexpected runtime exception was intercepted. You can retry the component state or reload the page.'
+          )}
         </p>
 
         {/* Digest ID Tag if provided by Next.js */}
         {error.digest && (
           <div className="mb-6 px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 font-mono text-xs text-zinc-400">
-            Error Digest ID: <span className="text-zinc-200 select-all">{error.digest}</span>
+            {tx('Mã lỗi (Digest ID):', 'Error Digest ID:')}{' '}
+            <span className="text-zinc-200 select-all">{error.digest}</span>
           </div>
         )}
 
@@ -81,19 +90,19 @@ export default function GlobalError({ error, reset }: ErrorProps) {
             onClick={() => reset()}
             className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-white text-zinc-950 hover:bg-zinc-200 px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 hover:scale-105 active:scale-95 shadow-md shadow-white/10 cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" /> Thử lại (Reset)
+            <RotateCcw className="w-4 h-4" /> {tx('Thử lại (Reset)', 'Try Again')}
           </button>
           <button
             onClick={() => window.location.reload()}
             className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
           >
-            <RefreshCw className="w-4 h-4 text-zinc-400" /> Tải lại trang
+            <RefreshCw className="w-4 h-4 text-zinc-400" /> {tx('Tải lại trang', 'Reload Page')}
           </button>
           <Link
             href="/"
             className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 text-zinc-300 hover:text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200"
           >
-            <Home className="w-4 h-4" /> Trang chủ
+            <Home className="w-4 h-4" /> {tx('Trang chủ', 'Home')}
           </Link>
         </div>
 
@@ -103,19 +112,25 @@ export default function GlobalError({ error, reset }: ErrorProps) {
             onClick={() => setShowDetails(!showDetails)}
             className="w-full flex items-center justify-between py-2 text-xs font-mono text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
           >
-            <span>Chi tiết lỗi kỹ thuật (Diagnostics)</span>
+            <span>{tx('Chi tiết lỗi kỹ thuật (Diagnostics)', 'Technical Diagnostics')}</span>
             {showDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
 
           {showDetails && (
             <div className="mt-2 p-3.5 rounded-xl bg-zinc-900/90 border border-zinc-800 font-mono text-xs text-rose-300/90 break-all space-y-2">
               <div>
-                <span className="text-zinc-500 block text-[10px] uppercase">Message:</span>
-                <p className="mt-0.5">{error.message || 'Unknown runtime error'}</p>
+                <span className="text-zinc-500 block text-[10px] uppercase">
+                  {tx('Thông báo lỗi:', 'Message:')}
+                </span>
+                <p className="mt-0.5">
+                  {error.message || tx('Lỗi thời gian chạy không xác định', 'Unknown runtime error')}
+                </p>
               </div>
               {error.stack && (
                 <div className="pt-2 border-t border-zinc-800/80">
-                  <span className="text-zinc-500 block text-[10px] uppercase mb-1">Stack Trace:</span>
+                  <span className="text-zinc-500 block text-[10px] uppercase mb-1">
+                    {tx('Ngăn xếp lỗi (Stack Trace):', 'Stack Trace:')}
+                  </span>
                   <pre className="text-[11px] text-zinc-400 overflow-x-auto max-h-40 custom-scrollbar p-2 rounded bg-zinc-950/70">
                     {error.stack}
                   </pre>
@@ -128,7 +143,12 @@ export default function GlobalError({ error, reset }: ErrorProps) {
 
       {/* Footer */}
       <footer className="relative z-10 w-full border-t border-zinc-900 bg-zinc-950 py-4 text-center text-xs text-zinc-600">
-        <p>© 2026 HBDT.DIGITAL — Sẵn sàng phục hồi & Bảo vệ hệ thống</p>
+        <p>
+          {tx(
+            '© 2026 HBDT.DIGITAL — Sẵn sàng phục hồi & Bảo vệ hệ thống',
+            '© 2026 HBDT.DIGITAL — System Resilience & Protection'
+          )}
+        </p>
       </footer>
     </div>
   );

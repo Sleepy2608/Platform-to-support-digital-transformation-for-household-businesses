@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Download, Printer, RefreshCw, X } from 'lucide-react';
 import { getBusinessProfile, BusinessProfileResponse } from '@/app/lib/business-profile';
+import { useI18n } from '@/app/lib/i18n';
 import { downloadSalesInvoicePdf, SalesInvoiceDetail } from '@/app/lib/sales-invoice-pdf';
 import { formatBusinessAddress } from '@/app/lib/invoice-format';
 
@@ -10,25 +11,6 @@ interface Props {
   detail: SalesInvoiceDetail;
   onClose: () => void;
 }
-
-const money = (value: unknown) => {
-  const number = typeof value === 'number' && Number.isFinite(value) ? value : 0;
-  return `${number.toLocaleString('vi-VN')} ₫`;
-};
-
-const quantity = (value: unknown) => {
-  const number = typeof value === 'number' && Number.isFinite(value) ? value : 0;
-  return number.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
-};
-
-const formatDate = (value: string) => {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return 'Không xác định';
-  const day = String(parsed.getDate()).padStart(2, '0');
-  const month = String(parsed.getMonth() + 1).padStart(2, '0');
-  const year = parsed.getFullYear();
-  return `${day}/${month}/${year}`;
-};
 
 const formatTime = (value: string) => {
   const parsed = new Date(value);
@@ -39,9 +21,30 @@ const formatTime = (value: string) => {
 };
 
 export default function SalesInvoicePreview({ detail, onClose }: Props) {
+  const { locale, tx, intlLocale } = useI18n();
   const [profile, setProfile] = useState<BusinessProfileResponse | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+
+  const money = (value: unknown) => {
+    const number = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+    return `${number.toLocaleString(intlLocale)} ₫`;
+  };
+
+  const quantity = (value: unknown) => {
+    const number = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+    return number.toLocaleString(intlLocale, { maximumFractionDigits: 3 });
+  };
+
+  const formatDate = (value: string) => {
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return tx('Không xác định', 'Unknown');
+    return new Intl.DateTimeFormat(intlLocale, {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(parsed);
+  };
 
   useEffect(() => {
     getBusinessProfile()
@@ -54,7 +57,7 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
     if (downloading) return;
     setDownloading(true);
     try {
-      await downloadSalesInvoicePdf(detail, profile);
+      await downloadSalesInvoicePdf(detail, profile, locale);
     } catch (err) {
       console.error('Failed to generate PDF:', err);
     } finally {
@@ -68,7 +71,7 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
 
   const location = formatBusinessAddress(profile);
   const phone = profile?.representative?.phoneNumber?.trim() || '';
-  const customerLabel = detail.customerId ? `#${detail.customerId}` : 'Khách lẻ';
+  const customerLabel = detail.customerId ? `#${detail.customerId}` : tx('Khách lẻ', 'Walk-in customer');
   const items = Array.isArray(detail.items) ? detail.items : [];
   const hasDiscount = typeof detail.discount === 'number' && Number.isFinite(detail.discount);
   const hasPayment = Boolean(detail.paymentMethod?.trim());
@@ -188,10 +191,10 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
           <div className="sales-invoice-controls sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-8 sm:py-4 print:hidden">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 sm:text-xs">
-                Xem trước
+                {tx('Xem trước', 'Preview')}
               </p>
               <h2 className="truncate text-base font-black text-slate-950 sm:text-lg">
-                Hóa đơn bán hàng
+                {tx('Hóa đơn bán hàng', 'Sales Invoice')}
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -199,26 +202,26 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
                 id="btn-print-invoice"
                 onClick={handlePrint}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 sm:gap-2 sm:px-4 sm:py-2.5"
-                title="In hóa đơn"
+                title={tx('In hóa đơn', 'Print invoice')}
               >
                 <Printer className="h-4 w-4 shrink-0" />
-                <span>In hóa đơn</span>
+                <span>{tx('In hóa đơn', 'Print')}</span>
               </button>
               <button
                 id="btn-download-pdf"
                 disabled={downloading}
                 onClick={() => void handleDownloadPdf()}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50 sm:gap-2 sm:px-4 sm:py-2.5"
-                title="Tải file PDF"
+                title={tx('Tải file PDF', 'Download PDF')}
               >
                 <Download className={`h-4 w-4 shrink-0 ${downloading ? 'animate-bounce' : ''}`} />
-                <span>{downloading ? 'Đang tạo...' : 'Tải PDF'}</span>
+                <span>{downloading ? tx('Đang tạo...', 'Generating...') : tx('Tải PDF', 'Download PDF')}</span>
               </button>
               <button
                 id="close-sales-invoice-preview"
                 onClick={onClose}
                 className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Đóng xem trước"
+                aria-label={tx('Đóng xem trước', 'Close preview')}
               >
                 <X className="h-5 w-5 shrink-0" />
               </button>
@@ -233,27 +236,27 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
             {/* ── Invoice title + metadata ── */}
             <header className="text-center">
               <h1 className="text-xl font-black uppercase tracking-tight text-slate-950 sm:text-2xl print:text-lg">
-                HÓA ĐƠN BÁN HÀNG
+                {tx('HÓA ĐƠN BÁN HÀNG', 'SALES INVOICE')}
               </h1>
 
               {/* Invoice code + date + time */}
               <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs print:gap-x-5">
                 <span className="text-slate-500">
-                  Mã hóa đơn:{' '}
+                  {tx('Mã hóa đơn:', 'Invoice No.:')}{' '}
                   <strong className="font-bold text-slate-800">
-                    {detail.orderCode || 'Không xác định'}
+                    {detail.orderCode || tx('Không xác định', 'Unknown')}
                   </strong>
                 </span>
                 <span className="hidden text-slate-300 sm:inline print:inline">|</span>
                 <span className="text-slate-500">
-                  Ngày tạo:{' '}
+                  {tx('Ngày tạo:', 'Date:')}{' '}
                   <strong className="font-bold text-slate-800">{formatDate(detail.createdAt)}</strong>
                 </span>
                 {formatTime(detail.createdAt) && (
                   <>
                     <span className="hidden text-slate-300 sm:inline print:inline">|</span>
                     <span className="text-slate-500">
-                      Thời gian:{' '}
+                      {tx('Thời gian:', 'Time:')}{' '}
                       <strong className="font-bold text-slate-800">{formatTime(detail.createdAt)}</strong>
                     </span>
                   </>
@@ -267,22 +270,22 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
             <section className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 print:grid-cols-2 print:text-xs">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  Khách hàng
+                  {tx('Khách hàng', 'Customer')}
                 </p>
                 <div className="mt-1 space-y-0.5 leading-relaxed">
                   <p className="text-slate-500">
-                    Mã khách hàng:{' '}
+                    {tx('Mã khách hàng:', 'Customer ID:')}{' '}
                     <strong className="font-semibold text-slate-900">{customerLabel}</strong>
                   </p>
                   {location && (
                     <p className="break-words text-slate-500">
-                      Địa chỉ:{' '}
+                      {tx('Địa chỉ:', 'Address:')}{' '}
                       <strong className="font-semibold text-slate-900">{location}</strong>
                     </p>
                   )}
                   {phone && (
                     <p className="text-slate-500">
-                      Số điện thoại:{' '}
+                      {tx('Số điện thoại:', 'Phone:')}{' '}
                       <strong className="font-semibold text-slate-900">{phone}</strong>
                     </p>
                   )}
@@ -291,7 +294,7 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
               {hasSeller && (
                 <div className="sm:text-right print:text-right">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                    Nhân viên bán hàng
+                    {tx('Nhân viên bán hàng', 'Salesperson')}
                   </p>
                   <p className="mt-1 text-sm font-bold text-slate-900 print:text-xs">
                     {detail.sellerName}
@@ -311,37 +314,37 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
                       className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 print:py-2"
                       style={{ width: '7%' }}
                     >
-                      STT
+                      {tx('STT', 'No.')}
                     </th>
                     <th
                       className="px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500 print:py-2"
                       style={{ width: '39%' }}
                     >
-                      Sản phẩm
+                      {tx('Sản phẩm', 'Product')}
                     </th>
                     <th
                       className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 print:py-2"
                       style={{ width: '12%' }}
                     >
-                      ĐVT
+                      {tx('ĐVT', 'Unit')}
                     </th>
                     <th
                       className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 print:py-2"
                       style={{ width: '12%' }}
                     >
-                      Số lượng
+                      {tx('Số lượng', 'Qty')}
                     </th>
                     <th
                       className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider text-slate-500 print:py-2"
                       style={{ width: '15%' }}
                     >
-                      Đơn giá
+                      {tx('Đơn giá', 'Unit Price')}
                     </th>
                     <th
                       className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider text-slate-500 print:py-2"
                       style={{ width: '15%' }}
                     >
-                      Thành tiền
+                      {tx('Thành tiền', 'Amount')}
                     </th>
                   </tr>
                 </thead>
@@ -359,9 +362,9 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
                       <td className="product-name-cell px-3 py-2.5 text-left text-sm font-semibold leading-snug text-slate-900 print:py-2 print:text-xs">
                         <span
                           className="line-clamp-2 break-words"
-                          title={item.productName || 'Sản phẩm'}
+                          title={item.productName || tx('Sản phẩm', 'Product')}
                         >
-                          {item.productName || 'Sản phẩm'}
+                          {item.productName || tx('Sản phẩm', 'Product')}
                         </span>
                       </td>
                       {/* Unit — center */}
@@ -393,7 +396,7 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
               <section className="sales-invoice-summary-block w-full max-w-sm space-y-1.5 text-sm sm:mr-2 sm:w-80 md:w-96 print:mr-0 print:text-xs">
                 {/* Subtotal */}
                 <div className="flex items-center justify-between gap-4 py-1 text-slate-600 print:text-xs">
-                  <span>Tổng tiền hàng</span>
+                  <span>{tx('Tổng tiền hàng', 'Subtotal')}</span>
                   <span className="text-right font-medium tabular-nums text-slate-800">
                     {money(detail.subtotal ?? detail.totalAmount)}
                   </span>
@@ -402,7 +405,7 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
                 {/* Discount */}
                 {hasDiscount && (
                   <div className="flex items-center justify-between gap-4 py-1 text-slate-600 print:text-xs">
-                    <span>Giảm giá</span>
+                    <span>{tx('Giảm giá', 'Discount')}</span>
                     <span className="text-right font-medium tabular-nums text-slate-800">
                       {money(detail.discount)}
                     </span>
@@ -415,7 +418,7 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
                 {/* Grand total — prominent */}
                 <div className="flex items-center justify-between gap-4 py-1">
                   <span className="text-sm font-black uppercase tracking-tight text-slate-950 sm:text-base print:text-xs">
-                    Tổng thanh toán
+                    {tx('Tổng thanh toán', 'Total Due')}
                   </span>
                   <span className="text-right text-base font-black tabular-nums text-slate-950 sm:text-lg print:text-sm">
                     {money(detail.totalAmount)}
@@ -425,7 +428,7 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
                 {/* Payment method */}
                 {hasPayment && (
                   <div className="flex items-center justify-between gap-4 pt-0.5 text-xs text-slate-500 print:text-[11px]">
-                    <span>Phương thức thanh toán</span>
+                    <span>{tx('Phương thức thanh toán', 'Payment Method')}</span>
                     <span className="text-right font-semibold text-slate-700">
                       {detail.paymentMethod}
                     </span>
@@ -437,15 +440,15 @@ export default function SalesInvoicePreview({ detail, onClose }: Props) {
             {/* ── Note ── */}
             {detail.note && (
               <p className="mt-4 rounded-lg border border-slate-100 bg-slate-50 px-4 py-2.5 text-sm leading-relaxed text-slate-600 print:mt-3 print:bg-slate-100 print:px-3 print:py-2 print:text-xs">
-                <strong className="font-semibold text-slate-700">Ghi chú:</strong> {detail.note}
+                <strong className="font-semibold text-slate-700">{tx('Ghi chú:', 'Note:')}</strong> {detail.note}
               </p>
             )}
           </article>
 
           {profileLoading && (
             <div className="sales-invoice-loading-indicator pb-3 text-center text-xs text-slate-400 print:hidden">
-              <RefreshCw className="mr-1 inline h-3 w-3 animate-spin" /> Đang tải thông tin cửa
-              hàng...
+              <RefreshCw className="mr-1 inline h-3 w-3 animate-spin" />{' '}
+              {tx('Đang tải thông tin cửa hàng...', 'Loading store information...')}
             </div>
           )}
         </div>

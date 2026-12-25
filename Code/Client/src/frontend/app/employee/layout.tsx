@@ -6,24 +6,25 @@ import Link from 'next/link';
 import {
   UserCircle, Lock, LogOut, Menu, X,
   ChevronRight, Briefcase, ListOrdered, ShoppingCart, BellRing,
-  Warehouse, UserSearch, ShieldCheck, TrendingUp, Zap,
+  Warehouse, UserSearch, ShieldCheck, TrendingUp, Zap, Settings,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient, clearAuth, getAccessToken, getAuthItem } from '../lib/apiClient';
 import { isEmployee } from '../lib/roles';
 import { EntitlementProvider } from '../lib/EntitlementContext';
+import { useI18n, type TranslationKey } from '../lib/i18n';
 import NotificationBell from '../components/NotificationBell';
 import BackToTop from '../components/BackToTop';
 
 interface EmployeeNavChild {
-  label: string;
+  labelKey: TranslationKey;
   href: string;
   icon: LucideIcon;
 }
 
 interface EmployeeNavItem {
-  label: string;
+  labelKey: TranslationKey;
   href: string;
   icon: LucideIcon;
   hash: string;
@@ -45,7 +46,7 @@ function isChildActive(childHref: string, pathname: string): boolean {
 
 const NAV_ITEMS: EmployeeNavItem[] = [
   {
-    label: 'Bán hàng tại quầy',
+    labelKey: 'employee.nav.posSales',
     href: '/employee/orders/new',
     icon: ShoppingCart,
     hash: '',
@@ -56,22 +57,24 @@ const NAV_ITEMS: EmployeeNavItem[] = [
       '/employee/inventory-alerts',
     ],
     children: [
-      { label: 'Bán hàng nhanh tại quầy', href: '/employee/fast-sales', icon: Zap },
-      { label: 'Danh sách đơn hàng', href: '/employee/orders/history', icon: ListOrdered },
-      { label: 'Tồn kho hiện tại', href: '/employee/inventory', icon: Warehouse },
-      { label: 'Cảnh báo tồn kho', href: '/employee/inventory-alerts', icon: BellRing },
+      { labelKey: 'employee.nav.fastSales', href: '/employee/fast-sales', icon: Zap },
+      { labelKey: 'employee.nav.orderHistory', href: '/employee/orders/history', icon: ListOrdered },
+      { labelKey: 'employee.nav.currentStock', href: '/employee/inventory', icon: Warehouse },
+      { labelKey: 'employee.nav.inventoryAlerts', href: '/employee/inventory-alerts', icon: BellRing },
     ],
   },
-  { label: 'Doanh thu', href: '/employee/revenue', icon: TrendingUp, hash: '' },
-  { label: 'Khách hàng', href: '/employee/customers', icon: UserSearch, hash: '' },
-  { label: 'Hồ sơ cá nhân', href: '/employee/account#profile', icon: UserCircle, hash: '#profile' },
-  { label: 'Thay đổi thông tin cá nhân', href: '/employee/account#personal-info', icon: Lock, hash: '#personal-info' },
-  { label: 'Chính sách & Điều khoản', href: '/employee/account#policy', icon: ShieldCheck, hash: '#policy' },
+  { labelKey: 'employee.nav.revenue', href: '/employee/revenue', icon: TrendingUp, hash: '' },
+  { labelKey: 'employee.nav.customers', href: '/employee/customers', icon: UserSearch, hash: '' },
+  { labelKey: 'employee.nav.profile', href: '/employee/account#profile', icon: UserCircle, hash: '#profile' },
+  { labelKey: 'employee.nav.personalInfo', href: '/employee/account#personal-info', icon: Lock, hash: '#personal-info' },
+  { labelKey: 'employee.nav.policy', href: '/employee/account#policy', icon: ShieldCheck, hash: '#policy' },
+  { labelKey: 'employee.nav.settings', href: '/employee/account#settings', icon: Settings, hash: '#settings' },
 ];
 
 export default function EmployeeLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
@@ -95,10 +98,10 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
           router.push('/login');
           return;
         }
-        setFullName(getAuthItem('fullName') || 'Nhân viên');
+        setFullName(getAuthItem('fullName') || '');
         setUsername(getAuthItem('username') || '');
         setAvatarUrl(getAuthItem('avatarUrl') || '');
-        setPosition(getAuthItem('position') || 'Nhân viên');
+        setPosition(getAuthItem('position') || '');
         setLoading(false);
       } catch {
         router.push('/login');
@@ -158,13 +161,14 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
       <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 rounded-full border-3 border-slate-200 border-t-slate-900 animate-spin" />
-          <span className="text-slate-500 text-sm font-medium animate-pulse">Đang tải hệ thống...</span>
+          <span className="text-slate-500 text-sm font-medium animate-pulse">{t('common.loadingSystem')}</span>
         </div>
       </div>
     );
   }
 
-  const initials = fullName.split(' ').map((w) => w[0]).slice(-2).join('').toUpperCase();
+  const displayName = fullName || t('employee.defaultName');
+  const initials = displayName.split(' ').map((w) => w[0]).slice(-2).join('').toUpperCase();
 
   return (
     <div className="min-h-screen bg-[#ededed] text-slate-900 flex flex-col md:flex-row relative font-sans antialiased">
@@ -179,6 +183,7 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
         </div>
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
+          aria-label={t('common.toggleMenu')}
           className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
         >
           {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -206,7 +211,7 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
                   </div>
                   <div className="min-w-0">
                     <span className="text-base font-bold tracking-tight text-slate-900 block leading-tight">HBDT.DIGITAL</span>
-                    <span className="text-[11px] text-slate-500 font-medium">Cổng nhân viên</span>
+                    <span className="text-[11px] text-slate-500 font-medium">{t('employee.brandSubtitle')}</span>
                   </div>
                 </div>
                 <NotificationBell className="shrink-0" />
@@ -214,7 +219,7 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
             </div>
 
             {/* Scrollable Navigation & Profile Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-5 py-4 flex flex-col gap-6 custom-scrollbar">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-4 flex flex-col gap-5 custom-scrollbar">
               {/* User summary — no own background so it matches the sidebar background */}
               <div className="p-3.5 border border-slate-200/70 rounded-2xl flex items-center gap-3 shadow-2xs">
                 {avatarUrl ? (
@@ -229,10 +234,10 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-slate-900 truncate">{fullName}</p>
+                  <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
                   <span className="text-xs text-slate-500 font-medium">@{username}</span>
                   <span className="inline-flex items-center gap-1 text-[10px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full font-semibold border border-blue-200/60 mt-1">
-                    <Briefcase className="w-3 h-3" /> {position || 'Nhân viên'}
+                    <Briefcase className="w-3 h-3" /> {position || t('employee.defaultPosition')}
                   </span>
                 </div>
               </div>
@@ -240,7 +245,7 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
               {/* Nav */}
               <nav className="flex flex-col gap-1">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">
-                  TÀI KHOẢN CỦA TÔI
+                  {t('employee.section.myAccount')}
                 </p>
                 {NAV_ITEMS.map((item) => {
                   const Icon = item.icon;
@@ -258,30 +263,33 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
                     <div key={item.href}>
                       <Link
                         href={item.href}
+                        title={t(item.labelKey)}
                         onClick={() => setSidebarOpen(false)}
-                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 group cursor-pointer
+                        className={`flex items-center justify-between gap-2 h-10 px-3 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-all duration-200 group cursor-pointer
                           ${isActive
                             ? 'bg-slate-900 text-white shadow-sm'
                             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'}`}
                       >
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'}`} />
-                          <span>{item.label}</span>
+                          <span className="truncate">{t(item.labelKey)}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
                           {hasAlertChild && lowStockCount > 0 && !isActive && (
-                            <span className="rounded-full px-2 py-0.5 text-[10px] font-black bg-red-100 text-red-700">
+                            <span className="rounded-full px-1.5 py-0.5 text-[10px] font-black bg-red-100 text-red-700 leading-none">
                               {lowStockCount > 99 ? '99+' : lowStockCount}
                             </span>
                           )}
+                          <ChevronRight
+                            className={`w-3.5 h-3.5 transition-transform ${
+                              isActive
+                                ? hasChildren
+                                  ? 'rotate-90'
+                                  : 'translate-x-0'
+                                : 'opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0'
+                            }`}
+                          />
                         </div>
-                        <ChevronRight
-                          className={`w-3.5 h-3.5 transition-transform ${
-                            isActive
-                              ? hasChildren
-                                ? 'rotate-90'
-                                : 'translate-x-0'
-                              : 'opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0'
-                          }`}
-                        />
                       </Link>
 
                       {/* Sub-items of the group */}
@@ -294,20 +302,21 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
                               <Link
                                 key={child.href}
                                 href={child.href}
+                                title={t(child.labelKey)}
                                 aria-current={childActive ? 'page' : undefined}
                                 onClick={() => setSidebarOpen(false)}
-                                className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                                className={`flex items-center justify-between gap-2 h-9 rounded-xl px-2.5 text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
                                   childActive
                                     ? 'bg-slate-100 text-slate-950 font-bold shadow-2xs'
                                     : 'text-slate-500 hover:bg-slate-100/70 hover:text-slate-900'
                                 }`}
                               >
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
                                   <ChildIcon className={`h-3.5 w-3.5 flex-shrink-0 ${childActive ? 'text-slate-900' : 'text-slate-400'}`} />
-                                  <span>{child.label}</span>
+                                  <span className="truncate">{t(child.labelKey)}</span>
                                 </div>
                                 {child.href === '/employee/inventory-alerts' && lowStockCount > 0 && (
-                                  <span className="rounded-full px-1.5 py-0.5 text-[10px] font-black bg-red-100 text-red-700">
+                                  <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-black bg-red-100 text-red-700 leading-none">
                                     {lowStockCount > 99 ? '99+' : lowStockCount}
                                   </span>
                                 )}
@@ -329,7 +338,7 @@ export default function EmployeeLayout({ children }: { children: React.ReactNode
                 className="flex items-center gap-2.5 w-full px-3.5 py-2.5 text-red-600 hover:bg-red-50 hover:text-red-700 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer border border-transparent hover:border-red-200/60"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Đăng xuất</span>
+                <span>{t('common.logout')}</span>
               </button>
             </div>
           </motion.aside>

@@ -13,6 +13,7 @@ import {
   formatDateTime,
   getTransactionTypeBadge,
 } from '../lib/inventoryBookkeepingViewModel';
+import { useI18n } from '../lib/i18n';
 
 interface PageResponse<T> {
   content: T[];
@@ -29,6 +30,7 @@ interface InventoryTransactionsViewProps {
 }
 
 export function InventoryTransactionsView({ initialProductId }: InventoryTransactionsViewProps) {
+  const { locale, tx } = useI18n();
   // Filters
   const [productId, setProductId] = useState<string>(initialProductId ? String(initialProductId) : '');
   const [transactionType, setTransactionType] = useState<string>('');
@@ -78,13 +80,15 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
         setPageMeta({ totalElements: 0, totalPages: 0 });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải lịch sử biến động kho.');
+      setError(err instanceof Error
+        ? err.message
+        : tx('Không thể tải lịch sử biến động kho.', 'Unable to load inventory transaction history.'));
       setTransactions([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [page, pageSize, productId, transactionType, fromDate, toDate]);
+  }, [page, pageSize, productId, transactionType, fromDate, toDate, tx]);
 
   useEffect(() => {
     void fetchTransactions();
@@ -127,7 +131,7 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
             <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-purple-600" />
               <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                Bộ lọc giao dịch kho
+                {tx('Bộ lọc giao dịch kho', 'Transaction Filters')}
               </h3>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -136,21 +140,21 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
                 onClick={() => handlePresetDate(0)}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
               >
-                Hôm nay
+                {tx('Hôm nay', 'Today')}
               </button>
               <button
                 type="button"
                 onClick={() => handlePresetDate(7)}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
               >
-                7 ngày qua
+                {tx('7 ngày qua', 'Last 7 Days')}
               </button>
               <button
                 type="button"
                 onClick={() => handlePresetDate('thisMonth')}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
               >
-                Tháng này
+                {tx('Tháng này', 'This Month')}
               </button>
               {(productId || transactionType || fromDate || toDate) && (
                 <button
@@ -158,7 +162,7 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
                   onClick={handleResetFilters}
                   className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-100 transition"
                 >
-                  Xóa lọc
+                  {tx('Xóa lọc', 'Clear')}
                 </button>
               )}
             </div>
@@ -167,14 +171,16 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Filter: Product ID */}
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5">Mã ID sản phẩm</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                {tx('Mã ID sản phẩm', 'Product ID')}
+              </label>
               <div className="relative">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
                   value={productId}
                   onChange={(e) => { setProductId(e.target.value); setPage(0); }}
-                  placeholder="Nhập ID sản phẩm..."
+                  placeholder={tx('Nhập ID sản phẩm...', 'Enter product ID...')}
                   className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600"
                 />
               </div>
@@ -182,23 +188,27 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
 
             {/* Filter: Transaction Type */}
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5">Loại biến động</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                {tx('Loại biến động', 'Transaction Type')}
+              </label>
               <select
                 value={transactionType}
                 onChange={(e) => { setTransactionType(e.target.value); setPage(0); }}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-purple-600"
               >
-                <option value="">Tất cả loại giao dịch</option>
-                <option value="STOCK_IN">Nhập kho (STOCK_IN)</option>
-                <option value="STOCK_OUT">Xuất kho bán (STOCK_OUT)</option>
-                <option value="CANCEL_SALE">Hoàn kho do hủy đơn (CANCEL_SALE)</option>
-                <option value="ADJUSTMENT">Điều chỉnh kiểm kê (ADJUSTMENT)</option>
+                <option value="">{tx('Tất cả loại giao dịch', 'All transaction types')}</option>
+                <option value="STOCK_IN">{tx('Nhập kho (STOCK_IN)', 'Stock In (STOCK_IN)')}</option>
+                <option value="STOCK_OUT">{tx('Xuất kho bán (STOCK_OUT)', 'Stock Out (STOCK_OUT)')}</option>
+                <option value="CANCEL_SALE">{tx('Hoàn kho do hủy đơn (CANCEL_SALE)', 'Restock on Void (CANCEL_SALE)')}</option>
+                <option value="ADJUSTMENT">{tx('Điều chỉnh kiểm kê (ADJUSTMENT)', 'Stock Adjustment (ADJUSTMENT)')}</option>
               </select>
             </div>
 
             {/* Filter: From Date */}
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5">Từ ngày</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                {tx('Từ ngày', 'From Date')}
+              </label>
               <input
                 type="date"
                 value={fromDate}
@@ -209,7 +219,9 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
 
             {/* Filter: To Date */}
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5">Đến ngày</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                {tx('Đến ngày', 'To Date')}
+              </label>
               <input
                 type="date"
                 value={toDate}
@@ -227,9 +239,13 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
         {/* Card Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Danh sách biến động kho</h2>
+            <h2 className="text-base font-bold text-slate-900">
+              {tx('Danh sách biến động kho', 'Inventory Transactions')}
+            </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Tổng số <strong className="text-slate-800">{pageMeta.totalElements}</strong> lượt biến động ghi nhận
+              {tx('Tổng số', 'Total')}{' '}
+              <strong className="text-slate-800">{pageMeta.totalElements}</strong>{' '}
+              {tx('lượt biến động ghi nhận', 'recorded movements')}
             </p>
           </div>
           <button
@@ -239,7 +255,7 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
             className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-purple-600' : ''}`} />
-            Làm mới
+            {tx('Làm mới', 'Refresh')}
           </button>
         </div>
 
@@ -255,7 +271,7 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
               onClick={() => void fetchTransactions()}
               className="rounded-lg bg-red-100 px-3 py-1 text-xs font-bold text-red-800 hover:bg-red-200 transition"
             >
-              Thử lại
+              {tx('Thử lại', 'Retry')}
             </button>
           </div>
         )}
@@ -264,7 +280,9 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
         {loading ? (
           <div className="py-20 text-center">
             <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-purple-600 border-r-transparent" />
-            <p className="mt-3 text-sm font-semibold text-slate-500">Đang tải lịch sử giao dịch...</p>
+            <p className="mt-3 text-sm font-semibold text-slate-500">
+              {tx('Đang tải lịch sử giao dịch...', 'Loading transaction history...')}
+            </p>
           </div>
         ) : transactions.length === 0 ? (
           /* Empty State */
@@ -272,9 +290,14 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
               <History className="h-7 w-7" />
             </div>
-            <h4 className="mt-4 text-base font-bold text-slate-900">Không có biến động kho nào</h4>
+            <h4 className="mt-4 text-base font-bold text-slate-900">
+              {tx('Không có biến động kho nào', 'No inventory movements')}
+            </h4>
             <p className="mt-1 text-xs text-slate-500 max-w-sm">
-              Không tìm thấy giao dịch nào phù hợp với bộ lọc hiện tại. Thử thay đổi khoảng ngày hoặc xóa bộ lọc.
+              {tx(
+                'Không tìm thấy giao dịch nào phù hợp với bộ lọc hiện tại. Thử thay đổi khoảng ngày hoặc xóa bộ lọc.',
+                'No transactions match the current filters. Try changing the date range or clearing filters.',
+              )}
             </p>
             {(productId || transactionType || fromDate || toDate) && (
               <button
@@ -282,7 +305,7 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
                 onClick={handleResetFilters}
                 className="mt-4 rounded-xl border border-purple-200 bg-purple-50 px-4 py-2 text-xs font-bold text-purple-700 hover:bg-purple-100 transition"
               >
-                Xóa tất cả bộ lọc
+                {tx('Xóa tất cả bộ lọc', 'Clear all filters')}
               </button>
             )}
           </div>
@@ -293,34 +316,34 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
               <table className="w-full min-w-[1000px] text-left text-sm">
                 <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
                   <tr>
-                    <th className="px-5 py-3">Thời gian</th>
-                    <th className="px-4 py-3">Chứng từ gốc</th>
-                    <th className="px-4 py-3">Loại GD</th>
-                    <th className="px-5 py-3">Sản phẩm</th>
-                    <th className="px-4 py-3 text-right">Tồn trước</th>
-                    <th className="px-4 py-3 text-right">Biến động</th>
-                    <th className="px-4 py-3 text-right">Tồn sau</th>
-                    <th className="px-4 py-3 text-right">Đơn giá vốn</th>
-                    <th className="px-4 py-3 text-right">Giá trị GD</th>
-                    <th className="px-5 py-3">Lý do / Diễn giải</th>
-                    <th className="px-4 py-3">Người thực hiện</th>
+                    <th className="px-5 py-3">{tx('Thời gian', 'Time')}</th>
+                    <th className="px-4 py-3">{tx('Chứng từ gốc', 'Reference')}</th>
+                    <th className="px-4 py-3">{tx('Loại GD', 'Type')}</th>
+                    <th className="px-5 py-3">{tx('Sản phẩm', 'Product')}</th>
+                    <th className="px-4 py-3 text-right">{tx('Tồn trước', 'Before')}</th>
+                    <th className="px-4 py-3 text-right">{tx('Biến động', 'Change')}</th>
+                    <th className="px-4 py-3 text-right">{tx('Tồn sau', 'After')}</th>
+                    <th className="px-4 py-3 text-right">{tx('Đơn giá vốn', 'Unit Cost')}</th>
+                    <th className="px-4 py-3 text-right">{tx('Giá trị GD', 'Value')}</th>
+                    <th className="px-5 py-3">{tx('Lý do / Diễn giải', 'Reason / Note')}</th>
+                    <th className="px-4 py-3">{tx('Người thực hiện', 'Performed By')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {transactions.map((tx) => {
-                    const badge = getTransactionTypeBadge(tx.transactionType);
-                    const isPositive = tx.quantityChange > 0;
-                    const isNegative = tx.quantityChange < 0;
+                  {transactions.map((item) => {
+                    const badge = getTransactionTypeBadge(item.transactionType, locale);
+                    const isPositive = item.quantityChange > 0;
+                    const isNegative = item.quantityChange < 0;
 
                     return (
-                      <tr key={tx.transactionId} className="hover:bg-slate-50/70 transition">
+                      <tr key={item.transactionId} className="hover:bg-slate-50/70 transition">
                         <td className="px-5 py-3.5 text-xs text-slate-600 whitespace-nowrap">
-                          {formatDateTime(tx.createdAt)}
+                          {formatDateTime(item.createdAt, locale)}
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs font-bold text-slate-800">
                             <FileText className="h-3 w-3 text-slate-400" />
-                            {tx.referenceCode || `${tx.referenceType}-${tx.referenceId}`}
+                            {item.referenceCode || `${item.referenceType}-${item.referenceId}`}
                           </span>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
@@ -329,32 +352,32 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
                           </span>
                         </td>
                         <td className="px-5 py-3.5">
-                          <p className="font-bold text-slate-900 line-clamp-1">{tx.productName}</p>
-                          <p className="text-[11px] font-semibold text-slate-500">{tx.productCode}</p>
+                          <p className="font-bold text-slate-900 line-clamp-1">{item.productName}</p>
+                          <p className="text-[11px] font-semibold text-slate-500">{item.productCode}</p>
                         </td>
                         <td className="px-4 py-3.5 text-right font-medium text-slate-600 whitespace-nowrap">
-                          {formatQuantity(tx.quantityBefore)}
+                          {formatQuantity(item.quantityBefore, locale)}
                         </td>
                         <td className="px-4 py-3.5 text-right whitespace-nowrap">
                           <span className={`font-black ${isPositive ? 'text-emerald-600' : isNegative ? 'text-red-600' : 'text-slate-600'}`}>
-                            {isPositive ? `+${formatQuantity(tx.quantityChange)}` : formatQuantity(tx.quantityChange)}
+                            {isPositive ? `+${formatQuantity(item.quantityChange, locale)}` : formatQuantity(item.quantityChange, locale)}
                           </span>
-                          <span className="ml-1 text-[11px] text-slate-400">{tx.unitName}</span>
+                          <span className="ml-1 text-[11px] text-slate-400">{item.unitName}</span>
                         </td>
                         <td className="px-4 py-3.5 text-right font-black text-slate-900 whitespace-nowrap">
-                          {formatQuantity(tx.quantityAfter)}
+                          {formatQuantity(item.quantityAfter, locale)}
                         </td>
                         <td className="px-4 py-3.5 text-right text-xs text-slate-600 whitespace-nowrap">
-                          {formatCurrency(tx.unitCost)}
+                          {formatCurrency(item.unitCost, locale)}
                         </td>
                         <td className="px-4 py-3.5 text-right text-xs font-bold text-slate-800 whitespace-nowrap">
-                          {formatCurrency(tx.transactionValue)}
+                          {formatCurrency(item.transactionValue, locale)}
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-slate-600 max-w-xs truncate" title={tx.note}>
-                          {tx.note || '—'}
+                        <td className="px-5 py-3.5 text-xs text-slate-600 max-w-xs truncate" title={item.note}>
+                          {item.note || '—'}
                         </td>
                         <td className="px-4 py-3.5 text-xs font-medium text-slate-700 whitespace-nowrap">
-                          {tx.createdByName || 'Hệ thống'}
+                          {item.createdByName || tx('Hệ thống', 'System')}
                         </td>
                       </tr>
                     );
@@ -367,7 +390,9 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
             {pageMeta.totalPages > 1 && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100 px-6 py-4 text-xs font-semibold text-slate-600 bg-slate-50/50">
                 <p>
-                  Hiển thị trang <strong>{page + 1}</strong> trên tổng số <strong>{pageMeta.totalPages}</strong> trang ({pageMeta.totalElements} bản ghi)
+                  {tx('Hiển thị trang', 'Showing page')} <strong>{page + 1}</strong>{' '}
+                  {tx('trên tổng số', 'of')} <strong>{pageMeta.totalPages}</strong>{' '}
+                  {tx('trang', '')} ({pageMeta.totalElements} {tx('bản ghi', 'records')})
                 </p>
                 <div className="flex items-center gap-2">
                   <button
@@ -377,7 +402,7 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-40 transition"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
-                    Trước
+                    {tx('Trước', 'Prev')}
                   </button>
                   <span className="px-2">
                     {page + 1} / {pageMeta.totalPages}
@@ -388,7 +413,7 @@ export function InventoryTransactionsView({ initialProductId }: InventoryTransac
                     onClick={() => setPage((p) => Math.min(pageMeta.totalPages - 1, p + 1))}
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-40 transition"
                   >
-                    Sau
+                    {tx('Sau', 'Next')}
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
                 </div>

@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, MessageSquare, Shield } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Settings, Shield } from 'lucide-react';
 import AdminFeedbackPage from '../../admin/feedback/page';
+import { useI18n } from '../../lib/i18n';
 
 export default function ManagerFeedbackPage() {
+  const { t } = useI18n();
   return (
     <div className="min-h-screen bg-zinc-950 text-white font-sans antialiased">
       <header className="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur-md">
@@ -12,11 +14,11 @@ export default function ManagerFeedbackPage() {
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <Link
               href="/manager"
-              aria-label="Quay lại trang quản lý"
+              aria-label={t('common.backToManager')}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-200 transition-colors hover:bg-zinc-800 hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Quay lại</span>
+              <span className="hidden sm:inline">{t('common.back')}</span>
             </Link>
             <div className="h-6 w-px bg-zinc-800" />
             <div className="flex min-w-0 items-center gap-2.5">
@@ -24,15 +26,24 @@ export default function ManagerFeedbackPage() {
                 <Shield className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold tracking-wide">MANAGER</p>
-                <p className="hidden text-xs text-zinc-400 sm:block">Trung tâm xử lý hỗ trợ</p>
+                <p className="truncate text-sm font-bold tracking-wide">{t('manager.brand')}</p>
+                <p className="hidden text-xs text-zinc-400 sm:block">{t('manager.supportCenter')}</p>
               </div>
             </div>
           </div>
 
-          <div className="hidden items-center gap-2 text-sm font-semibold text-zinc-400 sm:flex">
-            <MessageSquare className="h-4 w-4" />
-            Hỗ trợ người dùng
+          <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-2 text-sm font-semibold text-zinc-400 sm:flex">
+              <MessageSquare className="h-4 w-4" />
+              {t('manager.userSupport')}
+            </div>
+            <Link
+              href="/manager/settings"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:bg-zinc-800 hover:text-white"
+            >
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('manager.settings')}</span>
+            </Link>
           </div>
         </div>
       </header>

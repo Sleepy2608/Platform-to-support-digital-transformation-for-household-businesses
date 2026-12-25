@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '@/app/lib/apiClient';
+import { getStoredLocale, useI18n } from '@/app/lib/i18n';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -210,35 +211,6 @@ const TYPE_PREFIX: Record<string, string> = {
   BALANCE_SHEET: 'BS',
 };
 
-const TYPE_OPTIONS = [
-  { value: '', label: 'Tất cả loại báo cáo' },
-  { value: 'REVENUE_LEDGER', label: 'Sổ chi tiết doanh thu' },
-  { value: 'INVENTORY_LEDGER', label: 'S2-HKD · Sổ nhập, xuất, tồn' },
-  { value: 'EXPENSE_LEDGER', label: 'Sổ chi phí kinh doanh' },
-  { value: 'DEBT_REPORT', label: 'Báo cáo công nợ' },
-  { value: 'CASH_FLOW', label: 'Lưu chuyển tiền tệ' },
-  { value: 'TAX_SUMMARY', label: 'Tờ khai tổng hợp thuế' },
-  { value: 'TAX_OBLIGATION_LEDGER', label: 'S4-HKD · Sổ nghĩa vụ thuế' },
-  { value: 'BALANCE_SHEET', label: 'Bảng cân đối kế toán' },
-];
-
-const TYPE_LABELS: Record<string, string> = {
-  REVENUE_LEDGER: 'Sổ doanh thu',
-  INVENTORY_LEDGER: 'Sổ nhập, xuất, tồn',
-  EXPENSE_LEDGER: 'Sổ chi phí',
-  DEBT_REPORT: 'Báo cáo công nợ',
-  CASH_FLOW: 'Lưu chuyển tiền tệ',
-  TAX_SUMMARY: 'Tổng hợp thuế',
-  TAX_OBLIGATION_LEDGER: 'Sổ nghĩa vụ thuế',
-  BALANCE_SHEET: 'Bảng cân đối',
-};
-
-const STATUS_OPTIONS = [
-  { value: '', label: 'Tất cả trạng thái' },
-  { value: 'ACTIVE', label: 'Đang hoạt động' },
-  { value: 'INACTIVE', label: 'Ngừng hoạt động' },
-];
-
 const inputClass =
   'w-full rounded-xl border border-zinc-700/80 bg-zinc-800/60 px-4 py-2.5 text-sm text-white outline-none transition focus:border-zinc-400';
 
@@ -255,7 +227,7 @@ function CustomFilterSelect({
   options,
   value,
   onChange,
-  placeholder = 'Tất cả',
+  placeholder,
   icon: Icon,
 }: {
   options: FilterOption[];
@@ -264,6 +236,7 @@ function CustomFilterSelect({
   placeholder?: string;
   icon?: React.ElementType;
 }) {
+  const { tx } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -294,7 +267,7 @@ function CustomFilterSelect({
       >
         <div className="flex items-center gap-2 truncate">
           {Icon && <Icon className="w-4 h-4 text-zinc-400 flex-shrink-0" />}
-          <span className="truncate">{selectedOption?.label || placeholder}</span>
+          <span className="truncate">{selectedOption?.label || placeholder || tx('Tất cả', 'All')}</span>
         </div>
         <ChevronDown
           className={`w-4 h-4 text-zinc-400 flex-shrink-0 transition-transform duration-200 ${
@@ -343,6 +316,37 @@ function CustomFilterSelect({
 // ─── Page Component ───────────────────────────────────────────────────────────
 
 export default function FinancialTemplateManagementPage() {
+  const { locale, tx, intlLocale } = useI18n();
+
+  const typeOptions = useMemo<FilterOption[]>(() => [
+    { value: '', label: tx('Tất cả loại báo cáo', 'All report types') },
+    { value: 'REVENUE_LEDGER', label: tx('Sổ chi tiết doanh thu', 'Revenue Ledger') },
+    { value: 'INVENTORY_LEDGER', label: tx('S2-HKD · Sổ nhập, xuất, tồn', 'S2-HKD · Inventory Ledger') },
+    { value: 'EXPENSE_LEDGER', label: tx('Sổ chi phí kinh doanh', 'Expense Ledger') },
+    { value: 'DEBT_REPORT', label: tx('Báo cáo công nợ', 'Debt Report') },
+    { value: 'CASH_FLOW', label: tx('Lưu chuyển tiền tệ', 'Cash Flow') },
+    { value: 'TAX_SUMMARY', label: tx('Tờ khai tổng hợp thuế', 'Tax Summary') },
+    { value: 'TAX_OBLIGATION_LEDGER', label: tx('S4-HKD · Sổ nghĩa vụ thuế', 'S4-HKD · Tax Obligation Ledger') },
+    { value: 'BALANCE_SHEET', label: tx('Bảng cân đối kế toán', 'Balance Sheet') },
+  ], [tx]);
+
+  const typeLabels = useMemo<Record<string, string>>(() => ({
+    REVENUE_LEDGER: tx('Sổ doanh thu', 'Revenue Ledger'),
+    INVENTORY_LEDGER: tx('Sổ nhập, xuất, tồn', 'Inventory Ledger'),
+    EXPENSE_LEDGER: tx('Sổ chi phí', 'Expense Ledger'),
+    DEBT_REPORT: tx('Báo cáo công nợ', 'Debt Report'),
+    CASH_FLOW: tx('Lưu chuyển tiền tệ', 'Cash Flow'),
+    TAX_SUMMARY: tx('Tổng hợp thuế', 'Tax Summary'),
+    TAX_OBLIGATION_LEDGER: tx('Sổ nghĩa vụ thuế', 'Tax Obligations'),
+    BALANCE_SHEET: tx('Bảng cân đối', 'Balance Sheet'),
+  }), [tx]);
+
+  const statusOptions = useMemo<FilterOption[]>(() => [
+    { value: '', label: tx('Tất cả trạng thái', 'All statuses') },
+    { value: 'ACTIVE', label: tx('Đang hoạt động', 'Active') },
+    { value: 'INACTIVE', label: tx('Ngừng hoạt động', 'Inactive') },
+  ], [tx]);
+
   // ── List state ──
   const [templates, setTemplates] = useState<TemplateListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -440,7 +444,7 @@ export default function FinancialTemplateManagementPage() {
       setIsLast(res.last ?? true);
       setCurrentPage(page);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách mẫu báo cáo');
+      setError(err instanceof Error ? err.message : (getStoredLocale() === 'en' ? 'Failed to load report templates' : 'Không thể tải danh sách mẫu báo cáo'));
     } finally {
       setLoading(false);
     }
@@ -481,11 +485,14 @@ export default function FinancialTemplateManagementPage() {
         status: newStatus,
       });
       setNotice(
-        `Đã ${newStatus === 'ACTIVE' ? 'kích hoạt' : 'ngừng hoạt động'} mẫu "${tmpl.templateName}"`
+        tx(
+          `Đã ${newStatus === 'ACTIVE' ? 'kích hoạt' : 'ngừng hoạt động'} mẫu "${tmpl.templateName}"`,
+          `${newStatus === 'ACTIVE' ? 'Activated' : 'Deactivated'} template "${tmpl.templateName}"`
+        )
       );
       await loadTemplates(currentPage);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể thay đổi trạng thái');
+      setError(err instanceof Error ? err.message : tx('Không thể thay đổi trạng thái', 'Failed to change status'));
     }
   };
 
@@ -530,7 +537,7 @@ export default function FinancialTemplateManagementPage() {
 
   const handleRemoveColumn = (id: string) => {
     if (columns.length <= 1) {
-      setError('Mẫu báo cáo bắt buộc phải có ít nhất 1 cột');
+      setError(tx('Mẫu báo cáo bắt buộc phải có ít nhất 1 cột', 'Template must have at least 1 column'));
       return;
     }
     setColumns(columns.filter((c) => c.id !== id));
@@ -541,7 +548,7 @@ export default function FinancialTemplateManagementPage() {
     const newCol: ColumnConfigItem = {
       id: `custom_${timestamp}`,
       key: `col_${timestamp}`,
-      label: 'Cột mới',
+      label: tx('Cột mới', 'New column'),
       type: 'text',
       required: false,
     };
@@ -555,7 +562,7 @@ export default function FinancialTemplateManagementPage() {
       id: `${col.key}_${idx}`,
     }));
     setColumns(standardCols);
-    setNotice('Đã khôi phục danh sách cột về chuẩn quy định của Bộ Tài chính');
+    setNotice(tx('Đã khôi phục danh sách cột về chuẩn quy định của Bộ Tài chính', 'Restored columns to Ministry of Finance standard'));
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -594,7 +601,7 @@ export default function FinancialTemplateManagementPage() {
         const loaded: ColumnConfigItem[] = config.fields.map((f, idx: number) => ({
           id: f.key || `col_${idx}`,
           key: f.key || `key_${idx}`,
-          label: f.label || f.key || 'Cột không tên',
+          label: f.label || f.key || tx('Cột không tên', 'Untitled column'),
           type: f.type || 'text',
           required: f.required !== false,
         }));
@@ -605,7 +612,7 @@ export default function FinancialTemplateManagementPage() {
 
       setModalOpen(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể lấy thông tin chi tiết');
+      setError(err instanceof Error ? err.message : tx('Không thể lấy thông tin chi tiết', 'Failed to load template details'));
     }
   };
 
@@ -623,7 +630,7 @@ export default function FinancialTemplateManagementPage() {
       setSelectedVersionColumns(null);
       setVersionModalOpen(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải lịch sử phiên bản');
+      setError(err instanceof Error ? err.message : tx('Không thể tải lịch sử phiên bản', 'Failed to load version history'));
     }
   };
 
@@ -635,12 +642,12 @@ export default function FinancialTemplateManagementPage() {
     e.preventDefault();
 
     if (!formName.trim()) {
-      setError('Vui lòng nhập tên mẫu báo cáo');
+      setError(tx('Vui lòng nhập tên mẫu báo cáo', 'Please enter a template name'));
       return;
     }
 
     if (columns.length === 0) {
-      setError('Mẫu báo cáo bắt buộc phải có ít nhất 1 cột');
+      setError(tx('Mẫu báo cáo bắt buộc phải có ít nhất 1 cột', 'Template must have at least 1 column'));
       return;
     }
 
@@ -671,9 +678,14 @@ export default function FinancialTemplateManagementPage() {
           description: formDescription.trim() || null,
           configurationJson: finalConfig,
           effectiveFrom: formEffectiveFrom ? formEffectiveFrom : null,
-          changeSummary: changeSummary.trim() || 'Cập nhật cấu hình cột báo cáo',
+          changeSummary: changeSummary.trim() || tx('Cập nhật cấu hình cột báo cáo', 'Updated report column configuration'),
         });
-        setNotice(`Đã cập nhật mẫu "${formName}" (phiên bản mới được lưu thành công)`);
+        setNotice(
+          tx(
+            `Đã cập nhật mẫu "${formName}" (phiên bản mới được lưu thành công)`,
+            `Updated template "${formName}" (new version saved)`
+          )
+        );
       } else {
         await apiClient.post('/api/admin/templates', {
           name: formName.trim(),
@@ -686,12 +698,17 @@ export default function FinancialTemplateManagementPage() {
           description: formDescription.trim() || null,
           configurationJson: finalConfig,
         });
-        setNotice(`Đã tạo thành công mẫu báo cáo "${formName}"`);
+        setNotice(
+          tx(
+            `Đã tạo thành công mẫu báo cáo "${formName}"`,
+            `Created report template "${formName}"`
+          )
+        );
       }
       setModalOpen(false);
       await loadTemplates(currentPage);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra khi lưu mẫu báo cáo');
+      setError(err instanceof Error ? err.message : tx('Có lỗi xảy ra khi lưu mẫu báo cáo', 'Failed to save report template'));
     } finally {
       setSaving(false);
     }
@@ -702,7 +719,7 @@ export default function FinancialTemplateManagementPage() {
     if (!isoStr) return '—';
     try {
       const d = new Date(isoStr);
-      return d.toLocaleDateString('vi-VN', {
+      return d.toLocaleDateString(intlLocale, {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -750,17 +767,17 @@ export default function FinancialTemplateManagementPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white">
-            Quản lý Mẫu Báo cáo Tài chính
+            {tx('Quản lý Mẫu Báo cáo Tài chính', 'Financial Report Templates')}
           </h1>
           <p className="text-zinc-400 text-sm mt-1">
-            Quản lý và cấu hình các mẫu báo cáo, sổ sách kế toán theo quy định của Bộ Tài chính.
+            {tx('Quản lý và cấu hình các mẫu báo cáo, sổ sách kế toán theo quy định của Bộ Tài chính.', 'Manage and configure accounting ledgers and financial report templates.')}
           </p>
         </div>
         <button
           onClick={openCreate}
           className="bg-white hover:bg-zinc-200 text-zinc-950 font-bold px-5 py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-lg flex-shrink-0"
         >
-          <Plus className="w-4 h-4 stroke-[3]" /> Tạo mẫu mới
+          <Plus className="w-4 h-4 stroke-[3]" /> {tx('Tạo mẫu mới', 'New Template')}
         </button>
       </div>
 
@@ -770,7 +787,7 @@ export default function FinancialTemplateManagementPage() {
           <Search className="w-5 h-5 text-zinc-400 flex-shrink-0" />
           <input
             type="text"
-            placeholder="Tìm kiếm theo tên hoặc mã mẫu..."
+            placeholder={tx('Tìm kiếm theo tên hoặc mã mẫu...', 'Search by template name or code...')}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             className="bg-transparent border-none outline-none w-full text-sm text-white placeholder-zinc-500"
@@ -787,31 +804,31 @@ export default function FinancialTemplateManagementPage() {
 
         <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap sm:flex-nowrap">
           <CustomFilterSelect
-            options={TYPE_OPTIONS}
+            options={typeOptions}
             value={filterType}
             onChange={(val) => {
               setFilterType(val);
               setCurrentPage(0);
             }}
-            placeholder="Tất cả loại báo cáo"
+            placeholder={tx('Tất cả loại báo cáo', 'All report types')}
             icon={Filter}
           />
 
           <CustomFilterSelect
-            options={STATUS_OPTIONS}
+            options={statusOptions}
             value={filterStatus}
             onChange={(val) => {
               setFilterStatus(val);
               setCurrentPage(0);
             }}
-            placeholder="Tất cả trạng thái"
+            placeholder={tx('Tất cả trạng thái', 'All statuses')}
           />
 
           <button
             onClick={() => loadTemplates(currentPage)}
             disabled={loading}
             className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-2.5 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-zinc-700 transition-all flex-shrink-0 cursor-pointer disabled:opacity-50"
-            title="Tải lại"
+            title={tx('Tải lại', 'Reload')}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -824,13 +841,13 @@ export default function FinancialTemplateManagementPage() {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-zinc-800 text-zinc-400 font-semibold bg-zinc-800/20">
-                <th className="p-4 pl-6">Mã mẫu</th>
-                <th className="p-4">Tên mẫu báo cáo</th>
-                <th className="p-4">Loại biểu mẫu</th>
-                <th className="p-4 text-center">Phiên bản</th>
-                <th className="p-4 text-center">Trạng thái</th>
-                <th className="p-4">Cập nhật</th>
-                <th className="p-4 pr-6 text-right">Thao tác</th>
+                <th className="p-4 pl-6">{tx('Mã mẫu', 'Code')}</th>
+                <th className="p-4">{tx('Tên mẫu báo cáo', 'Template Name')}</th>
+                <th className="p-4">{tx('Loại biểu mẫu', 'Report Type')}</th>
+                <th className="p-4 text-center">{tx('Phiên bản', 'Version')}</th>
+                <th className="p-4 text-center">{tx('Trạng thái', 'Status')}</th>
+                <th className="p-4">{tx('Cập nhật', 'Updated')}</th>
+                <th className="p-4 pr-6 text-right">{tx('Thao tác', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/60">
@@ -839,7 +856,7 @@ export default function FinancialTemplateManagementPage() {
                   <td colSpan={7} className="py-20 text-center text-zinc-500 text-sm">
                     <div className="flex flex-col items-center gap-2">
                       <RefreshCw className="w-6 h-6 animate-spin text-zinc-400" />
-                      <span>Đang tải danh sách mẫu báo cáo...</span>
+                      <span>{tx('Đang tải danh sách mẫu báo cáo...', 'Loading report templates...')}</span>
                     </div>
                   </td>
                 </tr>
@@ -847,8 +864,8 @@ export default function FinancialTemplateManagementPage() {
                 <tr>
                   <td colSpan={7} className="py-20 text-center text-zinc-500 text-sm">
                     {keyword || filterType || filterStatus
-                      ? 'Không tìm thấy mẫu báo cáo nào khớp với bộ lọc'
-                      : 'Chưa có mẫu báo cáo nào trong hệ thống'}
+                      ? tx('Không tìm thấy mẫu báo cáo nào khớp với bộ lọc', 'No templates match your filters')
+                      : tx('Chưa có mẫu báo cáo nào trong hệ thống', 'No report templates yet')}
                   </td>
                 </tr>
               ) : (
@@ -860,7 +877,7 @@ export default function FinancialTemplateManagementPage() {
                     <td className="p-4 font-semibold text-white">{tmpl.templateName}</td>
                     <td className="p-4">
                       <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700/60">
-                        {TYPE_LABELS[tmpl.templateType] || tmpl.templateType}
+                        {typeLabels[tmpl.templateType] || tmpl.templateType}
                       </span>
                     </td>
                     <td className="p-4 text-center">
@@ -881,7 +898,7 @@ export default function FinancialTemplateManagementPage() {
                             tmpl.status === 'ACTIVE' ? 'bg-emerald-400' : 'bg-zinc-500'
                           }`}
                         />
-                        {tmpl.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
+                        {tmpl.status === 'ACTIVE' ? tx('Đang hoạt động', 'Active') : tx('Ngừng hoạt động', 'Inactive')}
                       </span>
                     </td>
                     <td className="p-4 text-zinc-400 text-xs">
@@ -891,21 +908,21 @@ export default function FinancialTemplateManagementPage() {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => openEdit(tmpl.id)}
-                          title="Cấu hình & chỉnh sửa mẫu"
+                          title={tx('Cấu hình & chỉnh sửa mẫu', 'Configure & edit template')}
                           className="p-2 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-lg transition-colors cursor-pointer"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => openVersionHistory(tmpl.id, tmpl.templateName)}
-                          title="Lịch sử phiên bản"
+                          title={tx('Lịch sử phiên bản', 'Version history')}
                           className="p-2 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-lg transition-colors cursor-pointer"
                         >
                           <Clock className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleToggleStatus(tmpl)}
-                          title={tmpl.status === 'ACTIVE' ? 'Ngừng hoạt động' : 'Kích hoạt'}
+                          title={tmpl.status === 'ACTIVE' ? tx('Ngừng hoạt động', 'Deactivate') : tx('Kích hoạt', 'Activate')}
                           className="p-2 hover:bg-zinc-800 text-zinc-400 hover:text-emerald-400 rounded-lg transition-colors cursor-pointer"
                         >
                           {tmpl.status === 'ACTIVE' ? (
@@ -927,16 +944,25 @@ export default function FinancialTemplateManagementPage() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-zinc-800 px-6 py-4 bg-zinc-900/50">
             <span className="text-xs text-zinc-400">
-              Trang <span className="text-white font-semibold">{currentPage + 1}</span> /{' '}
-              <span className="text-white font-semibold">{totalPages}</span> (Tổng{' '}
-              {totalElements} mẫu)
+              {locale === 'en' ? (
+                <>
+                  Page <span className="text-white font-semibold">{currentPage + 1}</span> /{' '}
+                  <span className="text-white font-semibold">{totalPages}</span> ({totalElements} total)
+                </>
+              ) : (
+                <>
+                  Trang <span className="text-white font-semibold">{currentPage + 1}</span> /{' '}
+                  <span className="text-white font-semibold">{totalPages}</span> (Tổng{' '}
+                  {totalElements} mẫu)
+                </>
+              )}
             </span>
             <div className="flex items-center gap-2">
               <button
                 disabled={isFirst || loading}
                 onClick={() => loadTemplates(currentPage - 1)}
                 className="p-2 rounded-xl border border-zinc-700/80 bg-zinc-800/40 text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-                title="Trang trước"
+                title={tx('Trang trước', 'Previous page')}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -944,7 +970,7 @@ export default function FinancialTemplateManagementPage() {
                 disabled={isLast || loading}
                 onClick={() => loadTemplates(currentPage + 1)}
                 className="p-2 rounded-xl border border-zinc-700/80 bg-zinc-800/40 text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-                title="Trang sau"
+                title={tx('Trang sau', 'Next page')}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -969,10 +995,10 @@ export default function FinancialTemplateManagementPage() {
               <div className="flex items-center justify-between pb-4 border-b border-zinc-800 mb-5 flex-shrink-0">
                 <div>
                   <h2 className="text-xl font-extrabold text-white">
-                    {editId ? 'Cập nhật cấu hình mẫu báo cáo' : 'Tạo mẫu báo cáo tài chính mới'}
+                    {editId ? tx('Cập nhật cấu hình mẫu báo cáo', 'Update Report Template') : tx('Tạo mẫu báo cáo tài chính mới', 'Create Financial Report Template')}
                   </h2>
                   <p className="text-xs text-zinc-400 mt-0.5">
-                    Thiết lập thông tin biểu mẫu và cấu hình danh sách các cột dữ liệu hiển thị.
+                    {tx('Thiết lập thông tin biểu mẫu và cấu hình danh sách các cột dữ liệu hiển thị.', 'Set up form metadata and configure displayed data columns.')}
                   </p>
                 </div>
                 <button
@@ -989,7 +1015,7 @@ export default function FinancialTemplateManagementPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Loại báo cáo / Sổ kế toán <span className="text-red-400">*</span>
+                      {tx('Loại báo cáo / Sổ kế toán', 'Report / Ledger Type')} <span className="text-red-400">*</span>
                     </label>
                     <select
                       className={`${inputClass} ${editId ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
@@ -998,7 +1024,7 @@ export default function FinancialTemplateManagementPage() {
                       disabled={!!editId}
                       required
                     >
-                      {TYPE_OPTIONS.filter((o) => o.value).map((opt) => (
+                      {typeOptions.filter((o) => o.value).map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>
@@ -1008,13 +1034,13 @@ export default function FinancialTemplateManagementPage() {
 
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Mã định danh mẫu <span className="text-red-400">*</span>
+                      {tx('Mã định danh mẫu', 'Template Code')} <span className="text-red-400">*</span>
                     </label>
                     <input
                       className={`${inputClass} font-mono ${editId ? 'opacity-60 cursor-not-allowed' : ''}`}
                       value={formCode}
                       onChange={(e) => setFormCode(e.target.value)}
-                      placeholder="VD: RL-2026-001"
+                      placeholder={tx('VD: RL-2026-001', 'e.g. RL-2026-001')}
                       disabled={!!editId}
                       required
                     />
@@ -1023,13 +1049,13 @@ export default function FinancialTemplateManagementPage() {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Tên mẫu báo cáo <span className="text-red-400">*</span>
+                    {tx('Tên mẫu báo cáo', 'Template Name')} <span className="text-red-400">*</span>
                   </label>
                   <input
                     className={inputClass}
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
-                    placeholder="VD: Sổ chi tiết doanh thu bán hàng hóa, dịch vụ"
+                    placeholder={tx('VD: Sổ chi tiết doanh thu bán hàng hóa, dịch vụ', 'e.g. Detailed Sales Revenue Ledger')}
                     required
                   />
                 </div>
@@ -1037,37 +1063,37 @@ export default function FinancialTemplateManagementPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Mẫu biểu theo quy định
+                      {tx('Mẫu biểu theo quy định', 'Official Form Code')}
                     </label>
                     <input
                       className={inputClass}
                       value={formOfficialCode}
                       onChange={(e) => setFormOfficialCode(e.target.value)}
-                      placeholder="VD: Mẫu số S1-HKD"
+                      placeholder={tx('VD: Mẫu số S1-HKD', 'e.g. Form S1-HKD')}
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Căn cứ pháp lý
+                      {tx('Căn cứ pháp lý', 'Legal Basis')}
                     </label>
                     <input
                       className={inputClass}
                       value={formLegalBasis}
                       onChange={(e) => setFormLegalBasis(e.target.value)}
-                      placeholder="VD: Thông tư 88/2021/TT-BTC"
+                      placeholder={tx('VD: Thông tư 88/2021/TT-BTC', 'e.g. Circular 88/2021/TT-BTC')}
                     />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Mô tả phạm vi áp dụng
+                    {tx('Mô tả phạm vi áp dụng', 'Scope & Description')}
                   </label>
                   <textarea
                     className={`${inputClass} resize-none h-16`}
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
-                    placeholder="Mục đích sử dụng của mẫu báo cáo..."
+                    placeholder={tx('Mục đích sử dụng của mẫu báo cáo...', 'Intended purpose of this report template...')}
                   />
                 </div>
 
@@ -1077,7 +1103,7 @@ export default function FinancialTemplateManagementPage() {
                     <div className="flex items-center gap-2">
                       <Columns className="w-4 h-4 text-emerald-400" />
                       <span className="text-sm font-bold text-white">
-                        Cấu hình các cột hiển thị ({columns.length} cột)
+                        {tx(`Cấu hình các cột hiển thị (${columns.length} cột)`, `Column Configuration (${columns.length} columns)`)}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1085,16 +1111,16 @@ export default function FinancialTemplateManagementPage() {
                         type="button"
                         onClick={handleResetToStandardColumns}
                         className="flex items-center gap-1 text-xs text-zinc-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-zinc-800 hover:bg-zinc-800 transition-colors cursor-pointer"
-                        title="Khôi phục danh sách cột mặc định theo Thông tư"
+                        title={tx('Khôi phục danh sách cột mặc định theo Thông tư', 'Reset to standard circular columns')}
                       >
-                        <RotateCcw className="w-3.5 h-3.5" /> Chuẩn Thông tư
+                        <RotateCcw className="w-3.5 h-3.5" /> {tx('Chuẩn Thông tư', 'Reset Standard')}
                       </button>
                       <button
                         type="button"
                         onClick={handleAddColumn}
                         className="flex items-center gap-1 text-xs font-bold text-zinc-950 bg-white hover:bg-zinc-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer shadow-xs"
                       >
-                        <Plus className="w-3.5 h-3.5 stroke-[3]" /> Thêm cột
+                        <Plus className="w-3.5 h-3.5 stroke-[3]" /> {tx('Thêm cột', 'Add Column')}
                       </button>
                     </div>
                   </div>
@@ -1104,12 +1130,12 @@ export default function FinancialTemplateManagementPage() {
                     <table className="w-full text-left text-xs">
                       <thead className="bg-zinc-900 sticky top-0 z-10 text-zinc-400 border-b border-zinc-800">
                         <tr>
-                          <th className="py-2.5 px-3 w-12 text-center">STT</th>
-                          <th className="py-2.5 px-3 min-w-[180px]">Tiêu đề cột (Tên hiển thị)</th>
-                          <th className="py-2.5 px-3 min-w-[130px]">Mã trường (Field Key)</th>
-                          <th className="py-2.5 px-3 min-w-[130px]">Loại dữ liệu</th>
-                          <th className="py-2.5 px-3 w-24 text-center">Bắt buộc</th>
-                          <th className="py-2.5 px-3 w-12 text-center">Xóa</th>
+                          <th className="py-2.5 px-3 w-12 text-center">{tx('STT', '#')}</th>
+                          <th className="py-2.5 px-3 min-w-[180px]">{tx('Tiêu đề cột (Tên hiển thị)', 'Column Label')}</th>
+                          <th className="py-2.5 px-3 min-w-[130px]">{tx('Mã trường (Field Key)', 'Field Key')}</th>
+                          <th className="py-2.5 px-3 min-w-[130px]">{tx('Loại dữ liệu', 'Data Type')}</th>
+                          <th className="py-2.5 px-3 w-24 text-center">{tx('Bắt buộc', 'Required')}</th>
+                          <th className="py-2.5 px-3 w-12 text-center">{tx('Xóa', 'Del')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-800/60 bg-zinc-900/40">
@@ -1124,7 +1150,7 @@ export default function FinancialTemplateManagementPage() {
                                 value={col.label}
                                 onChange={(e) => handleUpdateColumnLabel(col.id, e.target.value)}
                                 className="w-full bg-zinc-800/80 border border-zinc-700/60 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-zinc-400 font-medium"
-                                placeholder="Nhập tên cột..."
+                                placeholder={tx('Nhập tên cột...', 'Column label...')}
                                 required
                               />
                             </td>
@@ -1141,10 +1167,10 @@ export default function FinancialTemplateManagementPage() {
                                 }
                                 className="w-full bg-zinc-800/80 border border-zinc-700/60 rounded-lg px-2 py-1.5 text-xs text-zinc-200 outline-none focus:border-zinc-400 cursor-pointer"
                               >
-                                <option value="text">Văn bản</option>
-                                <option value="currency">Số tiền (VND)</option>
-                                <option value="number">Số lượng</option>
-                                <option value="date">Ngày tháng</option>
+                                <option value="text">{tx('Văn bản', 'Text')}</option>
+                                <option value="currency">{tx('Số tiền (VND)', 'Currency (VND)')}</option>
+                                <option value="number">{tx('Số lượng', 'Number')}</option>
+                                <option value="date">{tx('Ngày tháng', 'Date')}</option>
                               </select>
                             </td>
                             <td className="py-2 px-3 text-center">
@@ -1153,7 +1179,7 @@ export default function FinancialTemplateManagementPage() {
                                 checked={col.required}
                                 onChange={() => handleToggleColumnRequired(col.id)}
                                 className="w-4 h-4 accent-white rounded cursor-pointer"
-                                title="Cột bắt buộc có số liệu"
+                                title={tx('Cột bắt buộc có số liệu', 'Required field')}
                               />
                             </td>
                             <td className="py-2 px-3 text-center">
@@ -1161,7 +1187,7 @@ export default function FinancialTemplateManagementPage() {
                                 type="button"
                                 onClick={() => handleRemoveColumn(col.id)}
                                 className="p-1.5 text-zinc-500 hover:text-red-400 hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
-                                title="Xóa cột này"
+                                title={tx('Xóa cột này', 'Remove column')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1178,7 +1204,7 @@ export default function FinancialTemplateManagementPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                        Ngày hiệu lực phiên bản mới
+                        {tx('Ngày hiệu lực phiên bản mới', 'New Version Effective Date')}
                       </label>
                       <input
                         type="date"
@@ -1187,23 +1213,23 @@ export default function FinancialTemplateManagementPage() {
                         onChange={(e) => setFormEffectiveFrom(e.target.value)}
                       />
                       <p className="text-[11px] text-zinc-500 mt-1">
-                        Để trống nếu áp dụng ngay hôm nay. Nếu chọn ngày tương lai, phiên bản sẽ lưu ở trạng thái Chờ kích hoạt (DRAFT).
+                        {tx('Để trống nếu áp dụng ngay hôm nay. Nếu chọn ngày tương lai, phiên bản sẽ lưu ở trạng thái Chờ kích hoạt (DRAFT).', 'Leave blank to apply today. A future date saves the version as pending (DRAFT).')}
                       </p>
                     </div>
 
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                        Ghi chú thay đổi (Change summary) <span className="text-red-400">*</span>
+                        {tx('Ghi chú thay đổi (Change summary)', 'Change Summary')} <span className="text-red-400">*</span>
                       </label>
                       <input
                         className={inputClass}
                         value={changeSummary}
                         onChange={(e) => setChangeSummary(e.target.value)}
-                        placeholder="VD: Cập nhật tiêu đề cột doanh thu, bổ sung cột..."
+                        placeholder={tx('VD: Cập nhật tiêu đề cột doanh thu, bổ sung cột...', 'e.g. Updated revenue column label, added new column...')}
                         required
                       />
                       <p className="text-[11px] text-zinc-500 mt-1">
-                        Cơ chế Bất biến: Tự động sinh phiên bản v(N+1) bảo toàn dữ liệu báo cáo lịch sử.
+                        {tx('Cơ chế Bất biến: Tự động sinh phiên bản v(N+1) bảo toàn dữ liệu báo cáo lịch sử.', 'Immutable versioning: Automatically creates v(N+1) while preserving historical reports.')}
                       </p>
                     </div>
                   </div>
@@ -1216,14 +1242,14 @@ export default function FinancialTemplateManagementPage() {
                     onClick={() => setModalOpen(false)}
                     className="px-5 py-3 border border-zinc-700/80 hover:bg-zinc-800 text-zinc-300 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                   >
-                    Hủy
+                    {tx('Hủy', 'Cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
                     className="bg-white hover:bg-zinc-200 text-zinc-950 font-bold px-6 py-3 rounded-xl transition-all cursor-pointer shadow-lg disabled:opacity-50 text-sm"
                   >
-                    {saving ? 'Đang lưu...' : editId ? 'Lưu & Nâng phiên bản' : 'Tạo mẫu mới'}
+                    {saving ? tx('Đang lưu...', 'Saving...') : editId ? tx('Lưu & Nâng phiên bản', 'Save New Version') : tx('Tạo mẫu mới', 'Create Template')}
                   </button>
                 </div>
               </form>
@@ -1246,7 +1272,7 @@ export default function FinancialTemplateManagementPage() {
             >
               <div className="flex items-center justify-between pb-4 border-b border-zinc-800 mb-6">
                 <div>
-                  <h2 className="text-xl font-extrabold text-white">Lịch sử phiên bản mẫu</h2>
+                  <h2 className="text-xl font-extrabold text-white">{tx('Lịch sử phiên bản mẫu', 'Template Version History')}</h2>
                   <p className="text-xs text-zinc-400 mt-0.5">{versionModalTitle}</p>
                 </div>
                 <button
@@ -1260,7 +1286,7 @@ export default function FinancialTemplateManagementPage() {
               <div className="space-y-4 max-h-[480px] overflow-y-auto pr-1">
                 {versionHistory.length === 0 ? (
                   <p className="text-center py-10 text-zinc-500 text-sm">
-                    Chưa có lịch sử phiên bản nào.
+                    {tx('Chưa có lịch sử phiên bản nào.', 'No version history available.')}
                   </p>
                 ) : (
                   versionHistory.map((ver) => {
@@ -1281,26 +1307,26 @@ export default function FinancialTemplateManagementPage() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2.5">
                             <span className="font-mono text-sm font-bold text-white">
-                              Phiên bản v{ver.versionNumber}
+                              {tx(`Phiên bản v${ver.versionNumber}`, `Version v${ver.versionNumber}`)}
                             </span>
                             {ver.status === 'ACTIVE' && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                <Check className="w-3 h-3 stroke-[3]" /> Hiện hành
+                                <Check className="w-3 h-3 stroke-[3]" /> {tx('Hiện hành', 'Current')}
                               </span>
                             )}
                             {ver.status === 'DRAFT' && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                                Chờ hiệu lực
+                                {tx('Chờ hiệu lực', 'Scheduled')}
                               </span>
                             )}
                             {ver.status === 'SUPERSEDED' && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700/50">
-                                Đã thay thế
+                                {tx('Đã thay thế', 'Superseded')}
                               </span>
                             )}
                             {ver.status === 'ARCHIVED' && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-900 text-zinc-500 border border-zinc-800">
-                                Đã lưu trữ
+                                {tx('Đã lưu trữ', 'Archived')}
                               </span>
                             )}
                           </div>
@@ -1311,16 +1337,16 @@ export default function FinancialTemplateManagementPage() {
 
                         {ver.changeSummary && (
                           <p className="mt-1.5 text-xs text-zinc-300">
-                            <span className="text-zinc-500 font-semibold">Ghi chú:</span> {ver.changeSummary}
+                            <span className="text-zinc-500 font-semibold">{tx('Ghi chú:', 'Notes:')}</span> {ver.changeSummary}
                           </p>
                         )}
 
                         <div className="mt-2 text-xs text-zinc-400 flex items-center justify-between flex-wrap gap-2">
                           <div className="flex items-center gap-3">
-                            <span>Admin #{ver.updatedBy ?? 'Hệ thống'}</span>
+                            <span>Admin #{ver.updatedBy ?? tx('Hệ thống', 'System')}</span>
                             {ver.effectiveFrom && (
                               <span>
-                                Hiệu lực: <strong className="text-zinc-300">{formatDate(ver.effectiveFrom)}</strong>
+                                {tx('Hiệu lực:', 'Effective:')} <strong className="text-zinc-300">{formatDate(ver.effectiveFrom)}</strong>
                                 {ver.effectiveTo ? ` → ${formatDate(ver.effectiveTo)}` : ''}
                               </span>
                             )}
@@ -1333,7 +1359,9 @@ export default function FinancialTemplateManagementPage() {
                             className="text-xs font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer flex items-center gap-1"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            {isExpanded ? 'Ẩn danh sách cột' : `Xem danh sách cột (${fields.length})`}
+                            {isExpanded
+                              ? tx('Ẩn danh sách cột', 'Hide columns')
+                              : tx(`Xem danh sách cột (${fields.length})`, `View columns (${fields.length})`)}
                           </button>
                         </div>
 
@@ -1342,9 +1370,9 @@ export default function FinancialTemplateManagementPage() {
                             <table className="w-full text-left text-xs">
                               <thead>
                                 <tr className="text-zinc-500 border-b border-zinc-800">
-                                  <th className="pb-1.5">Tiêu đề cột</th>
-                                  <th className="pb-1.5">Mã trường</th>
-                                  <th className="pb-1.5">Loại</th>
+                                  <th className="pb-1.5">{tx('Tiêu đề cột', 'Column Label')}</th>
+                                  <th className="pb-1.5">{tx('Mã trường', 'Field Key')}</th>
+                                  <th className="pb-1.5">{tx('Loại', 'Type')}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-zinc-800/40 text-zinc-300">
@@ -1356,12 +1384,12 @@ export default function FinancialTemplateManagementPage() {
                                     </td>
                                     <td className="py-1.5 text-zinc-400">
                                       {f.type === 'currency'
-                                        ? 'Số tiền'
+                                        ? tx('Số tiền', 'Currency')
                                         : f.type === 'date'
-                                        ? 'Ngày'
+                                        ? tx('Ngày', 'Date')
                                         : f.type === 'number'
-                                        ? 'Số lượng'
-                                        : 'Văn bản'}
+                                        ? tx('Số lượng', 'Number')
+                                        : tx('Văn bản', 'Text')}
                                     </td>
                                   </tr>
                                 ))}
@@ -1381,7 +1409,7 @@ export default function FinancialTemplateManagementPage() {
                   onClick={() => setVersionModalOpen(false)}
                   className="bg-white hover:bg-zinc-200 text-zinc-950 font-bold px-6 py-2.5 rounded-xl transition-all cursor-pointer shadow-lg text-sm"
                 >
-                  Đóng
+                  {tx('Đóng', 'Close')}
                 </button>
               </div>
             </motion.div>

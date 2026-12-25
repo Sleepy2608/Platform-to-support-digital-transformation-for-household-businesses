@@ -4,6 +4,8 @@
  * Dùng chung cho màn hình Đăng ký (xác nhận điều khoản) và các màn hình liên quan.
  */
 
+import type { Locale } from './i18n/types.ts';
+
 //Phiên bản văn bản
 export const TERMS_VERSION = '1.0';
 export const PRIVACY_VERSION = '1.0';
@@ -410,3 +412,363 @@ export const LEGAL_DOCS: Record<LegalDocKey, LegalDoc> = {
   privacy: PRIVACY_POLICY,
   circular88: CIRCULAR_88_NOTICE,
 };
+
+export const CONSENT_ITEMS_EN: ConsentItem[] = [
+  {
+    key: 'termsAccepted',
+    segments: [
+      { text: 'I have read and agree to the ' },
+      { text: 'Terms of Use', link: 'terms' },
+      { text: '.' },
+    ],
+  },
+  {
+    key: 'privacyAccepted',
+    segments: [
+      { text: 'I have read and agree to the ' },
+      { text: 'Privacy Policy', link: 'privacy' },
+      { text: '.' },
+    ],
+  },
+  {
+    key: 'dataProcessingAccepted',
+    segments: [
+      {
+        text: 'I consent to the Platform processing my business data for system management and operations.',
+      },
+    ],
+  },
+  {
+    key: 'circular88Accepted',
+    segments: [
+      { text: 'I understand that business data may be used to generate accounting ledgers under ' },
+      { text: 'Circular 88/2021/TT-BTC', link: 'circular88' },
+      { text: ', including S1-HKD, S2-HKD, and S4-HKD.' },
+    ],
+  },
+  {
+    key: 'infoAccurateConfirmed',
+    segments: [{ text: 'I confirm that all information provided is accurate and complete.' }],
+  },
+  {
+    key: 'inaccuracyUnderstood',
+    segments: [
+      {
+        text: 'I understand that providing inaccurate information may result in reports or accounting ledgers that do not reflect actual operations.',
+      },
+    ],
+  },
+];
+
+// English document: TERMS OF USE
+export const TERMS_OF_USE_EN: LegalDoc = {
+  title: 'TERMS OF USE',
+  version: TERMS_VERSION,
+  intro:
+    'Please read these Terms of Use carefully before creating an account and using the Household Business Digital Transformation Platform.',
+  sections: [
+    {
+      heading: '1. Acceptance of Terms',
+      body:
+        'By registering an account and using the Household Business Digital Transformation Platform (hereinafter referred to as the "Platform"), you confirm that you have read, understood, and agreed to comply with these Terms of Use. If you do not agree to any term, you must not continue using the system.',
+    },
+    {
+      heading: '2. Purpose of the Platform',
+      body:
+        'The Platform is designed to support household businesses in digital transformation, including but not limited to:',
+      bullets: [
+        'Household business profile management',
+        'Product management',
+        'Inventory management',
+        'Sales & POS management',
+        'Customer management',
+        'Debt & receivables management',
+        'Reporting and analytics',
+        'AI assistance',
+        'Accounting ledger support',
+      ],
+    },
+    {
+      heading: '3. User Responsibilities',
+      body: 'Household business owners are responsible for:',
+      bullets: [
+        'Providing complete and accurate household business information.',
+        'Updating information whenever changes occur.',
+        'Keeping account credentials and passwords confidential.',
+        'Managing staff members granted access to the system.',
+        'Ensuring the accuracy of sales, inventory, and all entered data.',
+      ],
+    },
+    {
+      heading: '4. Account Security',
+      body: 'Users are responsible for:',
+      bullets: [
+        'Never sharing passwords or verification codes with others.',
+        'Safeguarding login credentials.',
+        'Signing out when using shared or public devices.',
+        'Promptly notifying administrators upon detecting signs of unauthorized access.',
+      ],
+    },
+    {
+      heading: '5. Acceptable Use',
+      body: 'Users must not:',
+      bullets: [
+        'Attempt unauthorized access to the system.',
+        'Distribute malware or harmful software.',
+        'Intentionally alter system data or another user’s data.',
+        'Conduct cyberattacks or disruptive activities.',
+        'Submit fabricated or false information.',
+        'Use the Platform for unlawful purposes.',
+      ],
+    },
+    {
+      heading: '6. Business Data',
+      body: 'Users confirm that:',
+      bullets: [
+        'Household business details are accurate.',
+        'Tax identification numbers are declared truthfully.',
+        'Revenue, inventory, and debt records reflect actual business operations.',
+        'All entered data remains under the user’s control and ownership.',
+      ],
+    },
+    {
+      heading: '7. Service Plans',
+      body:
+        'Certain Platform features are available only under eligible subscription plans. Current tiers include Standard/Basic plans and the VIP Plan. Accessible features depend on the plan selected by the user.',
+    },
+    {
+      heading: '8. Service Availability',
+      body:
+        'The Platform strives to maintain stable operation at all times. However, temporary interruptions may occur due to:',
+      bullets: [
+        'Scheduled system maintenance.',
+        'Software upgrades.',
+        'Infrastructure incidents.',
+        'Third-party service outages.',
+      ],
+    },
+    {
+      heading: '9. Limitation of Liability',
+      body: 'The Platform is not liable for:',
+      bullets: [
+        'Business decisions made by the user.',
+        'Inaccurate data entered by the user.',
+        'Internet connectivity issues.',
+        'Errors caused by third-party services.',
+        'Damages resulting from failure to follow security practices.',
+      ],
+    },
+    {
+      heading: '10. Termination of Use',
+      body: 'The Platform reserves the right to suspend or terminate an account if the user:',
+      bullets: [
+        'Violates these Terms of Use.',
+        'Engages in fraudulent or unlawful conduct.',
+        'Compromises system security or integrity.',
+      ],
+    },
+    {
+      heading: '11. Updates to Terms',
+      body:
+        'These Terms of Use may be updated from time to time. Users must review and accept the latest version before continuing to use the Platform.',
+    },
+  ],
+};
+
+// English document: PRIVACY POLICY
+export const PRIVACY_POLICY_EN: LegalDoc = {
+  title: 'PRIVACY POLICY',
+  version: PRIVACY_VERSION,
+  intro:
+    'This Privacy Policy describes how the Platform collects, stores, processes, and protects user information.',
+  sections: [
+    {
+      heading: '1. Introduction',
+      body: 'This policy explains how the Platform collects, stores, processes, and safeguards your information.',
+    },
+    {
+      heading: '2. Information We Collect',
+      body: 'The Platform may collect the following categories of information:',
+      subSections: [
+        {
+          heading: 'Personal Information',
+          bullets: ['Full name', 'Email address', 'Phone number'],
+        },
+        {
+          heading: 'Household Business Information',
+          bullets: ['Business name', 'Tax code', 'Business address', 'Legal representative'],
+        },
+        {
+          heading: 'Business Operations Data',
+          bullets: ['Product catalog', 'Inventory levels', 'Revenue', 'Orders', 'Customers', 'Receivables & debts'],
+        },
+        {
+          heading: 'Technical Information',
+          bullets: ['Login history', 'IP address', 'Browser type', 'Device details', 'Session information (JWT)'],
+        },
+      ],
+    },
+    {
+      heading: '3. How We Use Data',
+      body: 'Collected information is used to:',
+      bullets: [
+        'Authenticate users.',
+        'Manage accounts.',
+        'Manage daily business operations.',
+        'Manage inventory.',
+        'Manage sales and POS workflows.',
+        'Manage customers.',
+        'Generate reports and analytics.',
+        'Provide AI-powered assistance.',
+        'Support accounting ledger preparation.',
+        'Protect system security.',
+        'Detect and prevent fraudulent activity.',
+      ],
+    },
+    {
+      heading: '4. Circular 88/2021/TT-BTC Accounting Support',
+      body:
+        'Your business data may be used to assist in preparing accounting ledgers under Circular No. 88/2021/TT-BTC issued by the Ministry of Finance. The Platform supports generating:',
+      bullets: [
+        'S1-HKD – Detailed Revenue Ledger.',
+        'S2-HKD – Materials & Inventory Ledger.',
+        'S4-HKD – Tax Obligations Tracking Ledger.',
+      ],
+    },
+    {
+      heading: '5. Data Protection',
+      body: 'The Platform implements security safeguards including:',
+      bullets: [
+        'Password hashing and encryption.',
+        'JWT-based authentication.',
+        'Role-Based Access Control (RBAC).',
+        'Encrypted communication over HTTPS.',
+        'Database access controls.',
+        'Activity audit logging (Audit Logs).',
+        'Input validation and sanitization.',
+      ],
+    },
+    {
+      heading: '6. Information Sharing',
+      body:
+        'The Platform does not sell, trade, or disclose personal information to third parties for commercial purposes. Information is shared only:',
+      bullets: [
+        'Upon lawful request by competent state authorities.',
+        'As required by applicable laws.',
+        'As necessary to operate core platform infrastructure.',
+      ],
+    },
+    {
+      heading: '7. Data Retention',
+      body:
+        'Information is retained for as long as the account remains active or as required by applicable law. Records of user acceptance of the Terms of Use and Privacy Policy are retained for verification and compliance audits when required.',
+    },
+    {
+      heading: '8. User Rights',
+      body: 'Users have the right to:',
+      bullets: [
+        'View account information.',
+        'Update household business details.',
+        'Change account passwords.',
+        'Review Terms and Privacy Policy consent history.',
+        'Request account deletion in accordance with system policies and applicable laws.',
+      ],
+    },
+    {
+      heading: '9. User Consent',
+      body:
+        'By agreeing to this Privacy Policy, you authorize the Platform to collect and process your data for the purposes described above.',
+    },
+  ],
+};
+
+// English document: CIRCULAR 88/2021/TT-BTC & 2026 TAX POLICY NOTICE
+export const CIRCULAR_88_NOTICE_EN: LegalDoc = {
+  title: 'CIRCULAR 88/2021/TT-BTC ACCOUNTING RULES & 2026 TAX POLICY',
+  version: '88/2021/TT-BTC (2026 Update)',
+  intro:
+    'Circular No. 88/2021/TT-BTC issued by the Ministry of Finance on October 11, 2021 (effective January 1, 2022) governs the accounting regime for household and individual businesses. The Platform automates core accounting figures and ledgers (S1, S2, S4) from real-time sales and inventory operations in line with 2026 tax regulations.',
+  sections: [
+    {
+      heading: '1. Scope of 3 Automated Core Accounting Ledgers',
+      body:
+        'The system digitizes and standardizes 3 mandatory accounting ledgers for household business operations:',
+      bullets: [
+        'S1-HKD: Detailed revenue ledger for goods and services by business category and applicable tax rate, automatically populated from completed orders or approved AI drafts.',
+        'S2-HKD: Detailed materials, tools, products, and goods ledger (automated stock-in, stock-out, and balance tracking using Weighted Average or FIFO costing).',
+        'S4-HKD: Ledger tracking tax obligations to the State Budget (VAT and PIT accruals, payments made, outstanding balances, or overpayments by period).',
+      ],
+    },
+    {
+      heading: '2. 2026 Revenue Thresholds & Tax Policy',
+      body:
+        'The Platform calculates estimated tax obligations based on 2026 statutory revenue thresholds:',
+      bullets: [
+        'Annual revenue up to 500 million VND: Exempt from VAT and PIT.',
+        'Annual revenue over 500 million to 3 billion VND: VAT is calculated as a percentage of revenue. PIT applies percentage rates on revenue exceeding 500 million VND or the taxable income method (15%).',
+        'Annual revenue over 3 billion VND: PIT applies the taxable income method (17% for 3B–50B VND; 20% above 50B VND).',
+      ],
+    },
+    {
+      heading: '3. VAT & PIT Rates Across 4 Business Categories',
+      body:
+        'The system uses category classifications from S1-HKD to derive tax obligations posted to S4-HKD:',
+      bullets: [
+        'Distribution & supply of goods: VAT 1.0%, PIT 0.5% (Total: 1.5%).',
+        'Services & labor-only construction: VAT 5.0%, PIT 2.0% (Total: 7.0%).',
+        'Manufacturing, transport, goods-related services & turnkey construction: VAT 3.0%, PIT 1.5% (Total: 4.5%).',
+        'Other business activities: VAT 2.0%, PIT 1.0% (Total: 3.0%).',
+      ],
+    },
+    {
+      heading: '4. Data Controls & Human-in-the-Loop Verification',
+      body:
+        'The Platform acts as an automation support tool and does not replace final review and approval by the Business Owner or competent tax authorities:',
+      bullets: [
+        'All AI-suggested draft orders and tax reports must be reviewed and confirmed by the Business Owner prior to official posting.',
+        'All transactions, adjustment histories, and report approvals are recorded in system Audit Logs to ensure integrity and legal traceability.',
+        'The Business Owner remains legally responsible for the legality, accuracy, and completeness of accounting records.',
+      ],
+    },
+    {
+      heading: '5. Platform Implementation Scope',
+      body:
+        'The system is purpose-built for Household Businesses (HKD) and does not apply Corporate Income Tax (CIT). It focuses on core ledgers S1, S2, and S4; extended ledgers (S3 expenses, S5 payroll/social insurance, S6 cash fund, S7 bank deposits) are not required to be enabled concurrently.',
+    },
+    {
+      heading: '6. Official Legal Document Attachment',
+      body:
+        'Users can download or view the original Circular 88/2021/TT-BTC PDF built into the platform at /docs/88-btc.pdf.',
+    },
+  ],
+};
+
+export const LEGAL_DOCS_EN: Record<LegalDocKey, LegalDoc> = {
+  terms: TERMS_OF_USE_EN,
+  privacy: PRIVACY_POLICY_EN,
+  circular88: CIRCULAR_88_NOTICE_EN,
+};
+
+export function getConsentItems(locale: Locale = 'vi'): ConsentItem[] {
+  return locale === 'en' ? CONSENT_ITEMS_EN : CONSENT_ITEMS;
+}
+
+export function getTermsDocument(locale: Locale = 'vi'): LegalDoc {
+  return locale === 'en' ? TERMS_OF_USE_EN : TERMS_OF_USE;
+}
+
+export function getPrivacyDocument(locale: Locale = 'vi'): LegalDoc {
+  return locale === 'en' ? PRIVACY_POLICY_EN : PRIVACY_POLICY;
+}
+
+export function getCircular88Document(locale: Locale = 'vi'): LegalDoc {
+  return locale === 'en' ? CIRCULAR_88_NOTICE_EN : CIRCULAR_88_NOTICE;
+}
+
+export function getLegalDocs(locale: Locale = 'vi'): Record<LegalDocKey, LegalDoc> {
+  return locale === 'en' ? LEGAL_DOCS_EN : LEGAL_DOCS;
+}
+
+export function getLegalDoc(key: LegalDocKey, locale: Locale = 'vi'): LegalDoc {
+  return getLegalDocs(locale)[key];
+}

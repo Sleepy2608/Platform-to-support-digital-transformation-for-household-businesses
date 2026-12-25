@@ -7,10 +7,12 @@ import CurrentStockBalanceDashboard from '../../components/CurrentStockBalanceDa
 import { InventoryTransactionsView } from '../../components/InventoryTransactionsView';
 import { InventoryBookkeepingView } from '../../components/InventoryBookkeepingView';
 import { FeatureGate } from '../../components/FeatureGate';
+import { useI18n } from '@/app/lib/i18n';
 
 function EmployeeInventoryContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { tx } = useI18n();
 
   const currentTab = searchParams.get('tab') || 'balances';
 
@@ -28,10 +30,10 @@ function EmployeeInventoryContent() {
         <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-500 mb-1">
-              <Warehouse className="h-4 w-4 text-purple-600" /> Hệ thống kho hàng (Nhân viên)
+              <Warehouse className="h-4 w-4 text-purple-600" /> {tx('Hệ thống kho hàng (Nhân viên)', 'Inventory System (Employee)')}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight">
-              Tra cứu tồn kho & Sổ sách
+              {tx('Tra cứu tồn kho & Sổ sách', 'Stock Lookup & Ledgers')}
             </h1>
           </div>
 
@@ -46,7 +48,7 @@ function EmployeeInventoryContent() {
               }`}
             >
               <Warehouse className="h-4 w-4" />
-              Tồn kho hiện tại
+              {tx('Tồn kho hiện tại', 'Current Stock')}
             </button>
             <button
               type="button"
@@ -58,7 +60,7 @@ function EmployeeInventoryContent() {
               }`}
             >
               <History className="h-4 w-4" />
-              Lịch sử biến động
+              {tx('Lịch sử biến động', 'Stock Movements')}
             </button>
             <button
               type="button"
@@ -70,7 +72,7 @@ function EmployeeInventoryContent() {
               }`}
             >
               <BookOpen className="h-4 w-4" />
-              Sổ kho S2-HKD
+              {tx('Sổ kho S2-HKD', 'S2-HKD Ledger')}
             </button>
           </div>
         </div>
@@ -92,9 +94,10 @@ function EmployeeInventoryContent() {
 }
 
 export default function EmployeeCurrentStockPage() {
+  const { tx } = useI18n();
   return (
     <FeatureGate feature="INVENTORY_MANAGEMENT" fallback="locked">
-      <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Đang tải...</div>}>
+      <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">{tx('Đang tải...', 'Loading...')}</div>}>
         <EmployeeInventoryContent />
       </Suspense>
     </FeatureGate>

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CheckCircle, ShieldCheck, RefreshCw } from 'lucide-react';
+import { useI18n, type Locale } from '@/app/lib/i18n';
 
 interface PublicPlan {
   id: number;
@@ -47,6 +48,7 @@ const DEFAULT_PLANS: PublicPlan[] = [
 const ORDERED_CODES = ['FREE', 'BASIC', 'VIP'];
 
 export default function PricingPlans() {
+  const { locale, tx, intlLocale } = useI18n();
   const [plans, setPlans] = useState<PublicPlan[]>(DEFAULT_PLANS);
   const [loading, setLoading] = useState(true);
 
@@ -76,7 +78,8 @@ export default function PricingPlans() {
   if (loading) {
     return (
       <div className="flex h-48 items-center justify-center text-sm text-zinc-400">
-        <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Đang tải bảng giá...
+        <RefreshCw className="mr-2 h-4 w-4 animate-spin" />{' '}
+        {tx('Đang tải bảng giá...', 'Loading pricing plans...')}
       </div>
     );
   }
@@ -87,6 +90,8 @@ export default function PricingPlans() {
         const code = plan.planCode.toUpperCase();
         const featured = code === 'VIP';
         const isFree = code === 'FREE';
+        const displayName = getLocalizedPlanName(code, plan.planName, locale);
+        const displayDescription = getLocalizedPlanDescription(code, plan.description, locale);
 
         return (
           <article
@@ -101,31 +106,36 @@ export default function PricingPlans() {
             <div>
               {featured && (
                 <span className="mb-4 inline-block rounded-full bg-zinc-950 px-3.5 py-1 text-[10px] sm:text-xs font-black uppercase tracking-wider text-white shadow-xs">
-                  Đề xuất
+                  {tx('Đề xuất', 'Recommended')}
                 </span>
               )}
               <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
-                {code === 'VIP' ? 'Gói VIP' : plan.planName}
+                {displayName}
               </h3>
               <p className={`mt-1 min-h-10 text-xs sm:text-sm ${featured ? 'text-zinc-600' : 'text-zinc-400'}`}>
-                {plan.description || 'Gói dịch vụ dành cho hộ kinh doanh'}
+                {displayDescription}
               </p>
 
               <div className="mt-6">
                 <span className="text-3xl sm:text-4xl font-extrabold">
-                  {formatVnd(plan.monthlyPrice)}
+                  {formatVnd(plan.monthlyPrice, locale, intlLocale)}
                 </span>
-                <span className={`text-xs sm:text-sm ${featured ? 'text-zinc-600' : 'text-zinc-400'}`}> /tháng</span>
+                <span className={`text-xs sm:text-sm ${featured ? 'text-zinc-600' : 'text-zinc-400'}`}>
+                  {tx(' /tháng', ' /mo')}
+                </span>
               </div>
               
               <p className={`mt-2 text-xs ${featured ? 'text-zinc-500' : 'text-zinc-500'}`}>
                 {isFree
-                  ? 'Gói miễn phí vĩnh viễn'
-                  : `${formatVnd(plan.annualPrice)} khi thanh toán theo năm`}
+                  ? tx('Gói miễn phí vĩnh viễn', 'Free forever')
+                  : tx(
+                      `${formatVnd(plan.annualPrice, locale, intlLocale)} khi thanh toán theo năm`,
+                      `${formatVnd(plan.annualPrice, locale, intlLocale)} billed annually`,
+                    )}
               </p>
 
               <ul className={`mt-7 space-y-3.5 text-xs sm:text-sm font-medium ${featured ? 'text-zinc-800' : 'text-zinc-200'}`}>
-                {featuresFor(code).map((feature) => (
+                {featuresFor(code, locale).map((feature) => (
                   <li key={feature} className="flex items-center gap-3">
                     {featured ? (
                       <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 text-zinc-950" />
@@ -146,7 +156,7 @@ export default function PricingPlans() {
                   : 'border border-zinc-600 bg-zinc-800 text-white hover:bg-zinc-700'
               }`}
             >
-              Đăng ký {code === 'VIP' ? 'Gói VIP' : plan.planName}
+              {tx(`Đăng ký ${displayName}`, `Choose ${displayName}`)}
             </Link>
           </article>
         );
@@ -155,34 +165,80 @@ export default function PricingPlans() {
   );
 }
 
-function formatVnd(value: number) {
-  if (!value || value === 0) return '0đ';
-  return `${Number(value).toLocaleString('vi-VN')}đ`;
+function getLocalizedPlanName(code: string, rawName: string, locale: Locale): string {
+  if (locale === 'en') {
+    if (code === 'FREE') return 'Free Plan';
+    if (code === 'BASIC') return 'Basic Plan';
+    if (code === 'VIP') return 'VIP Plan';
+    return rawName;
+  }
+  return code === 'VIP' ? 'Gói VIP' : rawName;
 }
 
-function featuresFor(code: string) {
+function getLocalizedPlanDescription(
+  code: string,
+  rawDescription: string | undefined,
+  locale: Locale,
+): string {
+  if (locale === 'en') {
+    if (code === 'FREE') return 'Essential starter plan';
+    if (code === 'BASIC') return 'For growing household businesses';
+    if (code === 'VIP') return 'Full AI & automated accounting suite';
+    return rawDescription || 'Service plan for household businesses';
+  }
+  return rawDescription || 'Gói dịch vụ dành cho hộ kinh doanh';
+}
+
+function formatVnd(value: number, _locale: Locale, intlLocale: string) {
+  if (!value || value === 0) return '0đ';
+  const formatted = Number(value).toLocaleString(intlLocale);
+  return `${formatted}đ`;
+}
+
+function featuresFor(code: string, locale: Locale) {
   const c = code.toUpperCase();
   if (c === 'VIP') {
-    return [
-      'Tất cả tính năng của Gói Cơ Bản',
-      'Trợ lý AI thông minh (đọc đơn, phân tích)',
-      'Quản lý Sổ kế toán tự động',
-      'Không giới hạn số lượng khách hàng',
-    ];
+    return locale === 'en'
+      ? [
+          'All Basic Plan features',
+          'Smart AI Assistant (order parsing & insights)',
+          'Automated accounting ledgers',
+          'Unlimited customers',
+        ]
+      : [
+          'Tất cả tính năng của Gói Cơ Bản',
+          'Trợ lý AI thông minh (đọc đơn, phân tích)',
+          'Quản lý Sổ kế toán tự động',
+          'Không giới hạn số lượng khách hàng',
+        ];
   }
   if (c === 'BASIC') {
-    return [
-      'Tất cả tính năng của Gói Miễn Phí',
-      'Quản lý kho hàng & nhân viên',
-      'Quản lý công nợ & tạo báo cáo',
-      'Quản lý thuế',
-      'Quản lý nhiều khách hàng hơn',
-    ];
+    return locale === 'en'
+      ? [
+          'All Free Plan features',
+          'Inventory & staff management',
+          'Debt tracking & business reports',
+          'Tax management',
+          'Higher customer capacity',
+        ]
+      : [
+          'Tất cả tính năng của Gói Miễn Phí',
+          'Quản lý kho hàng & nhân viên',
+          'Quản lý công nợ & tạo báo cáo',
+          'Quản lý thuế',
+          'Quản lý nhiều khách hàng hơn',
+        ];
   }
   // FREE
-  return [
-    'Quản lý sản phẩm & danh mục',
-    'Quản lý đơn hàng',
-    'Quản lý khách hàng',
-  ];
+  return locale === 'en'
+    ? [
+        'Product & category management',
+        'Order management',
+        'Customer management',
+      ]
+    : [
+        'Quản lý sản phẩm & danh mục',
+        'Quản lý đơn hàng',
+        'Quản lý khách hàng',
+      ];
 }

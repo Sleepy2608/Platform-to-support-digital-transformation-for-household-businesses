@@ -11,7 +11,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import PolicyModal from './legal/PolicyModal';
-import { LEGAL_DOCS, type LegalDocKey } from '@/app/lib/legal-content';
+import { getLegalDoc, type LegalDocKey } from '@/app/lib/legal-content';
+import { useI18n } from '@/app/lib/i18n';
 
 interface TeamMember {
   name: string;
@@ -67,6 +68,7 @@ const TEAM_MEMBERS: TeamMember[] = [
 ];
 
 export default function Footer() {
+  const { locale, tx } = useI18n();
   const [activeDoc, setActiveDoc] = useState<LegalDocKey | null>(null);
 
   return (
@@ -88,15 +90,22 @@ export default function Footer() {
 
               <div className="space-y-2 text-sm text-zinc-300 font-medium leading-relaxed">
                 <p className="text-white font-semibold">
-                  © 2026 HBDT.DIGITAL. Phát triển bởi Nhóm HBDT Platform.
+                  {tx(
+                    '© 2026 HBDT.DIGITAL. Phát triển bởi Nhóm HBDT Platform.',
+                    '© 2026 HBDT.DIGITAL. Developed by HBDT Platform Team.',
+                  )}
                 </p>
                 <p className="text-zinc-400 text-xs">
-                  Bảo lưu mọi quyền theo giấy phép <span className="text-zinc-200 font-medium">MIT License</span>.
+                  {tx('Bảo lưu mọi quyền theo giấy phép', 'All rights reserved under the')}{' '}
+                  <span className="text-zinc-200 font-medium">MIT License</span>.
                 </p>
               </div>
 
               <p className="mt-3 text-xs text-zinc-400 leading-relaxed max-w-sm">
-                Nền tảng hỗ trợ chuyển đổi số toàn diện cho hộ kinh doanh cá thể: Bán hàng nhanh POS, Quản lý kho, Sổ sách kế toán Thông tư 88/2021/TT-BTC tích hợp Trợ lý AI.
+                {tx(
+                  'Nền tảng hỗ trợ chuyển đổi số toàn diện cho hộ kinh doanh cá thể: Bán hàng nhanh POS, Quản lý kho, Sổ sách kế toán Thông tư 88/2021/TT-BTC tích hợp Trợ lý AI.',
+                  'All-in-one digital transformation platform for household businesses: Fast POS, Inventory Management, Circular 88/2021/TT-BTC Accounting Ledgers, and AI Assistant.',
+                )}
               </p>
             </div>
 
@@ -107,7 +116,9 @@ export default function Footer() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                 </span>
-                <span className="font-medium text-emerald-400">Hệ thống đang hoạt động</span>
+                <span className="font-medium text-emerald-400">
+                  {tx('Hệ thống đang hoạt động', 'All systems operational')}
+                </span>
               </div>
             </div>
           </div>
@@ -117,7 +128,7 @@ export default function Footer() {
             <div className="flex items-center gap-2 mb-4">
               <Scale className="w-4 h-4 text-blue-400" />
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                Quy Chuẩn Pháp Lý
+                {tx('Quy Chuẩn Pháp Lý', 'Legal & Compliance')}
               </h3>
             </div>
             
@@ -129,7 +140,9 @@ export default function Footer() {
                   className="hover:text-white transition-colors duration-150 flex items-center gap-2 text-left cursor-pointer group"
                 >
                   <FileText className="w-3.5 h-3.5 text-zinc-400 group-hover:text-blue-400 transition-colors" />
-                  <span className="group-hover:underline">Điều khoản dịch vụ</span>
+                  <span className="group-hover:underline">
+                    {tx('Điều khoản dịch vụ', 'Terms of Service')}
+                  </span>
                 </button>
               </li>
               <li>
@@ -139,7 +152,9 @@ export default function Footer() {
                   className="hover:text-white transition-colors duration-150 flex items-center gap-2 text-left cursor-pointer group"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
-                  <span className="group-hover:underline">Chính sách bảo mật</span>
+                  <span className="group-hover:underline">
+                    {tx('Chính sách bảo mật', 'Privacy Policy')}
+                  </span>
                 </button>
               </li>
               <li>
@@ -149,19 +164,26 @@ export default function Footer() {
                   className="hover:text-white transition-colors duration-150 flex items-center gap-2 text-left cursor-pointer group"
                 >
                   <FileText className="w-3.5 h-3.5 text-zinc-400 group-hover:text-amber-400 transition-colors" />
-                  <span className="group-hover:underline">Thông tư 88/2021/TT-BTC</span>
+                  <span className="group-hover:underline">
+                    {tx('Thông tư 88/2021/TT-BTC', 'Circular 88/2021/TT-BTC')}
+                  </span>
                 </button>
               </li>
               <li>
                 <div className="flex items-center gap-2 text-zinc-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />
-                  <span>Bảo vệ DLCN (Nghị định 13/2023/NĐ-CP)</span>
+                  <span>
+                    {tx(
+                      'Bảo vệ DLCN (Nghị định 13/2023/NĐ-CP)',
+                      'Data Protection (Decree 13/2023/ND-CP)',
+                    )}
+                  </span>
                 </div>
               </li>
               <li>
                 <div className="flex items-center gap-2 text-zinc-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />
-                  <span>Giấy phép mã nguồn mở MIT</span>
+                  <span>{tx('Giấy phép mã nguồn mở MIT', 'MIT Open Source License')}</span>
                 </div>
               </li>
             </ul>
@@ -172,7 +194,7 @@ export default function Footer() {
             <div className="flex items-center gap-2 mb-4">
               <Users className="w-4 h-4 text-amber-400" />
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                Thông Tin Nhóm Phát Triển
+                {tx('Thông Tin Nhóm Phát Triển', 'Development Team')}
               </h3>
             </div>
 
@@ -185,7 +207,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800/60 transition-all duration-200 group cursor-pointer"
-                  title={`Xem GitHub của ${member.name}`}
+                  title={tx(`Xem GitHub của ${member.name}`, `View ${member.name}'s GitHub`)}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                     {/* GitHub Avatar */}
@@ -222,7 +244,10 @@ export default function Footer() {
         {/* SUB-FOOTER: BẢN QUYỀN CĂN GIỮA */}
         <div className="pt-6 text-center text-xs text-zinc-500">
           <p>
-            © 2026 HBDT.DIGITAL. Phát triển bởi Nhóm HBDT Platform. Giấy phép mã nguồn mở MIT.
+            {tx(
+              '© 2026 HBDT.DIGITAL. Phát triển bởi Nhóm HBDT Platform. Giấy phép mã nguồn mở MIT.',
+              '© 2026 HBDT.DIGITAL. Developed by HBDT Platform Team. MIT Open Source License.',
+            )}
           </p>
         </div>
       </div>
@@ -230,10 +255,10 @@ export default function Footer() {
       {/* POLICY MODAL: XEM ĐIỀU KHOẢN, CHÍNH SÁCH BẢO MẬT & TT88 */}
       <PolicyModal
         docKey={activeDoc}
-        doc={activeDoc ? LEGAL_DOCS[activeDoc] : null}
+        doc={activeDoc ? getLegalDoc(activeDoc, locale) : null}
         onClose={() => setActiveDoc(null)}
         onAccept={() => setActiveDoc(null)}
-        acceptLabel="Đã hiểu và đóng"
+        acceptLabel={tx('Đã hiểu và đóng', 'Got it & Close')}
       />
     </footer>
   );

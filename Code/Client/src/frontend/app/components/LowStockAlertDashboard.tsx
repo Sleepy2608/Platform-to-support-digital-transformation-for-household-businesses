@@ -16,6 +16,7 @@ import {
   validateMinimumStock,
   type LowStockSort,
 } from '../lib/lowStockViewModel';
+import { useI18n } from '../lib/i18n';
 
 type AlertStatus = 'ACTIVE' | 'RESOLVED';
 
@@ -50,12 +51,13 @@ interface NotificationEvent {
   content: string;
 }
 
-function formatQuantity(value: number | null | undefined) {
+function formatQuantity(value: number | null | undefined, intlLocale: string) {
   if (value === null || value === undefined) return '—';
-  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 }).format(value);
+  return new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 3 }).format(value);
 }
 
 export default function LowStockAlertDashboard({ canConfigure }: { canConfigure: boolean }) {
+  const { locale, tx, intlLocale } = useI18n();
   const [alerts, setAlerts] = useState<LowStockAlert[]>([]);
   const [thresholds, setThresholds] = useState<StockThreshold[]>([]);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
@@ -91,13 +93,15 @@ export default function LowStockAlertDashboard({ canConfigure }: { canConfigure:
     } catch (error) {
       setMessage({
         type: 'error',
-        text: error instanceof Error ? error.message : 'Không thể tải cảnh báo tồn kho',
+        text: error instanceof Error
+          ? error.message
+          : tx('Không thể tải cảnh báo tồn kho', 'Unable to load low stock alerts'),
       });
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [canConfigure]);
+  }, [canConfigure, tx]);
 
   useEffect(() => {
     const initialLoad = window.setTimeout(() => void loadData(), 0);
@@ -152,8 +156,8 @@ export default function LowStockAlertDashboard({ canConfigure }: { canConfigure:
     [alerts, thresholds],
   );
   const filteredAlerts = useMemo(
-    () => filterAndSortAlerts(alerts, query, sort),
-    [alerts, query, sort],
+    () => filterAndSortAlerts(alerts, query, sort, locale),
+    [alerts, query, sort, locale],
   );
   const alertPage = useMemo(
     () => paginate(filteredAlerts, page, 9),
@@ -162,7 +166,7 @@ export default function LowStockAlertDashboard({ canConfigure }: { canConfigure:
 
   const saveThreshold = async (productId: number) => {
     const raw = drafts[productId]?.trim();
-    const validation = validateMinimumStock(raw || '');
+    const validation = validateMinimumStock(raw || '', locale);
     if (!validation.valid || validation.value === null) {
       setMessage({ type: 'error', text: validation.message });
       return;
@@ -172,12 +176,17 @@ export default function LowStockAlertDashboard({ canConfigure }: { canConfigure:
       await apiClient.put(`/api/inventory/low-stock/thresholds/${productId}`, {
         minimumStock: validation.value,
       });
-      setMessage({ type: 'success', text: 'Đã cập nhật ngưỡng tồn kho.' });
+      setMessage({
+        type: 'success',
+        text: tx('Đã cập nhật ngưỡng tồn kho.', 'Minimum stock threshold updated.'),
+      });
       await loadData(true);
     } catch (error) {
       setMessage({
         type: 'error',
-        text: error instanceof Error ? error.message : 'Không thể cập nhật ngưỡng',
+        text: error instanceof Error
+          ? error.message
+          : tx('Không thể cập nhật ngưỡng', 'Unable to update threshold'),
       });
     } finally {
       setSavingId(null);
@@ -191,23 +200,26 @@ export default function LowStockAlertDashboard({ canConfigure }: { canConfigure:
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>
-              Cảnh báo tồn kho thấp
+              {tx('Cảnh báo tồn kho thấp', 'Low Stock Alerts')}
             </h1>
             <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-              Theo dõi sản phẩm sắp hết, thiết lập ngưỡng và chủ động lên kế hoạch nhập hàng
+              {tx(
+                'Theo dõi sản phẩm sắp hết, thiết lập ngưỡng và chủ động lên kế hoạch nhập hàng',
+                'Monitor low-stock items, set thresholds, and plan restocking',
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
-              Kho hàng
+              {tx('Kho hàng', 'Inventory')}
             </span>
             {canConfigure && (
               <Link href="/owner/products/stock-import/new" className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-slate-950 px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition hover:bg-slate-800 shadow-xs cursor-pointer">
-                <Warehouse className="h-4 w-4" /> Đi đến nhập kho
+                <Warehouse className="h-4 w-4" /> {tx('Đi đến nhập kho', 'Go to Stock-In')}
               </Link>
             )}
             <button onClick={() => void loadData()} disabled={refreshing} className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-700 transition hover:bg-slate-50 shadow-2xs disabled:opacity-60 cursor-pointer">
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Làm mới
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> {tx('Làm mới', 'Refresh')}
             </button>
           </div>
         </div>
@@ -219,38 +231,55 @@ export default function LowStockAlertDashboard({ canConfigure }: { canConfigure:
         )}
 
         <section className="grid gap-3 sm:grid-cols-3">
-          <SummaryCard icon={AlertTriangle} label="Cần nhập thêm" value={statistics.activeAlerts} tone="amber" />
-          <SummaryCard icon={PackageOpen} label="Sản phẩm theo dõi" value={statistics.trackedProducts} tone="blue" />
-          <SummaryCard icon={ShieldCheck} label="Đã cấu hình ngưỡng" value={canConfigure ? statistics.configuredProducts : 'Theo quyền Owner'} tone="emerald" />
+          <SummaryCard icon={AlertTriangle} label={tx('Cần nhập thêm', 'Needs Restock')} value={statistics.activeAlerts} tone="amber" />
+          <SummaryCard icon={PackageOpen} label={tx('Sản phẩm theo dõi', 'Tracked Products')} value={statistics.trackedProducts} tone="blue" />
+          <SummaryCard
+            icon={ShieldCheck}
+            label={tx('Đã cấu hình ngưỡng', 'Thresholds Set')}
+            value={canConfigure ? statistics.configuredProducts : tx('Theo quyền Owner', 'Owner only')}
+            tone="emerald"
+          />
         </section>
 
         {canConfigure && (
           <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
             <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
-              <h2 className="font-bold text-slate-900">Cấu hình ngưỡng theo sản phẩm</h2>
-              <p className="mt-1 text-xs text-slate-500">Cảnh báo xuất hiện khi tồn thực tế nhỏ hơn ngưỡng.</p>
+              <h2 className="font-bold text-slate-900">{tx('Cấu hình ngưỡng theo sản phẩm', 'Product Threshold Settings')}</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {tx('Cảnh báo xuất hiện khi tồn thực tế nhỏ hơn ngưỡng.', 'Alerts trigger when on-hand stock falls below the threshold.')}
+              </p>
             </div>
             {thresholds.length === 0 && !loading ? (
               <div className="flex flex-col items-center px-5 py-9 text-center">
                 <div className="mb-3 rounded-2xl bg-blue-50 p-3 text-blue-600"><PackageOpen className="h-6 w-6" /></div>
-                <p className="font-bold text-slate-900">Chưa có sản phẩm để cấu hình</p>
-                <p className="mt-1 max-w-md text-sm leading-6 text-slate-500">Tạo sản phẩm trước, sau đó bạn có thể đặt mức tồn kho tối thiểu ngay tại đây.</p>
+                <p className="font-bold text-slate-900">{tx('Chưa có sản phẩm để cấu hình', 'No products to configure')}</p>
+                <p className="mt-1 max-w-md text-sm leading-6 text-slate-500">
+                  {tx(
+                    'Tạo sản phẩm trước, sau đó bạn có thể đặt mức tồn kho tối thiểu ngay tại đây.',
+                    'Create products first, then set minimum stock thresholds here.',
+                  )}
+                </p>
                 <Link href="/owner/products" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800">
-                  <PackageOpen className="h-4 w-4" /> Quản lý sản phẩm
+                  <PackageOpen className="h-4 w-4" /> {tx('Quản lý sản phẩm', 'Manage Products')}
                 </Link>
               </div>
             ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] table-fixed text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                  <tr><th className="w-[29%] px-4 py-3 sm:px-5">Sản phẩm</th><th className="w-[15%] px-3 py-3">Tồn hiện tại</th><th className="w-[31%] px-3 py-3">Ngưỡng tối thiểu</th><th className="w-[25%] px-3 py-3">Trạng thái</th></tr>
+                  <tr>
+                    <th className="w-[29%] px-4 py-3 sm:px-5">{tx('Sản phẩm', 'Product')}</th>
+                    <th className="w-[15%] px-3 py-3">{tx('Tồn hiện tại', 'On Hand')}</th>
+                    <th className="w-[31%] px-3 py-3">{tx('Ngưỡng tối thiểu', 'Min Threshold')}</th>
+                    <th className="w-[25%] px-3 py-3">{tx('Trạng thái', 'Status')}</th>
+                  </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {thresholds.map((item) => (
                     <tr key={item.productId} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3 sm:px-5"><p className="truncate font-bold text-slate-900">{item.productName}</p><p className="text-xs text-slate-500">{item.productCode}</p></td>
-                      <td className="px-3 py-3 font-semibold">{formatQuantity(item.quantityOnHand)}</td>
-                      <td className="px-3 py-3"><div className="flex items-center gap-2"><input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={15} value={drafts[item.productId] ?? ''} onChange={(event) => { const nextValue = event.target.value; if (nextValue === '' || /^\d+$/.test(nextValue)) setDrafts((current) => ({ ...current, [item.productId]: nextValue })); }} placeholder="Chưa đặt" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-700" /><button aria-label={`Lưu ngưỡng cho ${item.productName}`} title="Lưu ngưỡng" onClick={() => void saveThreshold(item.productId)} disabled={savingId === item.productId} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white transition hover:bg-slate-700 disabled:opacity-60"><Save className="h-4 w-4" /></button></div></td>
+                      <td className="px-3 py-3 font-semibold">{formatQuantity(item.quantityOnHand, intlLocale)}</td>
+                      <td className="px-3 py-3"><div className="flex items-center gap-2"><input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={15} value={drafts[item.productId] ?? ''} onChange={(event) => { const nextValue = event.target.value; if (nextValue === '' || /^\d+$/.test(nextValue)) setDrafts((current) => ({ ...current, [item.productId]: nextValue })); }} placeholder={tx('Chưa đặt', 'Not set')} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-700" /><button aria-label={tx(`Lưu ngưỡng cho ${item.productName}`, `Save threshold for ${item.productName}`)} title={tx('Lưu ngưỡng', 'Save threshold')} onClick={() => void saveThreshold(item.productId)} disabled={savingId === item.productId} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white transition hover:bg-slate-700 disabled:opacity-60"><Save className="h-4 w-4" /></button></div></td>
                       <td className="px-3 py-3"><StatusBadge low={item.lowStock} configured={item.configured} /></td>
                     </tr>
                   ))}
@@ -264,21 +293,38 @@ export default function LowStockAlertDashboard({ canConfigure }: { canConfigure:
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="font-bold text-slate-900">Sản phẩm cần nhập thêm</h2>
+              <h2 className="font-bold text-slate-900">{tx('Sản phẩm cần nhập thêm', 'Products Needing Restock')}</h2>
             </div>
             <div className="flex min-w-0 flex-col gap-2 sm:flex-row lg:w-auto">
-              <label className="relative min-w-0 flex-1 lg:w-64"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Tìm mã hoặc tên sản phẩm" className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-slate-700" /></label>
-              <select value={sort} onChange={(event) => { setSort(event.target.value as LowStockSort); setPage(1); }} aria-label="Sắp xếp cảnh báo" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-slate-700">
-                <option value="URGENCY">Ưu tiên thiếu nhiều</option>
-                <option value="NEWEST">Mới phát hiện</option>
-                <option value="NAME">Tên sản phẩm</option>
+              <label className="relative min-w-0 flex-1 lg:w-64"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={tx('Tìm mã hoặc tên sản phẩm', 'Search by product code or name')} className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-slate-700" /></label>
+              <select value={sort} onChange={(event) => { setSort(event.target.value as LowStockSort); setPage(1); }} aria-label={tx('Sắp xếp cảnh báo', 'Sort alerts')} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-slate-700">
+                <option value="URGENCY">{tx('Ưu tiên thiếu nhiều', 'Most Urgent')}</option>
+                <option value="NEWEST">{tx('Mới phát hiện', 'Newest')}</option>
+                <option value="NAME">{tx('Tên sản phẩm', 'Product Name')}</option>
               </select>
             </div>
           </div>
           {loading ? (
-            <div className="p-12 text-center text-sm text-slate-500">Đang tải dữ liệu...</div>
+            <div className="p-12 text-center text-sm text-slate-500">{tx('Đang tải dữ liệu...', 'Loading data...')}</div>
           ) : filteredAlerts.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 p-12 text-center"><CheckCircle2 className="h-10 w-10 text-emerald-500" /><p className="font-bold text-slate-800">{query ? 'Không tìm thấy sản phẩm phù hợp' : 'Không có sản phẩm tồn kho thấp'}</p><p className="text-sm text-slate-500">{query ? 'Thử tìm bằng mã hoặc tên sản phẩm khác.' : 'Kho hiện đang ở mức an toàn.'}</p>{query && <button type="button" onClick={() => setQuery('')} className="mt-2 text-sm font-bold text-blue-700 hover:underline">Xóa bộ lọc</button>}</div>
+            <div className="flex flex-col items-center gap-2 p-12 text-center">
+              <CheckCircle2 className="h-10 w-10 text-emerald-500" />
+              <p className="font-bold text-slate-800">
+                {query
+                  ? tx('Không tìm thấy sản phẩm phù hợp', 'No matching products found')
+                  : tx('Không có sản phẩm tồn kho thấp', 'No low-stock products')}
+              </p>
+              <p className="text-sm text-slate-500">
+                {query
+                  ? tx('Thử tìm bằng mã hoặc tên sản phẩm khác.', 'Try searching with another code or name.')
+                  : tx('Kho hiện đang ở mức an toàn.', 'All stock levels are safe.')}
+              </p>
+              {query && (
+                <button type="button" onClick={() => setQuery('')} className="mt-2 text-sm font-bold text-blue-700 hover:underline">
+                  {tx('Xóa bộ lọc', 'Clear filters')}
+                </button>
+              )}
+            </div>
           ) : (
             <>
               <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -286,11 +332,15 @@ export default function LowStockAlertDashboard({ canConfigure }: { canConfigure:
               </div>
               {alertPage.pageCount > 1 && (
                 <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-slate-500">Hiển thị <span className="font-bold text-slate-800">{alertPage.from}–{alertPage.to}</span> trong {alertPage.totalItems} cảnh báo</p>
+                  <p className="text-slate-500">
+                    {tx('Hiển thị', 'Showing')}{' '}
+                    <span className="font-bold text-slate-800">{alertPage.from}–{alertPage.to}</span>{' '}
+                    {tx('trong', 'of')} {alertPage.totalItems} {tx('cảnh báo', 'alerts')}
+                  </p>
                   <div className="flex items-center gap-2">
-                    <button type="button" aria-label="Trang trước" disabled={alertPage.page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-                    <span className="min-w-20 text-center text-xs font-bold text-slate-600">Trang {alertPage.page}/{alertPage.pageCount}</span>
-                    <button type="button" aria-label="Trang sau" disabled={alertPage.page === alertPage.pageCount} onClick={() => setPage((current) => Math.min(alertPage.pageCount, current + 1))} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+                    <button type="button" aria-label={tx('Trang trước', 'Previous page')} disabled={alertPage.page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+                    <span className="min-w-20 text-center text-xs font-bold text-slate-600">{tx('Trang', 'Page')} {alertPage.page}/{alertPage.pageCount}</span>
+                    <button type="button" aria-label={tx('Trang sau', 'Next page')} disabled={alertPage.page === alertPage.pageCount} onClick={() => setPage((current) => Math.min(alertPage.pageCount, current + 1))} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
                   </div>
                 </div>
               )}
@@ -308,14 +358,53 @@ function SummaryCard({ icon: Icon, label, value, tone }: { icon: typeof AlertTri
 }
 
 function StatusBadge({ low, configured }: { low: boolean; configured: boolean }) {
-  if (!configured) return <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">Chưa cấu hình</span>;
-  return low ? <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-700">Cần nhập hàng</span> : <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700">An toàn</span>;
+  const { tx } = useI18n();
+  if (!configured) return <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">{tx('Chưa cấu hình', 'Not Set')}</span>;
+  return low
+    ? <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-700">{tx('Cần nhập hàng', 'Needs Restock')}</span>
+    : <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700">{tx('An toàn', 'Safe')}</span>;
 }
 
 function AlertCard({ alert, canConfigure }: { alert: LowStockAlert; canConfigure: boolean }) {
+  const { tx, intlLocale } = useI18n();
   const active = alert.status === 'ACTIVE';
   const severity = stockSeverity(alert);
-  const severityText = severity === 'CRITICAL' ? 'Rất thấp' : severity === 'HIGH' ? 'Sắp hết' : severity === 'LOW' ? 'Dưới ngưỡng' : 'Đã xử lý';
+  const severityText = severity === 'CRITICAL'
+    ? tx('Rất thấp', 'Critical')
+    : severity === 'HIGH'
+    ? tx('Sắp hết', 'High')
+    : severity === 'LOW'
+    ? tx('Dưới ngưỡng', 'Low')
+    : tx('Đã xử lý', 'Resolved');
   const severityClass = severity === 'CRITICAL' ? 'bg-red-100 text-red-700' : severity === 'HIGH' ? 'bg-orange-100 text-orange-700' : severity === 'LOW' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
-  return <article className={`rounded-xl border p-4 ${active ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50'}`}><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-black text-slate-900">{alert.productName}</p><p className="text-xs font-semibold text-slate-500">{alert.productCode}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black ${severityClass}`}>{severityText}</span></div><div className="mt-4 grid grid-cols-3 gap-2"><div className="rounded-lg bg-white p-3"><p className="text-[11px] text-slate-500">Tồn hiện tại</p><p className="mt-1 text-lg font-black text-red-700">{formatQuantity(alert.quantityOnHand)}</p></div><div className="rounded-lg bg-white p-3"><p className="text-[11px] text-slate-500">Ngưỡng</p><p className="mt-1 text-lg font-black text-slate-900">{formatQuantity(alert.minimumStock)}</p></div><div className="rounded-lg bg-white p-3"><p className="text-[11px] text-slate-500">Thiếu</p><p className="mt-1 text-lg font-black text-amber-700">{formatQuantity(shortageAmount(alert))}</p></div></div>{active && canConfigure && <Link href="/owner/products" className="mt-3 inline-flex text-xs font-bold text-blue-700 hover:underline">Nhập thêm hàng →</Link>}</article>;
+  return (
+    <article className={`rounded-xl border p-4 ${active ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50'}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-black text-slate-900">{alert.productName}</p>
+          <p className="text-xs font-semibold text-slate-500">{alert.productCode}</p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black ${severityClass}`}>{severityText}</span>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="rounded-lg bg-white p-3">
+          <p className="text-[11px] text-slate-500">{tx('Tồn hiện tại', 'On Hand')}</p>
+          <p className="mt-1 text-lg font-black text-red-700">{formatQuantity(alert.quantityOnHand, intlLocale)}</p>
+        </div>
+        <div className="rounded-lg bg-white p-3">
+          <p className="text-[11px] text-slate-500">{tx('Ngưỡng', 'Min')}</p>
+          <p className="mt-1 text-lg font-black text-slate-900">{formatQuantity(alert.minimumStock, intlLocale)}</p>
+        </div>
+        <div className="rounded-lg bg-white p-3">
+          <p className="text-[11px] text-slate-500">{tx('Thiếu', 'Short')}</p>
+          <p className="mt-1 text-lg font-black text-amber-700">{formatQuantity(shortageAmount(alert), intlLocale)}</p>
+        </div>
+      </div>
+      {active && canConfigure && (
+        <Link href="/owner/products" className="mt-3 inline-flex text-xs font-bold text-blue-700 hover:underline">
+          {tx('Nhập thêm hàng →', 'Restock now →')}
+        </Link>
+      )}
+    </article>
+  );
 }

@@ -2,6 +2,7 @@
 
 import React, { forwardRef } from 'react';
 import { Search, X, Package, Plus, Check, AlertTriangle, RefreshCw, AlertCircle } from 'lucide-react';
+import { useI18n } from '@/app/lib/i18n';
 import { FastSalesCategory, FastSalesProduct } from './FastSalesTypes';
 
 interface FastSalesProductCatalogProps {
@@ -35,6 +36,8 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
     },
     ref
   ) {
+    const { tx, intlLocale } = useI18n();
+
     return (
       <div className="flex flex-col gap-4">
         {/* Search Input & Category Filters Box */}
@@ -47,7 +50,10 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
               type="text"
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Tìm tức thời theo tên hoặc mã SP / SKU... (Phím tắt: F2 hoặc /)"
+              placeholder={tx(
+                'Tìm tức thời theo tên hoặc mã SP / SKU... (Phím tắt: F2 hoặc /)',
+                'Search by product name or SKU... (Shortcut: F2 or /)'
+              )}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-10 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-400 focus:bg-white focus:ring-2 focus:ring-slate-900/5 transition-all"
             />
             {searchTerm && (
@@ -55,7 +61,7 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
                 type="button"
                 onClick={() => onSearchChange('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-md"
-                title="Xóa tìm kiếm (Esc)"
+                title={tx('Xóa tìm kiếm (Esc)', 'Clear search (Esc)')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -116,7 +122,9 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
                 <AlertCircle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Không thể tải danh sách sản phẩm</h3>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {tx('Không thể tải danh sách sản phẩm', 'Unable to load product list')}
+                </h3>
                 <p className="text-xs text-slate-500 mt-1 max-w-sm">{error}</p>
               </div>
               {onRetry && (
@@ -126,7 +134,7 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
                   className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Thử lại</span>
+                  <span>{tx('Thử lại', 'Retry')}</span>
                 </button>
               )}
             </div>
@@ -134,9 +142,14 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
             /* Empty State */
             <div className="bg-white rounded-2xl p-8 border border-slate-200/80 shadow-2xs flex flex-col items-center justify-center text-center">
               <Package className="w-12 h-12 text-slate-300 stroke-1 mb-3" />
-              <h3 className="text-sm font-bold text-slate-700">Không tìm thấy sản phẩm</h3>
+              <h3 className="text-sm font-bold text-slate-700">
+                {tx('Không tìm thấy sản phẩm', 'No products found')}
+              </h3>
               <p className="text-xs text-slate-400 mt-1 max-w-xs">
-                Thử tìm với tên hoặc mã sản phẩm khác hoặc chọn danh mục khác.
+                {tx(
+                  'Thử tìm với tên hoặc mã sản phẩm khác hoặc chọn danh mục khác.',
+                  'Try another product name, SKU, or category.'
+                )}
               </p>
             </div>
           ) : (
@@ -166,11 +179,11 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
                         </span>
                         {isOutOfStock ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-red-700 bg-red-100 px-2 py-0.5 rounded-full border border-red-200">
-                            <AlertTriangle className="w-3 h-3" /> Hết hàng
+                            <AlertTriangle className="w-3 h-3" /> {tx('Hết hàng', 'Out of stock')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
-                            Tồn: {Number(p.quantityOnHand || 0).toLocaleString('vi-VN')} {p.unitName}
+                            {tx('Tồn:', 'Stock:')} {Number(p.quantityOnHand || 0).toLocaleString(intlLocale)} {p.unitName}
                           </span>
                         )}
                       </div>
@@ -184,10 +197,12 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
                     {/* Price & Add Action Row */}
                     <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block whitespace-nowrap">Giá bán</span>
+                        <span className="text-[10px] uppercase font-bold text-slate-400 block whitespace-nowrap">
+                          {tx('Giá bán', 'Price')}
+                        </span>
                         <div className="flex flex-nowrap items-baseline gap-1 min-w-0">
                           <span className="text-base font-black text-emerald-700 whitespace-nowrap">
-                            {Number(p.salePrice || 0).toLocaleString('vi-VN')} ₫
+                            {Number(p.salePrice || 0).toLocaleString(intlLocale)} ₫
                           </span>
                           <span className="text-xs text-slate-500 font-medium truncate">/{p.unitName}</span>
                         </div>
@@ -203,17 +218,17 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
                         }}
                         title={
                           isOutOfStock
-                            ? 'Sản phẩm đã hết hàng'
+                            ? tx('Sản phẩm đã hết hàng', 'Product is out of stock')
                             : inCartCount > 0
-                            ? `Đã chọn ${inCartCount} ${p.unitName}`
-                            : 'Thêm vào giỏ hàng'
+                            ? tx(`Đã chọn ${inCartCount} ${p.unitName}`, `Selected ${inCartCount} ${p.unitName}`)
+                            : tx('Thêm vào giỏ hàng', 'Add to cart')
                         }
                         aria-label={
                           isOutOfStock
-                            ? 'Sản phẩm đã hết hàng'
+                            ? tx('Sản phẩm đã hết hàng', 'Product is out of stock')
                             : inCartCount > 0
-                            ? `Đã chọn ${inCartCount} ${p.unitName}`
-                            : 'Thêm vào giỏ hàng'
+                            ? tx(`Đã chọn ${inCartCount} ${p.unitName}`, `Selected ${inCartCount} ${p.unitName}`)
+                            : tx('Thêm vào giỏ hàng', 'Add to cart')
                         }
                         className={`relative shrink-0 flex items-center justify-center rounded-xl transition-all ${
                           isOutOfStock
@@ -224,7 +239,7 @@ export const FastSalesProductCatalog = forwardRef<HTMLInputElement, FastSalesPro
                         }`}
                       >
                         {isOutOfStock ? (
-                          <span className="text-[10px] font-bold whitespace-nowrap">Hết hàng</span>
+                          <span className="text-[10px] font-bold whitespace-nowrap">{tx('Hết hàng', 'Sold out')}</span>
                         ) : inCartCount > 0 ? (
                           <>
                             <Check className="w-4 h-4" />

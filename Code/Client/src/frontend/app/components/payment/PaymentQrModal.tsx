@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { downloadQrImage } from '@/app/lib/qrDownload';
 import { apiClient } from '@/app/lib/apiClient';
+import { useI18n } from '@/app/lib/i18n';
 
 interface ValidateCouponResponse {
   valid: boolean;
@@ -85,6 +86,7 @@ export default function PaymentQrModal({
   onClose,
   onConfirm,
 }: PaymentQrModalProps) {
+  const { tx, intlLocale } = useI18n();
   const [copiedAccountNumber, setCopiedAccountNumber] = useState(false);
   const [copiedTransferSyntax, setCopiedTransferSyntax] = useState(false);
   const [copiedAmount, setCopiedAmount] = useState(false);
@@ -163,7 +165,10 @@ export default function PaymentQrModal({
             return;
           }
           if (status.status === 'EXPIRED') {
-            setPaymentFailedMsg('Phiên thanh toán đã hết hạn. Hãy áp dụng lại mã giảm giá để lấy mã chuyển khoản mới.');
+            setPaymentFailedMsg(tx(
+              'Phiên thanh toán đã hết hạn. Hãy áp dụng lại mã giảm giá để lấy mã chuyển khoản mới.',
+              'Payment session expired. Please re-apply the coupon to get a new transfer code.'
+            ));
             return;
           }
         } else {
@@ -222,11 +227,14 @@ export default function PaymentQrModal({
   const handleApplyCoupon = async () => {
     const rawKey = inputKey.replace(/[^a-zA-Z0-9]/g, '').trim();
     if (!rawKey) {
-      setCouponError('Vui lòng nhập mã giảm giá');
+      setCouponError(tx('Vui lòng nhập mã giảm giá', 'Please enter a coupon code'));
       return;
     }
     if (rawKey.length !== 20) {
-      setCouponError('Mã giảm giá phải gồm đúng 20 ký tự chữ và số');
+      setCouponError(tx(
+        'Mã giảm giá phải gồm đúng 20 ký tự chữ và số',
+        'Coupon code must be exactly 20 alphanumeric characters'
+      ));
       return;
     }
 
@@ -245,13 +253,15 @@ export default function PaymentQrModal({
         }
         setCouponQuote(res);
         setAppliedKey(rawKey);
-        setCouponSuccessMsg(res.message || 'Áp dụng mã giảm giá thành công!');
+        setCouponSuccessMsg(res.message || tx('Áp dụng mã giảm giá thành công!', 'Coupon applied successfully!'));
         setPaymentFailedMsg(null);
       } else {
-        setCouponError(res?.message || 'Mã giảm giá không hợp lệ.');
+        setCouponError(res?.message || tx('Mã giảm giá không hợp lệ.', 'Invalid coupon code.'));
       }
     } catch (err: unknown) {
-      setCouponError(err instanceof Error ? err.message : 'Không thể xác thực mã giảm giá. Vui lòng thử lại.');
+      setCouponError(err instanceof Error
+        ? err.message
+        : tx('Không thể xác thực mã giảm giá. Vui lòng thử lại.', 'Unable to validate coupon. Please try again.'));
     } finally {
       setValidatingKey(false);
     }
@@ -281,8 +291,14 @@ export default function PaymentQrModal({
             triggerSuccessRedirect();
           } else {
             setPaymentFailedMsg(status.status === 'EXPIRED'
-              ? 'Phiên thanh toán đã hết hạn. Hãy áp dụng lại mã giảm giá để lấy mã chuyển khoản mới.'
-              : 'Chưa nhận được khoản chuyển đúng số tiền. Vui lòng kiểm tra lại sau.');
+              ? tx(
+                  'Phiên thanh toán đã hết hạn. Hãy áp dụng lại mã giảm giá để lấy mã chuyển khoản mới.',
+                  'Payment session expired. Please re-apply the coupon to get a new transfer code.'
+                )
+              : tx(
+                  'Chưa nhận được khoản chuyển đúng số tiền. Vui lòng kiểm tra lại sau.',
+                  'Matching transfer amount not received yet. Please check again shortly.'
+                ));
           }
           return;
         }
@@ -294,11 +310,16 @@ export default function PaymentQrModal({
             return;
           }
         }
-        setPaymentFailedMsg(
-          `Hệ thống chưa nhận được thông báo biến động số dư từ SePay cho khoản tiền ${effectiveAmount.toLocaleString('vi-VN')}đ. Ngân hàng có thể mất từ 5 đến 30 giây để xử lý chuyển khoản. Vui lòng bấm thử lại sau giây lát hoặc sử dụng mã giảm giá.`
-        );
+        const formattedAmt = effectiveAmount.toLocaleString(intlLocale);
+        setPaymentFailedMsg(tx(
+          `Hệ thống chưa nhận được thông báo biến động số dư từ SePay cho khoản tiền ${formattedAmt}đ. Ngân hàng có thể mất từ 5 đến 30 giây để xử lý chuyển khoản. Vui lòng bấm thử lại sau giây lát hoặc sử dụng mã giảm giá.`,
+          `No SePay balance notification has been received yet for ${formattedAmt} VND. Bank transfers can take 5–30 seconds to process. Please try again shortly or apply a coupon.`
+        ));
       } catch {
-        setPaymentFailedMsg('Không thể kết nối đến máy chủ để kiểm tra trạng thái thanh toán. Vui lòng thử lại sau.');
+        setPaymentFailedMsg(tx(
+          'Không thể kết nối đến máy chủ để kiểm tra trạng thái thanh toán. Vui lòng thử lại sau.',
+          'Unable to connect to the server to check payment status. Please try again later.'
+        ));
       } finally {
         setCheckingPayment(false);
       }
@@ -340,7 +361,7 @@ export default function PaymentQrModal({
                   type="button"
                   onClick={handleModalClose}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                  aria-label="Đóng modal thanh toán"
+                  aria-label={tx('Đóng modal thanh toán', 'Close payment modal')}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -365,7 +386,7 @@ export default function PaymentQrModal({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-amber-900 font-bold text-xs">
                         <KeyRound className="w-4 h-4 text-amber-600" />
-                        <span>Áp dụng mã ưu đãi</span>
+                        <span>{tx('Áp dụng mã ưu đãi', 'Apply Promo Code')}</span>
                       </div>
                       {appliedKey && (
                         <button
@@ -373,7 +394,7 @@ export default function PaymentQrModal({
                           onClick={handleRemoveCoupon}
                           className="text-[11px] text-rose-600 hover:text-rose-700 font-bold underline cursor-pointer"
                         >
-                          Hủy áp dụng
+                          {tx('Hủy áp dụng', 'Remove')}
                         </button>
                       )}
                     </div>
@@ -389,7 +410,7 @@ export default function PaymentQrModal({
                               setInputKey(e.target.value);
                               if (couponError) setCouponError(null);
                             }}
-                            placeholder="Nhập mã..."
+                            placeholder={tx('Nhập mã...', 'Enter code...')}
                             className="flex-1 font-mono tracking-wider text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition placeholder:text-slate-400 placeholder:font-sans placeholder:tracking-normal"
                           />
                           <button
@@ -403,7 +424,7 @@ export default function PaymentQrModal({
                             ) : (
                               <Sparkles className="w-3.5 h-3.5" />
                             )}
-                            <span>{validatingKey ? 'Đang kiểm tra...' : 'Áp dụng'}</span>
+                            <span>{validatingKey ? tx('Đang kiểm tra...', 'Checking...') : tx('Áp dụng', 'Apply')}</span>
                           </button>
                         </div>
                         {couponError && (
@@ -418,11 +439,11 @@ export default function PaymentQrModal({
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                         <div>
                           <p className="font-bold text-emerald-950">
-                            {couponSuccessMsg || 'Đã áp dụng mã giảm giá thành công!'}
+                            {couponSuccessMsg || tx('Đã áp dụng mã giảm giá thành công!', 'Coupon applied successfully!')}
                           </p>
                           <p className="text-[11px] text-emerald-700 mt-0.5">
-                            Mã <span className="font-mono font-bold tracking-wider">{appliedKey}</span>
-                            {' · '}Giảm {couponQuote?.discountPercent}% · Cần trả {effectiveAmount.toLocaleString('vi-VN')}đ
+                            {tx('Mã', 'Code')} <span className="font-mono font-bold tracking-wider">{appliedKey}</span>
+                            {' · '}{tx('Giảm', 'Off')} {couponQuote?.discountPercent}% · {tx('Cần trả', 'Due')} {effectiveAmount.toLocaleString(intlLocale)}{tx('đ', ' VND')}
                           </p>
                         </div>
                       </div>
@@ -436,16 +457,21 @@ export default function PaymentQrModal({
                         <Sparkles className="w-6 h-6" />
                       </div>
                       <div>
-                        <h4 className="font-extrabold text-base text-white">Thanh toán miễn phí bằng mã giảm giá</h4>
+                        <h4 className="font-extrabold text-base text-white">
+                          {tx('Thanh toán miễn phí bằng mã giảm giá', 'Free activation via coupon')}
+                        </h4>
                         <p className="text-xs text-slate-300 mt-1 max-w-sm mx-auto">
-                          Bạn không cần quét mã chuyển khoản. Vui lòng bấm nút bên dưới để hoàn tất kích hoạt gói dịch vụ ngay lập tức.
+                          {tx(
+                            'Bạn không cần quét mã chuyển khoản. Vui lòng bấm nút bên dưới để hoàn tất kích hoạt gói dịch vụ ngay lập tức.',
+                            'No bank transfer is required. Click the button below to activate your subscription immediately.'
+                          )}
                         </p>
                       </div>
                       <div className="pt-2 border-t border-slate-800 flex justify-between items-center text-xs px-2">
-                        <span className="text-slate-400">Số tiền cần thanh toán:</span>
+                        <span className="text-slate-400">{tx('Số tiền cần thanh toán:', 'Amount due:')}</span>
                         <div className="flex items-baseline gap-2">
-                          <span className="line-through text-slate-500 font-mono">{amount.toLocaleString('vi-VN')}đ</span>
-                          <span className="text-xl font-black text-emerald-400">0đ</span>
+                          <span className="line-through text-slate-500 font-mono">{amount.toLocaleString(intlLocale)}{tx('đ', ' VND')}</span>
+                          <span className="text-xl font-black text-emerald-400">0{tx('đ', ' VND')}</span>
                         </div>
                       </div>
                     </div>
@@ -455,8 +481,15 @@ export default function PaymentQrModal({
                       <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 text-amber-900 text-xs">
                         <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                         <div>
-                          <p className="font-bold text-sm text-amber-950 mb-1">Yêu cầu thanh toán chuyển khoản</p>
-                          <p className="leading-relaxed">Vui lòng quét mã QR hoặc chuyển khoản theo thông tin dưới đây, sau đó bấm xác nhận thanh toán.</p>
+                          <p className="font-bold text-sm text-amber-950 mb-1">
+                            {tx('Yêu cầu thanh toán chuyển khoản', 'Bank transfer required')}
+                          </p>
+                          <p className="leading-relaxed">
+                            {tx(
+                              'Vui lòng quét mã QR hoặc chuyển khoản theo thông tin dưới đây, sau đó bấm xác nhận thanh toán.',
+                              'Please scan the QR code or transfer using the details below, then click confirm payment.'
+                            )}
+                          </p>
                         </div>
                       </div>
 
@@ -467,13 +500,13 @@ export default function PaymentQrModal({
                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                           </span>
-                          <span>Hệ thống sẽ xác nhận tự động thanh toán...</span>
+                          <span>{tx('Hệ thống sẽ xác nhận tự động thanh toán...', 'Waiting for automatic payment confirmation...')}</span>
                         </div>
                       )}
                       {autoDetected && (
                         <div className="flex items-center justify-center gap-2 py-2.5 px-3 bg-emerald-100 border border-emerald-300 rounded-xl text-xs font-semibold text-emerald-900 animate-bounce">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                          <span>Xác nhận thanh toán thành công! Đang tự động làm mới...</span>
+                          <span>{tx('Xác nhận thanh toán thành công! Đang tự động làm mới...', 'Payment confirmed! Refreshing automatically...')}</span>
                         </div>
                       )}
 
@@ -490,7 +523,7 @@ export default function PaymentQrModal({
                                 : 'text-slate-400 hover:text-white'
                             }`}
                           >
-                            Mã QR gốc
+                            {tx('Mã QR gốc', 'Static QR')}
                           </button>
                           <button
                             type="button"
@@ -501,15 +534,15 @@ export default function PaymentQrModal({
                                 : 'text-slate-400 hover:text-white'
                             }`}
                           >
-                            VietQR tự điền tiền
+                            {tx('VietQR tự điền tiền', 'Auto-fill VietQR')}
                           </button>
                         </div>
 
                         <p className="text-[11px] text-slate-400 mb-3">
                           {qrMode === 'static' ? (
-                            <span>Mã QR chính chủ VietinBank <strong>(NGUYEN LE HUY TAM)</strong></span>
+                            <span>{tx('Mã QR chính chủ VietinBank', 'Official VietinBank QR')} <strong>(NGUYEN LE HUY TAM)</strong></span>
                           ) : (
-                            <span>Mã VietQR động tự động nhúng số tiền và cú pháp chuyển khoản</span>
+                            <span>{tx('Mã VietQR động tự động nhúng số tiền và cú pháp chuyển khoản', 'Dynamic VietQR pre-filled with amount and transfer syntax')}</span>
                           )}
                         </p>
 
@@ -517,7 +550,7 @@ export default function PaymentQrModal({
                           <img
                             key={currentQrUrl}
                             src={currentQrUrl}
-                            alt="Mã QR chuyển khoản"
+                            alt={tx('Mã QR chuyển khoản', 'Bank transfer QR code')}
                             className="w-64 h-64 object-contain rounded-xl"
                             onError={(e) => {
                               const target = e.currentTarget as HTMLImageElement;
@@ -530,13 +563,13 @@ export default function PaymentQrModal({
 
                         <div className="mt-3.5 flex flex-col sm:flex-row items-center justify-center gap-3">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs text-slate-400 font-medium">Số tiền:</span>
-                            <span className="text-xl font-black text-amber-400">{effectiveAmount.toLocaleString('vi-VN')}đ</span>
+                            <span className="text-xs text-slate-400 font-medium">{tx('Số tiền:', 'Amount:')}</span>
+                            <span className="text-xl font-black text-amber-400">{effectiveAmount.toLocaleString(intlLocale)}{tx('đ', ' VND')}</span>
                             <button
                               type="button"
                               onClick={() => copyValue(effectiveAmount.toString(), 'amount')}
                               className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition"
-                              title="Sao chép số tiền"
+                              title={tx('Sao chép số tiền', 'Copy amount')}
                             >
                               {copiedAmount ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                             </button>
@@ -546,10 +579,10 @@ export default function PaymentQrModal({
                             onClick={handleDownloadQr}
                             disabled={downloading}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-xl border border-white/20 transition cursor-pointer active:scale-95 disabled:opacity-50"
-                            title="Tải ảnh mã QR về máy"
+                            title={tx('Tải ảnh mã QR về máy', 'Download QR code image')}
                           >
                             {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5 text-amber-400" />}
-                            <span>{downloading ? 'Đang tải...' : 'Tải mã QR'}</span>
+                            <span>{downloading ? tx('Đang tải...', 'Downloading...') : tx('Tải mã QR', 'Download QR')}</span>
                           </button>
                         </div>
                       </div>
@@ -557,27 +590,27 @@ export default function PaymentQrModal({
                       {/* Bank Info */}
                       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
                         <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                          <span className="text-slate-500 font-medium">Ngân hàng:</span>
+                          <span className="text-slate-500 font-medium">{tx('Ngân hàng:', 'Bank:')}</span>
                           <span className="font-bold text-slate-900">VietinBank</span>
                         </div>
                         <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                          <span className="text-slate-500 font-medium">Số tài khoản:</span>
+                          <span className="text-slate-500 font-medium">{tx('Số tài khoản:', 'Account Number:')}</span>
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-bold text-slate-900 text-sm">107882760609</span>
-                            <button type="button" onClick={() => copyValue('107882760609', 'account')} className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200" title="Sao chép số tài khoản">
+                            <button type="button" onClick={() => copyValue('107882760609', 'account')} className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200" title={tx('Sao chép số tài khoản', 'Copy account number')}>
                               {copiedAccountNumber ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                             </button>
                           </div>
                         </div>
                         <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                          <span className="text-slate-500 font-medium">Chủ tài khoản:</span>
+                          <span className="text-slate-500 font-medium">{tx('Chủ tài khoản:', 'Account Holder:')}</span>
                           <span className="font-bold text-slate-900">NGUYEN LE HUY TAM</span>
                         </div>
                         <div className="flex justify-between items-center">
-                          <span className="text-slate-500 font-medium">Nội dung chuyển khoản:</span>
+                          <span className="text-slate-500 font-medium">{tx('Nội dung chuyển khoản:', 'Transfer Content:')}</span>
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">{transferSyntax}</span>
-                            <button type="button" onClick={() => copyValue(transferSyntax, 'syntax')} className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200" title="Sao chép nội dung chuyển khoản">
+                            <button type="button" onClick={() => copyValue(transferSyntax, 'syntax')} className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200" title={tx('Sao chép nội dung chuyển khoản', 'Copy transfer content')}>
                               {copiedTransferSyntax ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                             </button>
                           </div>
@@ -590,7 +623,11 @@ export default function PaymentQrModal({
                     <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-2.5 text-amber-900 text-xs">
                       <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                       <div>
-                        <span className="font-bold">Đã hết 10 phút chờ tự động:</span> Nếu bạn đã chuyển khoản thành công, ngân hàng có thể mất thêm thời gian đối soát. Bạn có thể bấm nút bên dưới để kiểm tra lại ngay hoặc liên hệ quản trị viên.
+                        <span className="font-bold">{tx('Đã hết 10 phút chờ tự động:', '10-minute auto-check timed out:')}</span>{' '}
+                        {tx(
+                          'Nếu bạn đã chuyển khoản thành công, ngân hàng có thể mất thêm thời gian đối soát. Bạn có thể bấm nút bên dưới để kiểm tra lại ngay hoặc liên hệ quản trị viên.',
+                          'If you already completed the transfer, bank settlement may take a little longer. Click the button below to check again or contact support.'
+                        )}
                       </div>
                     </div>
                   )}
@@ -603,7 +640,9 @@ export default function PaymentQrModal({
                     >
                       <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                       <div className="space-y-0.5">
-                        <h5 className="font-bold text-sm text-rose-900">Thanh toán chưa hoàn tất</h5>
+                        <h5 className="font-bold text-sm text-rose-900">
+                          {tx('Thanh toán chưa hoàn tất', 'Payment incomplete')}
+                        </h5>
                         <p className="text-xs text-rose-700 leading-relaxed">
                           {paymentFailedMsg || error}
                         </p>
@@ -628,12 +667,12 @@ export default function PaymentQrModal({
                       <CheckCircle2 className="w-5 h-5" />
                     )}
                     {loading
-                      ? 'Đang xử lý kích hoạt...'
+                      ? tx('Đang xử lý kích hoạt...', 'Activating...')
                       : checkingPayment
-                        ? 'Đang kiểm tra biến động số dư...'
+                        ? tx('Đang kiểm tra biến động số dư...', 'Checking transaction...')
                         : effectiveAmount === 0
-                          ? 'Xác nhận kích hoạt ngay (0đ)'
-                          : 'Kiểm tra giao dịch / Xác nhận'}
+                          ? tx('Xác nhận kích hoạt ngay (0đ)', 'Confirm & Activate Now (0 VND)')
+                          : tx('Kiểm tra giao dịch / Xác nhận', 'Check Payment / Confirm')}
                   </button>
                 </>
               )}

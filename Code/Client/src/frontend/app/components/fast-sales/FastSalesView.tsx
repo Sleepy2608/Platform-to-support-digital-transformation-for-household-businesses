@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { apiClient } from '@/app/lib/apiClient';
+import { useI18n } from '@/app/lib/i18n';
 import { useDebounce } from '@/app/lib/useDebounce';
 import {
   FastSalesCartItem,
@@ -60,6 +61,7 @@ interface SalesOrderResponse {
 }
 
 export function FastSalesView() {
+  const { tx, intlLocale } = useI18n();
   // Search and Product State
   const [products, setProducts] = useState<FastSalesProduct[]>([]);
   const [categories, setCategories] = useState<FastSalesCategory[]>([{ id: 0, name: 'Tất cả' }]);
@@ -88,7 +90,7 @@ export function FastSalesView() {
     paidAmount: number;
     debtAmount: number;
     itemCount: number;
-    customerName: string;
+    customerName: string | null;
     paymentMode: 'PAY_NOW' | 'DEBT';
   } | null>(null);
 
@@ -157,12 +159,15 @@ export function FastSalesView() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Không thể kết nối đến máy chủ để tải danh sách sản phẩm'
+          : tx(
+              'Không thể kết nối đến máy chủ để tải danh sách sản phẩm',
+              'Unable to connect to the server to load products'
+            )
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tx]);
 
   // Initial load
   useEffect(() => {
@@ -172,6 +177,14 @@ export function FastSalesView() {
     }, 0);
     return () => clearTimeout(timer);
   }, [fetchCategories, fetchProducts, debouncedSearch, selectedCategoryId]);
+
+  const localizedCategories = useMemo(
+    () =>
+      categories.map((c) =>
+        c.id === 0 ? { ...c, name: tx('Tất cả', 'All') } : c
+      ),
+    [categories, tx]
+  );
 
   // Cart helper map
   const cartProductQuantities = useMemo(() => {
@@ -199,13 +212,19 @@ export function FastSalesView() {
     if (cartItems.length === 0) return '';
     const invalidItem = cartItems.find((item) => item.quantity > item.quantityOnHand);
     if (invalidItem) {
-      return `Sản phẩm "${invalidItem.productName}" vượt quá tồn kho hiện có (${invalidItem.quantityOnHand} ${invalidItem.unitName})`;
+      return tx(
+        `Sản phẩm "${invalidItem.productName}" vượt quá tồn kho hiện có (${invalidItem.quantityOnHand} ${invalidItem.unitName})`,
+        `Product "${invalidItem.productName}" exceeds available stock (${invalidItem.quantityOnHand} ${invalidItem.unitName})`
+      );
     }
     if (paymentMode === 'DEBT' && !selectedCustomer) {
-      return 'Vui lòng chọn khách hàng cụ thể khi ghi nhận công nợ';
+      return tx(
+        'Vui lòng chọn khách hàng cụ thể khi ghi nhận công nợ',
+        'Please select a specific customer to record debt'
+      );
     }
     return '';
-  }, [cartItems, paymentMode, selectedCustomer]);
+  }, [cartItems, paymentMode, selectedCustomer, tx]);
 
   // Cart Operations
   const handleAddToCart = (product: FastSalesProduct) => {
@@ -281,8 +300,11 @@ export function FastSalesView() {
       paidAmount: paymentMode === 'PAY_NOW' ? totalAmount : 0,
       note:
         paymentMode === 'DEBT'
-          ? `Ghi nhận công nợ (Khách: ${selectedCustomer?.customerName || ''})`
-          : 'Bán hàng nhanh tại quầy (POS)',
+          ? tx(
+              `Ghi nhận công nợ (Khách: ${selectedCustomer?.customerName || ''})`,
+              `Debt recorded (Customer: ${selectedCustomer?.customerName || ''})`
+            )
+          : tx('Bán hàng nhanh tại quầy (POS)', 'Fast POS sale'),
       items: cartItems.map((item) => ({
         productId: item.productId,
         unitId: item.baseUnitId || 1,
@@ -299,7 +321,7 @@ export function FastSalesView() {
         paidAmount: Number(response.paidAmount ?? (paymentMode === 'PAY_NOW' ? totalAmount : 0)),
         debtAmount: Number(response.debtAmount ?? (paymentMode === 'DEBT' ? totalAmount : 0)),
         itemCount: totalQuantity,
-        customerName: selectedCustomer ? selectedCustomer.customerName : 'Khách mua lẻ',
+        customerName: selectedCustomer ? selectedCustomer.customerName : null,
         paymentMode,
       });
 
@@ -314,7 +336,10 @@ export function FastSalesView() {
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : 'Không thể tạo đơn hàng. Vui lòng kiểm tra lại giỏ hàng hoặc kết nối.'
+          : tx(
+              'Không thể tạo đơn hàng. Vui lòng kiểm tra lại giỏ hàng hoặc kết nối.',
+              'Unable to create order. Please check the cart or connection.'
+            )
       );
     } finally {
       setIsSubmitting(false);
@@ -330,6 +355,7 @@ export function FastSalesView() {
     debouncedSearch,
     selectedCategoryId,
     fetchProducts,
+    tx,
   ]);
 
   // ─── Keyboard Shortcuts Global Listener ──────────────────────────────────────
@@ -421,7 +447,7 @@ export function FastSalesView() {
               onClick={() => setErrorMessage('')}
               className="text-xs font-bold text-red-700 hover:underline cursor-pointer"
             >
-              Đóng
+              {tx('Đóng', 'Close')}
             </button>
           </div>
         )}
@@ -437,7 +463,7 @@ export function FastSalesView() {
             <FastSalesProductCatalog
               ref={searchInputRef}
               products={products}
-              categories={categories}
+              categories={localizedCategories}
               searchTerm={searchTerm}
               onSearchChange={setSearchTerm}
               selectedCategoryId={selectedCategoryId}
@@ -499,18 +525,20 @@ export function FastSalesView() {
           >
             <div className="flex items-center gap-3">
               <div className="p-2 bg-amber-400 text-slate-950 rounded-xl font-black text-xs">
-                {cartItems.length} SP
+                {tx(`${cartItems.length} SP`, `${cartItems.length} items`)}
               </div>
               <div className="text-left">
-                <span className="text-xs text-slate-300 block">Tổng thanh toán:</span>
+                <span className="text-xs text-slate-300 block">
+                  {tx('Tổng thanh toán:', 'Total:')}
+                </span>
                 <span className="text-sm font-black text-emerald-400">
-                  {totalAmount.toLocaleString('vi-VN')} ₫
+                  {totalAmount.toLocaleString(intlLocale)} ₫
                 </span>
               </div>
             </div>
             <div className="flex items-center gap-1.5 text-xs font-bold bg-white/10 px-3 py-1.5 rounded-xl">
               <ShoppingCart className="w-4 h-4" />
-              <span>Xem giỏ hàng</span>
+              <span>{tx('Xem giỏ hàng', 'View cart')}</span>
             </div>
           </button>
         </div>
@@ -519,10 +547,13 @@ export function FastSalesView() {
       {/* Confirm Clear Cart Modal */}
       <FastSalesConfirmModal
         isOpen={showClearCartModal}
-        title="Xóa toàn bộ giỏ hàng? (F8)"
-        message="Hành động này sẽ xóa tất cả sản phẩm đang có trong giỏ hàng hiện tại. Bạn có chắc chắn muốn xóa không?"
-        confirmLabel="Xóa tất cả"
-        cancelLabel="Giữ lại"
+        title={tx('Xóa toàn bộ giỏ hàng? (F8)', 'Clear entire cart? (F8)')}
+        message={tx(
+          'Hành động này sẽ xóa tất cả sản phẩm đang có trong giỏ hàng hiện tại. Bạn có chắc chắn muốn xóa không?',
+          'This will remove all items from the current cart. Are you sure?'
+        )}
+        confirmLabel={tx('Xóa tất cả', 'Clear all')}
+        cancelLabel={tx('Giữ lại', 'Keep')}
         isDestructive={true}
         onConfirm={handleClearCart}
         onCancel={() => setShowClearCartModal(false)}
@@ -531,18 +562,25 @@ export function FastSalesView() {
       {/* Order API Success Feedback Modal */}
       <FastSalesConfirmModal
         isOpen={showOrderSuccessModal}
-        title="Tạo đơn hàng thành công!"
+        title={tx('Tạo đơn hàng thành công!', 'Order created successfully!')}
         message={
           orderFeedback
-            ? `Mã đơn hàng: ${orderFeedback.code} • Số lượng: ${orderFeedback.itemCount} món • Tổng tiền: ${orderFeedback.totalAmount.toLocaleString(
-                'vi-VN'
-              )} ₫ • Khách: ${orderFeedback.customerName} (${
-                orderFeedback.paymentMode === 'PAY_NOW' ? 'Đã thanh toán đủ' : 'Ghi nợ đơn hàng'
-              }). Đơn hàng đã được lưu vào hệ thống.`
-            : 'Đơn hàng đã được tạo thành công!'
+            ? tx(
+                `Mã đơn hàng: ${orderFeedback.code} • Số lượng: ${orderFeedback.itemCount} món • Tổng tiền: ${orderFeedback.totalAmount.toLocaleString(
+                  intlLocale
+                )} ₫ • Khách: ${orderFeedback.customerName || 'Khách mua lẻ'} (${
+                  orderFeedback.paymentMode === 'PAY_NOW' ? 'Đã thanh toán đủ' : 'Ghi nợ đơn hàng'
+                }). Đơn hàng đã được lưu vào hệ thống.`,
+                `Order code: ${orderFeedback.code} • Quantity: ${orderFeedback.itemCount} • Total: ${orderFeedback.totalAmount.toLocaleString(
+                  intlLocale
+                )} ₫ • Customer: ${orderFeedback.customerName || 'Walk-in customer'} (${
+                  orderFeedback.paymentMode === 'PAY_NOW' ? 'Paid in full' : 'Recorded as debt'
+                }). Order has been saved.`
+              )
+            : tx('Đơn hàng đã được tạo thành công!', 'Order created successfully!')
         }
-        confirmLabel="Bán đơn tiếp theo"
-        cancelLabel="Đóng"
+        confirmLabel={tx('Bán đơn tiếp theo', 'Next order')}
+        cancelLabel={tx('Đóng', 'Close')}
         onConfirm={() => {
           setShowOrderSuccessModal(false);
           setOrderFeedback(null);

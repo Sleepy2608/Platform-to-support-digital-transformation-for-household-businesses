@@ -5,11 +5,12 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   Search, Plus, MoreVertical, Lock, LockOpen, KeyRound,
-  Trash2, Eye, UserCheck, UserX, X, ChevronLeft, ChevronRight,
+  Trash2, Eye, X, ChevronLeft, ChevronRight,
   Users, RefreshCw, AlertCircle, CheckCircle2, Copy, Loader2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FeatureGate } from '@/app/components/FeatureGate';
+import { useI18n, getStoredLocale } from '@/app/lib/i18n';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -60,14 +61,6 @@ interface ActionMenuState {
 // ─────────────────────────────────────────────────────────────
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
-const STATUS_LABEL: Record<EmployeeStatus, string> = {
-  ACTIVE: 'Đang làm việc',
-  INACTIVE: 'Tạm nghỉ',
-  LOCKED: 'Bị khóa',
-  DEACTIVATED: 'Đã nghỉ',
-  PENDING_VERIFICATION: 'Chờ xác thực',
-};
-
 const STATUS_STYLE: Record<EmployeeStatus, string> = {
   ACTIVE: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
   INACTIVE: 'bg-amber-50 text-amber-700 border border-amber-200',
@@ -83,9 +76,9 @@ function getInitials(name: string) {
   return name.split(' ').map((w) => w[0]).slice(-2).join('').toUpperCase();
 }
 
-function formatDate(d: string | null) {
+function formatDate(d: string | null, intlLocale: 'vi-VN' | 'en-US') {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('vi-VN');
+  return new Date(d).toLocaleDateString(intlLocale);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -93,6 +86,14 @@ function formatDate(d: string | null) {
 // ─────────────────────────────────────────────────────────────
 export default function EmployeesPage() {
   const router = useRouter();
+  const { tx, intlLocale } = useI18n();
+  const statusLabel: Record<EmployeeStatus, string> = {
+    ACTIVE: tx('Đang làm việc', 'Active'),
+    INACTIVE: tx('Tạm nghỉ', 'On Leave'),
+    LOCKED: tx('Bị khóa', 'Locked'),
+    DEACTIVATED: tx('Đã nghỉ', 'Deactivated'),
+    PENDING_VERIFICATION: tx('Chờ xác thực', 'Pending Verification'),
+  };
   const [token, setToken] = useState('');
   const [mounted, setMounted] = useState(false);
 
@@ -169,10 +170,11 @@ export default function EmployeesPage() {
       if (json.success) {
         setData(json.data);
       } else {
-        showToast('error', json.message ?? 'Lỗi tải danh sách nhân viên');
+        const fallback = getStoredLocale() === 'en' ? 'Failed to load employees' : 'Lỗi tải danh sách nhân viên';
+        showToast('error', json.message ?? fallback);
       }
     } catch {
-      showToast('error', 'Không thể kết nối đến máy chủ');
+      showToast('error', getStoredLocale() === 'en' ? 'Unable to connect to server' : 'Không thể kết nối đến máy chủ');
     } finally {
       setLoading(false);
     }
@@ -235,13 +237,13 @@ export default function EmployeesPage() {
       if (json.success) {
         setShowCreate(false);
         setCreateForm({ username: '', password: '', fullName: '', email: '', phone: '', position: '', joinDate: '' });
-        showToast('success', 'Tạo tài khoản nhân viên thành công!');
+        showToast('success', tx('Tạo tài khoản nhân viên thành công!', 'Employee account created successfully!'));
         fetchEmployees();
       } else {
-        setCreateError(json.message ?? 'Tạo thất bại');
+        setCreateError(json.message ?? tx('Tạo thất bại', 'Creation failed'));
       }
     } catch {
-      setCreateError('Không thể kết nối đến máy chủ');
+      setCreateError(tx('Không thể kết nối đến máy chủ', 'Unable to connect to server'));
     } finally {
       setCreating(false);
     }
@@ -257,13 +259,13 @@ export default function EmployeesPage() {
       });
       const json = await res.json();
       if (json.success) {
-        showToast('success', action === 'lock' ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản');
+        showToast('success', action === 'lock' ? tx('Đã khóa tài khoản', 'Account locked') : tx('Đã mở khóa tài khoản', 'Account unlocked'));
         fetchEmployees();
       } else {
-        showToast('error', json.message ?? 'Thao tác thất bại');
+        showToast('error', json.message ?? tx('Thao tác thất bại', 'Operation failed'));
       }
     } catch {
-      showToast('error', 'Lỗi kết nối');
+      showToast('error', tx('Lỗi kết nối', 'Connection error'));
     }
     setActionMenu(null);
   }
@@ -279,17 +281,17 @@ export default function EmployeesPage() {
       if (json.success) {
         setResetResult(json.data);
       } else {
-        showToast('error', json.message ?? 'Reset thất bại');
+        showToast('error', json.message ?? tx('Reset thất bại', 'Password reset failed'));
       }
     } catch {
-      showToast('error', 'Lỗi kết nối');
+      showToast('error', tx('Lỗi kết nối', 'Connection error'));
     }
     setActionMenu(null);
   }
 
   // ─── Delete ───
   async function handleDelete(id: number) {
-    if (!confirm('Bạn có chắc muốn xóa nhân viên này? Hành động này không thể hoàn tác.')) return;
+    if (!confirm(tx('Bạn có chắc muốn xóa nhân viên này? Hành động này không thể hoàn tác.', 'Are you sure you want to delete this employee? This action cannot be undone.'))) return;
     try {
       const res = await fetch(`${API_BASE}/api/owner/employees/${id}`, {
         method: 'DELETE',
@@ -297,13 +299,13 @@ export default function EmployeesPage() {
       });
       const json = await res.json();
       if (json.success) {
-        showToast('success', 'Đã xóa tài khoản nhân viên');
+        showToast('success', tx('Đã xóa tài khoản nhân viên', 'Employee account deleted'));
         fetchEmployees();
       } else {
-        showToast('error', json.message ?? 'Xóa thất bại');
+        showToast('error', json.message ?? tx('Xóa thất bại', 'Delete failed'));
       }
     } catch {
-      showToast('error', 'Lỗi kết nối');
+      showToast('error', tx('Lỗi kết nối', 'Connection error'));
     }
     setActionMenu(null);
   }
@@ -342,15 +344,17 @@ export default function EmployeesPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight select-none" style={{ userSelect: 'none' }}>
-                Quản lý nhân viên
+                {tx('Quản lý nhân viên', 'Employee Management')}
               </h1>
               <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 select-none" style={{ userSelect: 'none' }}>
-                {data ? `${data.totalElements} nhân viên trong cửa hàng` : 'Quản lý tài khoản, phân quyền và thông tin nhân viên'}
+                {data
+                  ? tx(`${data.totalElements} nhân viên trong cửa hàng`, `${data.totalElements} employees in store`)
+                  : tx('Quản lý tài khoản, phân quyền và thông tin nhân viên', 'Manage employee accounts, roles, and details')}
               </p>
             </div>
             <div className="flex items-center gap-3 self-start sm:self-auto">
               <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-bold text-slate-700">
-                Nhân viên
+                {tx('Nhân viên', 'Employees')}
               </span>
               <button
                 id="btn-create-employee"
@@ -358,7 +362,7 @@ export default function EmployeesPage() {
                 className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs sm:text-sm font-bold hover:bg-slate-800 transition-colors shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                Thêm nhân viên
+                {tx('Thêm nhân viên', 'Add Employee')}
               </button>
             </div>
           </div>
@@ -370,7 +374,7 @@ export default function EmployeesPage() {
               <input
                 id="search-employees"
                 type="text"
-                placeholder="Tìm kiếm theo tên hoặc username..."
+                placeholder={tx('Tìm kiếm theo tên hoặc username...', 'Search by name or username...')}
                 value={keyword}
                 onChange={(e) => { setKeyword(e.target.value); setPage(0); }}
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition"
@@ -382,16 +386,17 @@ export default function EmployeesPage() {
               onChange={(e) => { setStatusFilter(e.target.value as EmployeeStatus | ''); setPage(0); }}
               className="px-4 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-slate-900/10 cursor-pointer"
             >
-              <option value="">Tất cả trạng thái</option>
-              <option value="ACTIVE">Đang làm việc</option>
-              <option value="INACTIVE">Tạm nghỉ</option>
-              <option value="LOCKED">Bị khóa</option>
-              <option value="DEACTIVATED">Đã nghỉ</option>
+              <option value="">{tx('Tất cả trạng thái', 'All Statuses')}</option>
+              <option value="ACTIVE">{tx('Đang làm việc', 'Active')}</option>
+              <option value="INACTIVE">{tx('Tạm nghỉ', 'On Leave')}</option>
+              <option value="LOCKED">{tx('Bị khóa', 'Locked')}</option>
+              <option value="DEACTIVATED">{tx('Đã nghỉ', 'Deactivated')}</option>
             </select>
             <button
               onClick={fetchEmployees}
               className="p-2.5 bg-white border border-slate-200 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition cursor-pointer shadow-2xs"
-              title="Tải lại"
+              title={tx('Tải lại', 'Refresh')}
+              aria-label={tx('Tải lại', 'Refresh')}
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -407,14 +412,14 @@ export default function EmployeesPage() {
           <div className="flex flex-col items-center justify-center py-24 gap-3 text-slate-400">
             <Users className="w-10 h-10" />
             <p className="font-medium text-sm">
-              {keyword || statusFilter ? 'Không tìm thấy nhân viên phù hợp' : 'Chưa có nhân viên nào'}
+              {keyword || statusFilter ? tx('Không tìm thấy nhân viên phù hợp', 'No matching employees found') : tx('Chưa có nhân viên nào', 'No employees yet')}
             </p>
             {!keyword && !statusFilter && (
               <button
                 onClick={() => setShowCreate(true)}
                 className="mt-2 px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-slate-800 transition cursor-pointer"
               >
-                + Thêm nhân viên đầu tiên
+                {tx('+ Thêm nhân viên đầu tiên', '+ Add your first employee')}
               </button>
             )}
           </div>
@@ -423,11 +428,11 @@ export default function EmployeesPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/60">
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">Nhân viên</th>
-                  <th className="text-left px-4 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Liên hệ</th>
-                  <th className="text-left px-4 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Chức vụ</th>
-                  <th className="text-left px-4 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Ngày vào làm</th>
-                  <th className="text-left px-4 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">Trạng thái</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">{tx('Nhân viên', 'Employee')}</th>
+                  <th className="text-left px-4 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">{tx('Liên hệ', 'Contact')}</th>
+                  <th className="text-left px-4 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">{tx('Chức vụ', 'Position')}</th>
+                  <th className="text-left px-4 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">{tx('Ngày vào làm', 'Join Date')}</th>
+                  <th className="text-left px-4 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">{tx('Trạng thái', 'Status')}</th>
                   <th className="px-4 py-3.5 w-12" />
                 </tr>
               </thead>
@@ -465,12 +470,12 @@ export default function EmployeesPage() {
                     </td>
                     {/* Join Date */}
                     <td className="px-4 py-4 hidden lg:table-cell text-slate-500 text-xs">
-                      {formatDate(emp.joinDate)}
+                      {formatDate(emp.joinDate, intlLocale)}
                     </td>
                     {/* Status */}
                     <td className="px-4 py-4">
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${STATUS_STYLE[emp.status]}`}>
-                        {STATUS_LABEL[emp.status]}
+                        {statusLabel[emp.status]}
                       </span>
                     </td>
                     {/* Actions */}
@@ -483,7 +488,8 @@ export default function EmployeesPage() {
                             ? 'opacity-100 bg-slate-100 text-slate-800 ring-2 ring-slate-900/10'
                             : 'opacity-0 group-hover:opacity-100'
                         }`}
-                        title="Thao tác"
+                        title={tx('Thao tác', 'Actions')}
+                        aria-label={tx('Thao tác', 'Actions')}
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
@@ -499,12 +505,13 @@ export default function EmployeesPage() {
         {data && data.totalPages > 1 && (
           <div className="flex items-center justify-between px-5 py-4 border-t border-slate-100 bg-slate-50/40">
             <p className="text-xs text-slate-500">
-              Trang {data.page + 1} / {data.totalPages} — {data.totalElements} nhân viên
+              {tx(`Trang ${data.page + 1} / ${data.totalPages} — ${data.totalElements} nhân viên`, `Page ${data.page + 1} of ${data.totalPages} — ${data.totalElements} employees`)}
             </p>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setPage(p => p - 1)}
                 disabled={data.first}
+                aria-label={tx('Trang trước', 'Previous page')}
                 className="p-1.5 rounded-lg border border-slate-200 text-slate-500 disabled:opacity-40 hover:bg-slate-100 transition cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -512,6 +519,7 @@ export default function EmployeesPage() {
               <button
                 onClick={() => setPage(p => p + 1)}
                 disabled={data.last}
+                aria-label={tx('Trang sau', 'Next page')}
                 className="p-1.5 rounded-lg border border-slate-200 text-slate-500 disabled:opacity-40 hover:bg-slate-100 transition cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -543,10 +551,11 @@ export default function EmployeesPage() {
                   <div className="p-2 bg-slate-900 text-white rounded-xl">
                     <Plus className="w-4 h-4" />
                   </div>
-                  <h2 className="font-bold text-slate-900 text-base">Thêm nhân viên mới</h2>
+                  <h2 className="font-bold text-slate-900 text-base">{tx('Thêm nhân viên mới', 'Add New Employee')}</h2>
                 </div>
                 <button
                   onClick={() => setShowCreate(false)}
+                  aria-label={tx('Đóng', 'Close')}
                   className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -565,7 +574,7 @@ export default function EmployeesPage() {
                   {/* Username */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-slate-600">
-                      Tên đăng nhập <span className="text-red-500">*</span>
+                      {tx('Tên đăng nhập', 'Username')} <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="create-username"
@@ -573,7 +582,7 @@ export default function EmployeesPage() {
                       required
                       value={createForm.username}
                       onChange={(e) => setCreateForm(f => ({ ...f, username: e.target.value }))}
-                      placeholder="vd: nhanvien01"
+                      placeholder={tx('vd: nhanvien01', 'e.g. staff01')}
                       className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-400 transition"
                     />
                   </div>
@@ -581,7 +590,7 @@ export default function EmployeesPage() {
                   {/* Password */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-slate-600">
-                      Mật khẩu <span className="text-red-500">*</span>
+                      {tx('Mật khẩu', 'Password')} <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="create-password"
@@ -590,7 +599,7 @@ export default function EmployeesPage() {
                       minLength={8}
                       value={createForm.password}
                       onChange={(e) => setCreateForm(f => ({ ...f, password: e.target.value }))}
-                      placeholder="Tối thiểu 8 ký tự"
+                      placeholder={tx('Tối thiểu 8 ký tự', 'At least 8 characters')}
                       className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-400 transition"
                     />
                   </div>
@@ -599,7 +608,7 @@ export default function EmployeesPage() {
                 {/* Full Name */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-600">
-                    Họ và tên <span className="text-red-500">*</span>
+                    {tx('Họ và tên', 'Full Name')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="create-fullname"
@@ -607,7 +616,7 @@ export default function EmployeesPage() {
                     required
                     value={createForm.fullName}
                     onChange={(e) => setCreateForm(f => ({ ...f, fullName: e.target.value }))}
-                    placeholder="vd: Nguyễn Văn An"
+                    placeholder={tx('vd: Nguyễn Văn An', 'e.g. Nguyen Van An')}
                     className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-400 transition"
                   />
                 </div>
@@ -628,7 +637,7 @@ export default function EmployeesPage() {
 
                   {/* Phone */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-600">Số điện thoại</label>
+                    <label className="text-xs font-semibold text-slate-600">{tx('Số điện thoại', 'Phone Number')}</label>
                     <input
                       id="create-phone"
                       type="tel"
@@ -641,20 +650,20 @@ export default function EmployeesPage() {
 
                   {/* Position */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-600">Chức vụ</label>
+                    <label className="text-xs font-semibold text-slate-600">{tx('Chức vụ', 'Position')}</label>
                     <input
                       id="create-position"
                       type="text"
                       value={createForm.position}
                       onChange={(e) => setCreateForm(f => ({ ...f, position: e.target.value }))}
-                      placeholder="vd: Thu ngân, Thủ kho"
+                      placeholder={tx('vd: Thu ngân, Thủ kho', 'e.g. Cashier, Stock Clerk')}
                       className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-400 transition"
                     />
                   </div>
 
                   {/* Join Date */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-600">Ngày vào làm</label>
+                    <label className="text-xs font-semibold text-slate-600">{tx('Ngày vào làm', 'Join Date')}</label>
                     <input
                       id="create-join-date"
                       type="date"
@@ -671,7 +680,7 @@ export default function EmployeesPage() {
                     onClick={() => setShowCreate(false)}
                     className="flex-1 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
                   >
-                    Hủy
+                    {tx('Hủy', 'Cancel')}
                   </button>
                   <button
                     id="btn-submit-create"
@@ -680,7 +689,7 @@ export default function EmployeesPage() {
                     className="flex-1 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 disabled:opacity-60 transition cursor-pointer flex items-center justify-center gap-2"
                   >
                     {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                    {creating ? 'Đang tạo...' : 'Tạo tài khoản'}
+                    {creating ? tx('Đang tạo...', 'Creating...') : tx('Tạo tài khoản', 'Create Account')}
                   </button>
                 </div>
               </form>
@@ -709,13 +718,13 @@ export default function EmployeesPage() {
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-slate-900">Đặt lại mật khẩu thành công</h2>
+                  <h2 className="font-bold text-slate-900">{tx('Đặt lại mật khẩu thành công', 'Password Reset Successful')}</h2>
                   <p className="text-xs text-slate-500">@{resetResult.username}</p>
                 </div>
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5">
-                <p className="text-xs text-slate-500 mb-2 font-medium">Mật khẩu tạm thời</p>
+                <p className="text-xs text-slate-500 mb-2 font-medium">{tx('Mật khẩu tạm thời', 'Temporary Password')}</p>
                 <div className="flex items-center justify-between gap-3">
                   <code className="text-lg font-bold text-slate-900 tracking-widest">
                     {resetResult.temporaryPassword}
@@ -726,6 +735,7 @@ export default function EmployeesPage() {
                       setCopied(true);
                       setTimeout(() => setCopied(false), 2000);
                     }}
+                    aria-label={tx('Sao chép mật khẩu', 'Copy password')}
                     className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-lg transition cursor-pointer"
                   >
                     {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
@@ -735,14 +745,14 @@ export default function EmployeesPage() {
 
               <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-5 text-xs text-amber-700">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                <span>Hãy thông báo mật khẩu này trực tiếp cho nhân viên và yêu cầu đổi ngay khi đăng nhập.</span>
+                <span>{tx('Hãy thông báo mật khẩu này trực tiếp cho nhân viên và yêu cầu đổi ngay khi đăng nhập.', 'Share this password directly with the employee and ask them to change it upon signing in.')}</span>
               </div>
 
               <button
                 onClick={() => { setResetResult(null); setCopied(false); }}
                 className="w-full py-2.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition cursor-pointer"
               >
-                Đóng
+                {tx('Đóng', 'Close')}
               </button>
             </motion.div>
           </motion.div>
@@ -783,7 +793,7 @@ export default function EmployeesPage() {
                 className="flex items-center gap-2.5 w-full px-3.5 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
               >
                 <Eye className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                <span>Xem chi tiết</span>
+                <span>{tx('Xem chi tiết', 'View Details')}</span>
               </button>
               <button
                 onClick={() => handleLock(actionMenu.emp.id, actionMenu.emp.status)}
@@ -795,12 +805,12 @@ export default function EmployeesPage() {
                 {actionMenu.emp.status === 'LOCKED' ? (
                   <>
                     <LockOpen className="w-4 h-4 flex-shrink-0" />
-                    <span>Mở khóa tài khoản</span>
+                    <span>{tx('Mở khóa tài khoản', 'Unlock Account')}</span>
                   </>
                 ) : (
                   <>
                     <Lock className="w-4 h-4 flex-shrink-0" />
-                    <span>Khóa tài khoản</span>
+                    <span>{tx('Khóa tài khoản', 'Lock Account')}</span>
                   </>
                 )}
               </button>
@@ -809,7 +819,7 @@ export default function EmployeesPage() {
                 className="flex items-center gap-2.5 w-full px-3.5 py-2 text-left text-sm font-medium text-blue-700 hover:bg-blue-50 transition cursor-pointer whitespace-nowrap"
               >
                 <KeyRound className="w-4 h-4 flex-shrink-0" />
-                <span>Cấp mật khẩu cho nhân viên</span>
+                <span>{tx('Cấp mật khẩu cho nhân viên', 'Reset Password')}</span>
               </button>
               <div className="my-1 border-t border-slate-100" />
               <button
@@ -817,7 +827,7 @@ export default function EmployeesPage() {
                 className="flex items-center gap-2.5 w-full px-3.5 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50 transition cursor-pointer whitespace-nowrap"
               >
                 <Trash2 className="w-4 h-4 flex-shrink-0" />
-                <span>Xóa nhân viên</span>
+                <span>{tx('Xóa nhân viên', 'Delete Employee')}</span>
               </button>
             </motion.div>
           </AnimatePresence>

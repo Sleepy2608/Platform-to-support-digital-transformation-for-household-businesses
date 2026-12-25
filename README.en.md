@@ -17,7 +17,7 @@
       <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/Changelog-v1.0.0-green.svg" alt="Changelog: v1.0.0" />
+      <img src="https://img.shields.io/badge/Changelog-v1.1.0-green.svg" alt="Changelog: v1.1.0" />
     </a>
   </p>
   <p>
@@ -132,6 +132,11 @@ Four discrete roles with strict database-level and token-level context segregati
 - Dynamic feature gating with `@RequireFeature` annotations and frontend `FeatureGate` components.
 - Automated daily expiry scheduler (`SubscriptionExpiryScheduler`).
 - Promotional coupon management (`CouponManagementService`) allowing percentage discounts, usage quotas, and expiry enforcement.
+
+### 6. Bilingual Interface (`VI | EN` Internationalization)
+- Instant **`VI | EN`** language toggle (`LanguageToggle`) available across the public landing page, authentication & onboarding portals, and all 4 role dashboards (`Owner`, `Employee`, `Manager`, `Admin`) on both desktop and mobile.
+- Full localization of all 56 pages, 6 layouts, ~40 shared components, legal/Circular 88 documents, locale-aware date/number/currency formatting (`vi-VN` / `en-US`, `₫` / `VND`), and bilingual PDF sales invoice export.
+- Persisted via `localStorage` (`hbdt-locale`) with cross-tab synchronization, `<html lang>` and `document.title` updates, and automated regression guards (`npm run test:i18n`).
 
 ---
 

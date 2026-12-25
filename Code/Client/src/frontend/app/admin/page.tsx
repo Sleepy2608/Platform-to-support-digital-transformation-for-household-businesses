@@ -6,8 +6,10 @@ import { Users, Shield, Cpu, Clock, ArrowRight, Database, ShieldCheck } from 'lu
 import ScrollReveal from '../components/ScrollReveal';
 import { getAuthItem } from '../lib/apiClient';
 import { isAdmin, type AppRole } from '../lib/roles';
+import { useI18n } from '@/app/lib/i18n';
 
 export default function AdminDashboard() {
+  const { tx } = useI18n();
   const [managerCount, setManagerCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [userRoles, setUserRoles] = useState<AppRole[]>([]);
@@ -51,23 +53,26 @@ export default function AdminDashboard() {
 
   const stats = [
     {
-      name: 'Tài khoản Manager',
+      id: 'managers',
+      name: tx('Tài khoản Manager', 'Manager Accounts'),
       value: managerCount !== null ? managerCount.toString() : '...',
-      subText: 'Đang hoạt động trên hệ thống',
+      subText: tx('Đang hoạt động trên hệ thống', 'Active on the platform'),
       icon: Users,
       color: 'text-white bg-white/10',
     },
     {
-      name: 'Trạng thái Hệ thống',
-      value: 'Hoạt động',
-      subText: 'Tất cả các dịch vụ ổn định',
+      id: 'status',
+      name: tx('Trạng thái Hệ thống', 'System Status'),
+      value: tx('Hoạt động', 'Operational'),
+      subText: tx('Tất cả các dịch vụ ổn định', 'All services running smoothly'),
       icon: Cpu,
       color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
     },
     {
-      name: 'Môi trường',
+      id: 'environment',
+      name: tx('Môi trường', 'Environment'),
       value: 'Development',
-      subText: 'Phiên bản v2.1.0',
+      subText: tx('Phiên bản v2.1.0', 'Version v2.1.0'),
       icon: Shield,
       color: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
     },
@@ -78,14 +83,14 @@ export default function AdminDashboard() {
       {/* Welcome Header */}
       <div>
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-extrabold tracking-tight">Tổng quan Hệ thống</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{tx('Tổng quan Hệ thống', 'System Overview')}</h1>
           {/* Menu Guard indicator – hiển thị role badge */}
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-full">
               <ShieldCheck className="w-3.5 h-3.5" /> ADMIN
             </span>
         </div>
         <p className="text-zinc-400 text-sm mt-1">
-          Bảng điều khiển quản trị trung tâm của HBDT.DIGITAL
+          {tx('Bảng điều khiển quản trị trung tâm của HBDT.DIGITAL', 'Central administration dashboard for HBDT.DIGITAL')}
         </p>
       </div>
 
@@ -94,7 +99,7 @@ export default function AdminDashboard() {
         {stats.map((stat, index) => {
           const Icon = stat.icon;
           return (
-            <ScrollReveal key={stat.name} delay={index * 0.1}>
+            <ScrollReveal key={stat.id} delay={index * 0.1}>
               <div className="p-6 bg-zinc-900 border border-zinc-800/80 rounded-2xl flex items-center justify-between shadow-lg">
                 <div className="space-y-2">
                   <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block">
@@ -122,9 +127,9 @@ export default function AdminDashboard() {
         <ScrollReveal delay={0.3}>
           <div className="p-6 bg-zinc-900 border border-zinc-800/80 rounded-2xl space-y-6 h-full flex flex-col justify-between">
             <div>
-              <h2 className="text-lg font-bold">Thao tác nhanh</h2>
+              <h2 className="text-lg font-bold">{tx('Thao tác nhanh', 'Quick Actions')}</h2>
               <p className="text-zinc-400 text-xs mt-1">
-                Các phím tắt điều hướng nhanh đến các khu vực quản trị quan trọng.
+                {tx('Các phím tắt điều hướng nhanh đến các khu vực quản trị quan trọng.', 'Quick shortcuts to key administration sections.')}
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -136,7 +141,7 @@ export default function AdminDashboard() {
                   <Users className="w-5 h-5 text-white" />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold">Tài khoản Manager</span>
+                  <span className="text-sm font-semibold">{tx('Tài khoản Manager', 'Manager Accounts')}</span>
                   <ArrowRight className="w-4 h-4 text-zinc-500 transition-transform duration-200 group-hover:translate-x-1" />
                 </div>
               </Link>
@@ -151,7 +156,7 @@ export default function AdminDashboard() {
                     <Database className="w-5 h-5 text-amber-400" />
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-amber-300">Seek Data</span>
+                    <span className="text-sm font-semibold text-amber-300">{tx('Seek Data', 'Seed Data')}</span>
                     <ArrowRight className="w-4 h-4 text-amber-500/60 transition-transform duration-200 group-hover:translate-x-1" />
                   </div>
                 </Link>
@@ -164,9 +169,9 @@ export default function AdminDashboard() {
         <ScrollReveal delay={0.4}>
           <div className="p-6 bg-zinc-900 border border-zinc-800/80 rounded-2xl space-y-6">
             <div>
-              <h2 className="text-lg font-bold">Nhật ký hoạt động</h2>
+              <h2 className="text-lg font-bold">{tx('Nhật ký hoạt động', 'Activity Log')}</h2>
               <p className="text-zinc-400 text-xs mt-1">
-                Các sự kiện bảo mật và vận hành hệ thống mới nhất.
+                {tx('Các sự kiện bảo mật và vận hành hệ thống mới nhất.', 'Latest security and system operation events.')}
               </p>
             </div>
             <div className="space-y-4">
@@ -175,8 +180,8 @@ export default function AdminDashboard() {
                   <Clock className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="font-semibold text-zinc-300">Khởi chạy hệ thống hoàn tất</p>
-                  <p className="text-zinc-500 mt-0.5">DatabaseSeeder đã khởi tạo vai trò và tài khoản HEAD_ADMIN mặc định.</p>
+                  <p className="font-semibold text-zinc-300">{tx('Khởi chạy hệ thống hoàn tất', 'System startup completed')}</p>
+                  <p className="text-zinc-500 mt-0.5">{tx('DatabaseSeeder đã khởi tạo vai trò và tài khoản HEAD_ADMIN mặc định.', 'DatabaseSeeder initialized default roles and the HEAD_ADMIN account.')}</p>
                 </div>
               </div>
               <div className="flex gap-4 items-start text-xs">
@@ -184,8 +189,8 @@ export default function AdminDashboard() {
                   <Clock className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="font-semibold text-zinc-300">Biên dịch mã nguồn thành công</p>
-                  <p className="text-zinc-500 mt-0.5">Lombok annotation processor hoạt động tốt trên môi trường JDK 25.</p>
+                  <p className="font-semibold text-zinc-300">{tx('Biên dịch mã nguồn thành công', 'Source build succeeded')}</p>
+                  <p className="text-zinc-500 mt-0.5">{tx('Lombok annotation processor hoạt động tốt trên môi trường JDK 25.', 'Lombok annotation processor is running properly on JDK 25.')}</p>
                 </div>
               </div>
             </div>

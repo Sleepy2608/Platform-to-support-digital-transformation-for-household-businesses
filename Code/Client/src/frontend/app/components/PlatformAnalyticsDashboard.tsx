@@ -34,6 +34,7 @@ import {
   type PlatformUserDetail 
 } from '../lib/analytics';
 import { getRoles, isAnyAdmin } from '../lib/roles';
+import { getStoredLocale, useI18n } from '../lib/i18n';
 
 interface PlatformAnalyticsDashboardProps {
   variant?: 'dark' | 'light';
@@ -41,22 +42,23 @@ interface PlatformAnalyticsDashboardProps {
 
 type MetricType = 'owners' | 'active_users' | 'new_users';
 
-const ROLE_LABELS: Record<string, { label: string; colorDark: string; colorLight: string }> = {
-  ADMIN: { label: 'Admin', colorDark: 'bg-rose-500/15 text-rose-400 border-rose-500/30', colorLight: 'bg-rose-50 text-rose-700 border-rose-200' },
-  MANAGER: { label: 'Manager', colorDark: 'bg-purple-500/15 text-purple-400 border-purple-500/30', colorLight: 'bg-purple-50 text-purple-700 border-purple-200' },
-  BUSINESS_OWNER: { label: 'Chủ hộ kinh doanh', colorDark: 'bg-amber-500/15 text-amber-400 border-amber-500/30', colorLight: 'bg-amber-50 text-amber-800 border-amber-200' },
-  EMPLOYEE: { label: 'Nhân viên', colorDark: 'bg-sky-500/15 text-sky-400 border-sky-500/30', colorLight: 'bg-sky-50 text-sky-700 border-sky-200' },
+const ROLE_LABELS: Record<string, { labelVi: string; labelEn: string; colorDark: string; colorLight: string }> = {
+  ADMIN: { labelVi: 'Admin', labelEn: 'Admin', colorDark: 'bg-rose-500/15 text-rose-400 border-rose-500/30', colorLight: 'bg-rose-50 text-rose-700 border-rose-200' },
+  MANAGER: { labelVi: 'Manager', labelEn: 'Manager', colorDark: 'bg-purple-500/15 text-purple-400 border-purple-500/30', colorLight: 'bg-purple-50 text-purple-700 border-purple-200' },
+  BUSINESS_OWNER: { labelVi: 'Chủ hộ kinh doanh', labelEn: 'Business Owner', colorDark: 'bg-amber-500/15 text-amber-400 border-amber-500/30', colorLight: 'bg-amber-50 text-amber-800 border-amber-200' },
+  EMPLOYEE: { labelVi: 'Nhân viên', labelEn: 'Employee', colorDark: 'bg-sky-500/15 text-sky-400 border-sky-500/30', colorLight: 'bg-sky-50 text-sky-700 border-sky-200' },
 };
 
-const STATUS_LABELS: Record<string, { label: string; colorDark: string; colorLight: string }> = {
-  ACTIVE: { label: 'Đang hoạt động', colorDark: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', colorLight: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  LOCKED: { label: 'Đã khóa', colorDark: 'bg-rose-500/15 text-rose-400 border-rose-500/30', colorLight: 'bg-rose-50 text-rose-700 border-rose-200' },
-  INACTIVE: { label: 'Không hoạt động', colorDark: 'bg-zinc-500/15 text-zinc-400 border-zinc-500/30', colorLight: 'bg-slate-100 text-slate-700 border-slate-300' },
-  PENDING_VERIFICATION: { label: 'Chờ xác thực', colorDark: 'bg-amber-500/15 text-amber-400 border-amber-500/30', colorLight: 'bg-amber-50 text-amber-700 border-amber-200' },
-  DEACTIVATED: { label: 'Đã hủy', colorDark: 'bg-zinc-600/15 text-zinc-500 border-zinc-600/30', colorLight: 'bg-slate-200 text-slate-600 border-slate-300' },
+const STATUS_LABELS: Record<string, { labelVi: string; labelEn: string; colorDark: string; colorLight: string }> = {
+  ACTIVE: { labelVi: 'Đang hoạt động', labelEn: 'Active', colorDark: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', colorLight: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  LOCKED: { labelVi: 'Đã khóa', labelEn: 'Locked', colorDark: 'bg-rose-500/15 text-rose-400 border-rose-500/30', colorLight: 'bg-rose-50 text-rose-700 border-rose-200' },
+  INACTIVE: { labelVi: 'Không hoạt động', labelEn: 'Inactive', colorDark: 'bg-zinc-500/15 text-zinc-400 border-zinc-500/30', colorLight: 'bg-slate-100 text-slate-700 border-slate-300' },
+  PENDING_VERIFICATION: { labelVi: 'Chờ xác thực', labelEn: 'Pending Verification', colorDark: 'bg-amber-500/15 text-amber-400 border-amber-500/30', colorLight: 'bg-amber-50 text-amber-700 border-amber-200' },
+  DEACTIVATED: { labelVi: 'Đã hủy', labelEn: 'Deactivated', colorDark: 'bg-zinc-600/15 text-zinc-500 border-zinc-600/30', colorLight: 'bg-slate-200 text-slate-600 border-slate-300' },
 };
 
 export default function PlatformAnalyticsDashboard({ variant = 'dark' }: PlatformAnalyticsDashboardProps) {
+  const { locale, tx, intlLocale } = useI18n();
   const [data, setData] = useState<PlatformAnalyticsData | null>(null);
   // Lazy initialize forbidden check for initial render
   const [forbidden] = useState<boolean>(() => {
@@ -97,7 +99,11 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
 
     // Client-side date validation
     if (start && end && start > end) {
-      setError('Ngày bắt đầu không được lớn hơn ngày kết thúc.');
+      setError(
+        getStoredLocale() === 'en'
+          ? 'Start date cannot be later than end date.'
+          : 'Ngày bắt đầu không được lớn hơn ngày kết thúc.'
+      );
       setLoading(false);
       return;
     }
@@ -106,7 +112,12 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
       const res = await fetchPlatformAnalytics(start || undefined, end || undefined);
       setData(res);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể kết nối máy chủ';
+      const message =
+        err instanceof Error
+          ? err.message
+          : getStoredLocale() === 'en'
+            ? 'Unable to connect to server'
+            : 'Không thể kết nối máy chủ';
       setError(message);
     } finally {
       setLoading(false);
@@ -124,7 +135,12 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
       const users = await fetchPlatformUserDetails(type, start || undefined, end || undefined);
       setMetricUsers(users);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể tải danh sách chi tiết';
+      const message =
+        err instanceof Error
+          ? err.message
+          : getStoredLocale() === 'en'
+            ? 'Unable to load detailed list'
+            : 'Không thể tải danh sách chi tiết';
       setDetailsError(message);
       setMetricUsers([]);
     } finally {
@@ -166,7 +182,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
   const handleFilterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (startDate && endDate && startDate > endDate) {
-      setError('Ngày bắt đầu không được lớn hơn ngày kết thúc.');
+      setError(tx('Ngày bắt đầu không được lớn hơn ngày kết thúc.', 'Start date cannot be later than end date.'));
       return;
     }
     setError(null);
@@ -210,29 +226,47 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
   const getMetricTitle = (type: MetricType) => {
     switch (type) {
       case 'owners':
-        return 'Danh sách Chủ hộ kinh doanh (Owner) đang hoạt động';
+        return tx('Danh sách Chủ hộ kinh doanh (Owner) đang hoạt động', 'Active Business Owners');
       case 'active_users':
-        return 'Danh sách Người dùng đang hoạt động toàn hệ thống';
+        return tx('Danh sách Người dùng đang hoạt động toàn hệ thống', 'All Active Platform Users');
       case 'new_users':
-        return 'Danh sách Người dùng đăng ký mới';
+        return tx('Danh sách Người dùng đăng ký mới', 'Newly Registered Users');
     }
   };
 
   const getMetricDescription = (type: MetricType) => {
     switch (type) {
       case 'owners':
-        return 'Tất cả các tài khoản chủ hộ kinh doanh có trạng thái Đang hoạt động.';
+        return tx(
+          'Tất cả các tài khoản chủ hộ kinh doanh có trạng thái Đang hoạt động.',
+          'All business owner accounts with Active status.'
+        );
       case 'active_users':
-        return 'Toàn bộ tài khoản có trạng thái Đang hoạt động (Bao gồm Admin, Manager, Owner, Nhân viên).';
+        return tx(
+          'Toàn bộ tài khoản có trạng thái Đang hoạt động (Bao gồm Admin, Manager, Owner, Nhân viên).',
+          'All accounts with Active status (including Admin, Manager, Owner, and Employee).'
+        );
       case 'new_users':
         if (appliedStartDate && appliedEndDate) {
-          return `Tài khoản được tạo từ ngày ${appliedStartDate} đến ngày ${appliedEndDate}.`;
+          return tx(
+            `Tài khoản được tạo từ ngày ${appliedStartDate} đến ngày ${appliedEndDate}.`,
+            `Accounts created from ${appliedStartDate} to ${appliedEndDate}.`
+          );
         } else if (appliedStartDate) {
-          return `Tài khoản được tạo từ ngày ${appliedStartDate}.`;
+          return tx(
+            `Tài khoản được tạo từ ngày ${appliedStartDate}.`,
+            `Accounts created from ${appliedStartDate}.`
+          );
         } else if (appliedEndDate) {
-          return `Tài khoản được tạo đến ngày ${appliedEndDate}.`;
+          return tx(
+            `Tài khoản được tạo đến ngày ${appliedEndDate}.`,
+            `Accounts created up to ${appliedEndDate}.`
+          );
         }
-        return 'Toàn bộ tài khoản được đăng ký trên hệ thống (Sắp xếp theo ngày tạo mới nhất).';
+        return tx(
+          'Toàn bộ tài khoản được đăng ký trên hệ thống (Sắp xếp theo ngày tạo mới nhất).',
+          'All registered accounts on the platform (sorted by newest first).'
+        );
     }
   };
 
@@ -242,7 +276,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
     try {
       const date = new Date(dateStr);
       if (isNaN(date.getTime())) return dateStr;
-      return new Intl.DateTimeFormat('vi-VN', {
+      return new Intl.DateTimeFormat(intlLocale, {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -263,9 +297,12 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
           : 'bg-white border-slate-200 text-slate-700 shadow-sm'
       }`}>
         <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto mb-4 animate-bounce" />
-        <h2 className="text-xl font-bold mb-2">Truy cập bị từ chối (403 Forbidden)</h2>
+        <h2 className="text-xl font-bold mb-2">{tx('Truy cập bị từ chối (403 Forbidden)', 'Access Denied (403 Forbidden)')}</h2>
         <p className="text-sm max-w-md mx-auto opacity-80">
-          Bạn không có quyền truy cập dữ liệu Platform Analytics. Chức năng này chỉ dành cho Manager và Administrator.
+          {tx(
+            'Bạn không có quyền truy cập dữ liệu Platform Analytics. Chức năng này chỉ dành cho Manager và Administrator.',
+            'You do not have permission to access Platform Analytics. This feature is restricted to Managers and Administrators.'
+          )}
         </p>
       </div>
     );
@@ -283,7 +320,10 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
               Platform Analytics Dashboard
             </h2>
             <p className={`text-xs sm:text-sm mt-1 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
-              Theo dõi chỉ số hoạt động tổng quan và nhấn vào từng thẻ để xem danh sách chi tiết.
+              {tx(
+                'Theo dõi chỉ số hoạt động tổng quan và nhấn vào từng thẻ để xem danh sách chi tiết.',
+                'Monitor key platform metrics and click any card to inspect the detailed user list.'
+              )}
             </p>
           </div>
 
@@ -300,9 +340,10 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                     ? 'bg-zinc-800 border-zinc-700 text-white focus:border-zinc-500'
                     : 'bg-slate-50 border-slate-300 text-slate-800 focus:border-slate-500'
                 }`}
-                placeholder="Từ ngày"
+                placeholder={tx('Từ ngày', 'From date')}
+                aria-label={tx('Từ ngày', 'From date')}
               />
-              <span className={isDark ? 'text-zinc-500 text-xs' : 'text-slate-400 text-xs'}>đến</span>
+              <span className={isDark ? 'text-zinc-500 text-xs' : 'text-slate-400 text-xs'}>{tx('đến', 'to')}</span>
               <input
                 type="date"
                 value={endDate}
@@ -312,7 +353,8 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                     ? 'bg-zinc-800 border-zinc-700 text-white focus:border-zinc-500'
                     : 'bg-slate-50 border-slate-300 text-slate-800 focus:border-slate-500'
                 }`}
-                placeholder="Đến ngày"
+                placeholder={tx('Đến ngày', 'To date')}
+                aria-label={tx('Đến ngày', 'To date')}
               />
             </div>
 
@@ -327,7 +369,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                 }`}
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Filter className="w-4 h-4" />}
-                Lọc
+                {tx('Lọc', 'Filter')}
               </button>
 
               {(appliedStartDate || appliedEndDate || startDate || endDate) && (
@@ -342,7 +384,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                   }`}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Đặt lại
+                  {tx('Đặt lại', 'Reset')}
                 </button>
               )}
             </div>
@@ -377,7 +419,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
           {selectedMetric === 'owners' && (
             <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-zinc-950 uppercase tracking-wider animate-pulse">
               <Sparkles className="w-3 h-3" />
-              Đang xem
+              {tx('Đang xem', 'Viewing')}
             </div>
           )}
 
@@ -385,24 +427,24 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
             <span className={`text-xs font-semibold uppercase tracking-wider block ${
               isDark ? 'text-zinc-400' : 'text-slate-500'
             }`}>
-              Tổng số Owner
+              {tx('Tổng số Owner', 'Total Owners')}
             </span>
             {loading ? (
               <div className="h-9 w-24 rounded-lg bg-zinc-800/60 animate-pulse my-1" />
             ) : (
               <div className={`text-3xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {(data?.totalOwners ?? 0).toLocaleString('vi-VN')}
+                {(data?.totalOwners ?? 0).toLocaleString(intlLocale)}
               </div>
             )}
             <span className={`text-xs block ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
-              Chủ hộ kinh doanh đang hoạt động
+              {tx('Chủ hộ kinh doanh đang hoạt động', 'Active household business owners')}
             </span>
             <div className={`text-[11px] font-medium flex items-center gap-1 transition-colors ${
               selectedMetric === 'owners'
                 ? 'text-amber-500 font-semibold'
                 : isDark ? 'text-zinc-500 group-hover:text-amber-400' : 'text-slate-400 group-hover:text-amber-600'
             }`}>
-              <span>{selectedMetric === 'owners' ? '▼ Đang mở danh sách' : '▶ Nhấn để xem danh sách'}</span>
+              <span>{selectedMetric === 'owners' ? tx('▼ Đang mở danh sách', '▼ List expanded') : tx('▶ Nhấn để xem danh sách', '▶ Click to view list')}</span>
             </div>
           </div>
           <div className={`p-4 rounded-xl border transition-transform duration-200 group-hover:scale-105 ${
@@ -431,7 +473,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
           {selectedMetric === 'active_users' && (
             <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-zinc-950 uppercase tracking-wider animate-pulse">
               <Sparkles className="w-3 h-3" />
-              Đang xem
+              {tx('Đang xem', 'Viewing')}
             </div>
           )}
 
@@ -439,24 +481,24 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
             <span className={`text-xs font-semibold uppercase tracking-wider block ${
               isDark ? 'text-zinc-400' : 'text-slate-500'
             }`}>
-              Người dùng đang hoạt động
+              {tx('Người dùng đang hoạt động', 'Active Users')}
             </span>
             {loading ? (
               <div className="h-9 w-24 rounded-lg bg-zinc-800/60 animate-pulse my-1" />
             ) : (
               <div className={`text-3xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {(data?.activeUsers ?? 0).toLocaleString('vi-VN')}
+                {(data?.activeUsers ?? 0).toLocaleString(intlLocale)}
               </div>
             )}
             <span className={`text-xs block ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
-              Tài khoản active toàn hệ thống
+              {tx('Tài khoản active toàn hệ thống', 'Active accounts platform-wide')}
             </span>
             <div className={`text-[11px] font-medium flex items-center gap-1 transition-colors ${
               selectedMetric === 'active_users'
                 ? 'text-emerald-500 font-semibold'
                 : isDark ? 'text-zinc-500 group-hover:text-emerald-400' : 'text-slate-400 group-hover:text-emerald-600'
             }`}>
-              <span>{selectedMetric === 'active_users' ? '▼ Đang mở danh sách' : '▶ Nhấn để xem danh sách'}</span>
+              <span>{selectedMetric === 'active_users' ? tx('▼ Đang mở danh sách', '▼ List expanded') : tx('▶ Nhấn để xem danh sách', '▶ Click to view list')}</span>
             </div>
           </div>
           <div className={`p-4 rounded-xl border transition-transform duration-200 group-hover:scale-105 ${
@@ -485,7 +527,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
           {selectedMetric === 'new_users' && (
             <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500 text-white uppercase tracking-wider animate-pulse">
               <Sparkles className="w-3 h-3" />
-              Đang xem
+              {tx('Đang xem', 'Viewing')}
             </div>
           )}
 
@@ -493,30 +535,30 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
             <span className={`text-xs font-semibold uppercase tracking-wider block ${
               isDark ? 'text-zinc-400' : 'text-slate-500'
             }`}>
-              Người dùng đăng ký mới
+              {tx('Người dùng đăng ký mới', 'New Registrations')}
             </span>
             {loading ? (
               <div className="h-9 w-24 rounded-lg bg-zinc-800/60 animate-pulse my-1" />
             ) : (
               <div className={`text-3xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {((data?.newUsers ?? data?.newSubscriptions) ?? 0).toLocaleString('vi-VN')}
+                {((data?.newUsers ?? data?.newSubscriptions) ?? 0).toLocaleString(intlLocale)}
               </div>
             )}
             <span className={`text-xs block ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
               {appliedStartDate && appliedEndDate
-                ? `Từ ${appliedStartDate} đến ${appliedEndDate}`
+                ? tx(`Từ ${appliedStartDate} đến ${appliedEndDate}`, `From ${appliedStartDate} to ${appliedEndDate}`)
                 : appliedStartDate
-                  ? `Từ ngày ${appliedStartDate}`
+                  ? tx(`Từ ngày ${appliedStartDate}`, `From ${appliedStartDate}`)
                   : appliedEndDate
-                    ? `Đến ngày ${appliedEndDate}`
-                    : 'Tất cả thời gian'}
+                    ? tx(`Đến ngày ${appliedEndDate}`, `Up to ${appliedEndDate}`)
+                    : tx('Tất cả thời gian', 'All time')}
             </span>
             <div className={`text-[11px] font-medium flex items-center gap-1 transition-colors ${
               selectedMetric === 'new_users'
                 ? 'text-indigo-500 font-semibold'
                 : isDark ? 'text-zinc-500 group-hover:text-indigo-400' : 'text-slate-400 group-hover:text-indigo-600'
             }`}>
-              <span>{selectedMetric === 'new_users' ? '▼ Đang mở danh sách' : '▶ Nhấn để xem danh sách'}</span>
+              <span>{selectedMetric === 'new_users' ? tx('▼ Đang mở danh sách', '▼ List expanded') : tx('▶ Nhấn để xem danh sách', '▶ Click to view list')}</span>
             </div>
           </div>
           <div className={`p-4 rounded-xl border transition-transform duration-200 group-hover:scale-105 ${
@@ -552,7 +594,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                       ? isDark ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : isDark ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                 }`}>
-                  {filteredUsers.length} tài khoản
+                  {filteredUsers.length} {tx('tài khoản', 'accounts')}
                 </span>
               </div>
               <p className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
@@ -572,7 +614,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                 }`}
               >
                 <X className="w-4 h-4" />
-                Đóng danh sách
+                {tx('Đóng danh sách', 'Close list')}
               </button>
             </div>
           </div>
@@ -595,7 +637,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Tìm theo họ tên, username, email, SĐT..."
+                placeholder={tx('Tìm theo họ tên, username, email, SĐT...', 'Search by full name, username, email, phone...')}
                 className={`w-full text-xs sm:text-sm px-3 py-2 bg-transparent outline-none font-medium placeholder:font-normal ${
                   isDark ? 'text-white placeholder:text-zinc-500' : 'text-slate-900 placeholder:text-slate-400'
                 }`}
@@ -615,11 +657,11 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
             {selectedMetric !== 'owners' && (
               <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
                 {[
-                  { value: 'ALL', label: 'Tất cả vai trò' },
+                  { value: 'ALL', label: tx('Tất cả vai trò', 'All roles') },
                   { value: 'ADMIN', label: 'Admin' },
                   { value: 'MANAGER', label: 'Manager' },
                   { value: 'BUSINESS_OWNER', label: 'Owner' },
-                  { value: 'EMPLOYEE', label: 'Nhân viên' },
+                  { value: 'EMPLOYEE', label: tx('Nhân viên', 'Employee') },
                 ].map((tab) => (
                   <button
                     key={tab.value}
@@ -659,19 +701,22 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
               <div className="p-16 text-center space-y-3">
                 <Loader2 className={`w-8 h-8 animate-spin mx-auto ${isDark ? 'text-zinc-400' : 'text-slate-600'}`} />
                 <p className={`text-sm font-medium ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
-                  Đang tải danh sách người dùng...
+                  {tx('Đang tải danh sách người dùng...', 'Loading user list...')}
                 </p>
               </div>
             ) : filteredUsers.length === 0 ? (
               <div className="p-16 text-center space-y-3">
                 <Users className={`w-12 h-12 mx-auto opacity-30 ${isDark ? 'text-zinc-500' : 'text-slate-400'}`} />
                 <p className={`text-base font-semibold ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
-                  Không tìm thấy người dùng nào
+                  {tx('Không tìm thấy người dùng nào', 'No users found')}
                 </p>
                 <p className={`text-xs max-w-sm mx-auto ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
                   {searchQuery || roleFilter !== 'ALL'
-                    ? 'Không có kết quả khớp với điều kiện tìm kiếm. Hãy thử điều chỉnh lại bộ lọc.'
-                    : 'Chưa có tài khoản nào trong danh mục này.'}
+                    ? tx(
+                        'Không có kết quả khớp với điều kiện tìm kiếm. Hãy thử điều chỉnh lại bộ lọc.',
+                        'No results match your search criteria. Try adjusting the filters.'
+                      )
+                    : tx('Chưa có tài khoản nào trong danh mục này.', 'No accounts in this category yet.')}
                 </p>
               </div>
             ) : (
@@ -681,12 +726,12 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                     isDark ? 'border-zinc-800 bg-zinc-950/30 text-zinc-400' : 'border-slate-200 bg-slate-50 text-slate-600'
                   }`}>
                     <th className="py-3.5 px-4 w-12 text-center">#</th>
-                    <th className="py-3.5 px-4">Họ và tên / Username</th>
-                    <th className="py-3.5 px-4">Email / SĐT</th>
-                    <th className="py-3.5 px-4">Vai trò</th>
-                    <th className="py-3.5 px-4">Trạng thái</th>
-                    <th className="py-3.5 px-4">Ngày đăng ký</th>
-                    <th className="py-3.5 px-4">Đăng nhập cuối</th>
+                    <th className="py-3.5 px-4">{tx('Họ và tên / Username', 'Full Name / Username')}</th>
+                    <th className="py-3.5 px-4">{tx('Email / SĐT', 'Email / Phone')}</th>
+                    <th className="py-3.5 px-4">{tx('Vai trò', 'Role')}</th>
+                    <th className="py-3.5 px-4">{tx('Trạng thái', 'Status')}</th>
+                    <th className="py-3.5 px-4">{tx('Ngày đăng ký', 'Registered At')}</th>
+                    <th className="py-3.5 px-4">{tx('Đăng nhập cuối', 'Last Login')}</th>
                   </tr>
                 </thead>
                 <tbody className={`divide-y text-xs sm:text-sm font-medium ${
@@ -694,16 +739,30 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                 }`}>
                   {paginatedUsers.map((user, idx) => {
                     const globalIdx = (currentPage - 1) * itemsPerPage + idx + 1;
-                    const roleInfo = ROLE_LABELS[user.roleName || ''] || {
-                      label: user.roleName || 'Chưa rõ',
-                      colorDark: 'bg-zinc-800 text-zinc-400 border-zinc-700',
-                      colorLight: 'bg-slate-100 text-slate-700 border-slate-300',
-                    };
-                    const statusInfo = STATUS_LABELS[user.status] || {
-                      label: user.status,
-                      colorDark: 'bg-zinc-800 text-zinc-400 border-zinc-700',
-                      colorLight: 'bg-slate-100 text-slate-700 border-slate-300',
-                    };
+                    const roleEntry = ROLE_LABELS[user.roleName || ''];
+                    const roleInfo = roleEntry
+                      ? {
+                          label: locale === 'en' ? roleEntry.labelEn : roleEntry.labelVi,
+                          colorDark: roleEntry.colorDark,
+                          colorLight: roleEntry.colorLight,
+                        }
+                      : {
+                          label: user.roleName || tx('Chưa rõ', 'Unknown'),
+                          colorDark: 'bg-zinc-800 text-zinc-400 border-zinc-700',
+                          colorLight: 'bg-slate-100 text-slate-700 border-slate-300',
+                        };
+                    const statusEntry = STATUS_LABELS[user.status];
+                    const statusInfo = statusEntry
+                      ? {
+                          label: locale === 'en' ? statusEntry.labelEn : statusEntry.labelVi,
+                          colorDark: statusEntry.colorDark,
+                          colorLight: statusEntry.colorLight,
+                        }
+                      : {
+                          label: user.status,
+                          colorDark: 'bg-zinc-800 text-zinc-400 border-zinc-700',
+                          colorLight: 'bg-slate-100 text-slate-700 border-slate-300',
+                        };
 
                     const initial = (user.fullName || user.username || 'U').charAt(0).toUpperCase();
 
@@ -749,7 +808,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                               {user.email || '—'}
                             </div>
                             <div className={`text-xs font-normal ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
-                              {user.phone || 'Chưa có SĐT'}
+                              {user.phone || tx('Chưa có SĐT', 'No phone')}
                             </div>
                           </div>
                         </td>
@@ -799,7 +858,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                               <span>{formatDateTime(user.lastLoginAt)}</span>
                             </div>
                           ) : (
-                            <span className="text-xs opacity-50 italic">Chưa đăng nhập</span>
+                            <span className="text-xs opacity-50 italic">{tx('Chưa đăng nhập', 'Never logged in')}</span>
                           )}
                         </td>
                       </tr>
@@ -816,9 +875,9 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
               isDark ? 'border-zinc-800 bg-zinc-950/40' : 'border-slate-100 bg-slate-50/50'
             }`}>
               <div className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
-                Hiển thị <span className="font-semibold text-white">{(currentPage - 1) * itemsPerPage + 1}</span> đến{' '}
-                <span className="font-semibold text-white">{Math.min(currentPage * itemsPerPage, filteredUsers.length)}</span> trên{' '}
-                <span className="font-semibold text-white">{filteredUsers.length}</span> người dùng
+                {tx('Hiển thị', 'Showing')} <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{(currentPage - 1) * itemsPerPage + 1}</span> {tx('đến', 'to')}{' '}
+                <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{Math.min(currentPage * itemsPerPage, filteredUsers.length)}</span> {tx('trên', 'of')}{' '}
+                <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{filteredUsers.length}</span> {tx('người dùng', 'users')}
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -831,7 +890,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                       ? 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700'
                       : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
                   }`}
-                  title="Trang đầu"
+                  title={tx('Trang đầu', 'First page')}
                 >
                   <ChevronsLeft className="w-4 h-4" />
                 </button>
@@ -845,7 +904,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                       ? 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700'
                       : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
                   }`}
-                  title="Trang trước"
+                  title={tx('Trang trước', 'Previous page')}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -855,7 +914,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                     ? 'bg-zinc-900 border-zinc-700 text-zinc-200'
                     : 'bg-white border-slate-300 text-slate-800'
                 }`}>
-                  Trang {currentPage} / {totalPages}
+                  {tx('Trang', 'Page')} {currentPage} / {totalPages}
                 </span>
 
                 <button
@@ -867,7 +926,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                       ? 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700'
                       : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
                   }`}
-                  title="Trang sau"
+                  title={tx('Trang sau', 'Next page')}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -881,7 +940,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
                       ? 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700'
                       : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
                   }`}
-                  title="Trang cuối"
+                  title={tx('Trang cuối', 'Last page')}
                 >
                   <ChevronsRight className="w-4 h-4" />
                 </button>

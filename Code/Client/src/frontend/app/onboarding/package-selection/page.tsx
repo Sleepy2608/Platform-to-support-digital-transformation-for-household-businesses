@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import PaymentQrModal from '../../components/payment/PaymentQrModal';
 import PolicyModal from '../../components/legal/PolicyModal';
 import { LEGAL_DOCS, type LegalDocKey } from '../../lib/legal-content';
 import { apiClient } from '../../lib/apiClient';
+import { useI18n } from '../../lib/i18n';
 import {
   CheckCircle, ShieldCheck, Zap, Crown, Loader2, AlertCircle,
   ArrowLeft, ArrowRight, BadgeCheck, Copy,
@@ -27,54 +28,52 @@ interface PackageInfo {
   features: string[];
 }
 
-// ─── Fallback static data (used if API fails) ─────────────────────────────────
-const FALLBACK_PACKAGES: PackageInfo[] = [
-  {
-    id: 'FREE',
-    name: 'Gói Miễn Phí',
-    description: 'Dùng thử cơ bản cho cửa hàng mới',
-    monthlyPrice: 0,
-    yearlyPrice: 0,
-    recommended: false,
-    features: [
-      'Quản lý đơn hàng & sản phẩm cơ bản',
-      'Tối đa 1 tài khoản quản lý',
-      'Hỗ trợ qua tài liệu hướng dẫn',
-    ],
-  },
-  {
-    id: 'STANDARD',
-    name: 'Gói Standard',
-    description: 'Quản lý kho, công nợ và sổ kế toán',
-    monthlyPrice: 199000,
-    yearlyPrice: 1990000,
-    recommended: false,
-    features: [
-      'Quản lý tồn kho & công nợ',
-      'Lập sổ kế toán TT 88/2021',
-      'Tối đa 3 tài khoản nhân viên',
-    ],
-  },
-  {
-    id: 'VIP',
-    name: 'Gói Cao Cấp (VIP)',
-    description: 'Đầy đủ tính năng cao cấp & Trợ lý AI',
-    monthlyPrice: 299000,
-    yearlyPrice: 2990000,
-    recommended: true,
-    features: [
-      'Tất cả tính năng gói Standard',
-      'Trợ lý AI đọc đơn giọng nói & tin nhắn',
-      'Không giới hạn nhân viên',
-    ],
-  },
-];
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-function formatVnd(amount: number): string {
-  return amount.toLocaleString('vi-VN') + 'đ';
+// ─── Fallback static data builder (used if API fails) ─────────────────────────
+function createFallbackPackages(tx: (viText: string, enText: string) => string): PackageInfo[] {
+  return [
+    {
+      id: 'FREE',
+      name: tx('Gói Miễn Phí', 'Free Plan'),
+      description: tx('Dùng thử cơ bản cho cửa hàng mới', 'Basic starter plan for new shops'),
+      monthlyPrice: 0,
+      yearlyPrice: 0,
+      recommended: false,
+      features: [
+        tx('Quản lý đơn hàng & sản phẩm cơ bản', 'Basic order & product management'),
+        tx('Tối đa 1 tài khoản quản lý', 'Up to 1 manager account'),
+        tx('Hỗ trợ qua tài liệu hướng dẫn', 'Self-service documentation support'),
+      ],
+    },
+    {
+      id: 'STANDARD',
+      name: tx('Gói Standard', 'Standard Plan'),
+      description: tx('Quản lý kho, công nợ và sổ kế toán', 'Inventory, receivables & accounting ledgers'),
+      monthlyPrice: 199000,
+      yearlyPrice: 1990000,
+      recommended: false,
+      features: [
+        tx('Quản lý tồn kho & công nợ', 'Inventory & customer debt tracking'),
+        tx('Lập sổ kế toán TT 88/2021', 'Circular 88/2021 accounting ledgers'),
+        tx('Tối đa 3 tài khoản nhân viên', 'Up to 3 staff accounts'),
+      ],
+    },
+    {
+      id: 'VIP',
+      name: tx('Gói Cao Cấp (VIP)', 'VIP Plan'),
+      description: tx('Đầy đủ tính năng cao cấp & Trợ lý AI', 'All premium features & AI Assistant'),
+      monthlyPrice: 299000,
+      yearlyPrice: 2990000,
+      recommended: true,
+      features: [
+        tx('Tất cả tính năng gói Standard', 'Everything in Standard'),
+        tx('Trợ lý AI đọc đơn giọng nói & tin nhắn', 'AI Assistant for voice & chat orders'),
+        tx('Không giới hạn nhân viên', 'Unlimited staff accounts'),
+      ],
+    },
+  ];
 }
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 async function fetchPackages(): Promise<PackageInfo[]> {
   try {
     const data = await apiClient.get<PackageInfo[]>('/api/owner/subscription/packages');
@@ -108,7 +107,11 @@ async function selectPackageApi(packageType: PackageId, billingCycle: BillingCyc
 function PackageSelectionContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { locale, tx, intlLocale } = useI18n();
   const fromParam = searchParams.get('from');
+
+  const formatVnd = (amount: number): string =>
+    `${amount.toLocaleString(intlLocale)}đ`;
 
   // Kiểm tra xem người dùng đang trong luồng Đăng ký mới (chưa xong tài khoản) hay Đã đăng nhập tài khoản trước đó
   const isRegistrationFlow =
@@ -117,7 +120,10 @@ function PackageSelectionContent() {
     (typeof window !== 'undefined' && sessionStorage.getItem('isRegisteringOnboarding') === 'true');
 
   // State
-  const [packages, setPackages] = useState<PackageInfo[]>(FALLBACK_PACKAGES);
+  const fallbackPackages = useMemo(() => createFallbackPackages(tx), [tx]);
+  const [apiPackages, setApiPackages] = useState<PackageInfo[] | null>(null);
+  const packages = apiPackages && apiPackages.length > 0 ? apiPackages : fallbackPackages;
+
   const [cycle, setCycle] = useState<BillingCycle>('MONTHLY');
   const [selected, setSelected] = useState<PackageId | null>(null);
   const [agreed, setAgreed] = useState(false);
@@ -149,7 +155,7 @@ function PackageSelectionContent() {
     fetchPackages()
       .then((data) => {
         if (data && data.length > 0) {
-          setPackages(data);
+          setApiPackages(data);
         }
       })
       .catch(() => { /* use fallback silently */ });
@@ -213,12 +219,17 @@ function PackageSelectionContent() {
       setError(null);
       try {
         await selectPackageApi(selected, cycle);
-        setSuccessToast('Đăng ký gói dịch vụ miễn phí thành công!');
+        setSuccessToast(
+          tx('Đăng ký gói dịch vụ miễn phí thành công!', 'Free plan activated successfully!')
+        );
         setTimeout(() => {
           window.location.href = '/owner/account#subscription';
         }, 1500);
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Có lỗi xảy ra, vui lòng thử lại.';
+        const message =
+          err instanceof Error
+            ? err.message
+            : tx('Có lỗi xảy ra, vui lòng thử lại.', 'An error occurred. Please try again.');
         if (fromParam === 'account' || fromParam === 'subscription') {
           router.push(`/owner/account/subscription?subscriptionError=${encodeURIComponent(message)}`);
           return;
@@ -234,7 +245,12 @@ function PackageSelectionContent() {
   const handleConfirmPaymentTest = async (couponCode?: string) => {
     if (!selected) return;
     if (!couponCode && totalAmount > 0) {
-      setError('Thanh toán không thành công! Hệ thống chưa nhận được tiền thanh toán. Vui lòng sử dụng mã giảm giá.');
+      setError(
+        tx(
+          'Thanh toán không thành công! Hệ thống chưa nhận được tiền thanh toán. Vui lòng sử dụng mã giảm giá.',
+          'Payment not confirmed yet. No transfer has been received — please apply a coupon code.'
+        )
+      );
       return;
     }
     setSubmitting(true);
@@ -247,7 +263,10 @@ function PackageSelectionContent() {
         window.location.href = '/owner/account#subscription';
       }, 1500);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Xác nhận thanh toán thất bại, vui lòng thử lại.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : tx('Xác nhận thanh toán thất bại, vui lòng thử lại.', 'Payment confirmation failed. Please try again.');
       setError(message);
     } finally {
       setSubmitting(false);
@@ -284,10 +303,13 @@ function PackageSelectionContent() {
         className="text-center mb-8"
       >
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2 select-none">
-          Chọn gói dịch vụ
+          {tx('Chọn gói dịch vụ', 'Choose Your Plan')}
         </h1>
         <p className="text-slate-600 text-sm sm:text-base max-w-lg mx-auto font-medium select-none">
-          Bắt đầu sử dụng nền tảng HBDT Digital. Hủy hoặc nâng cấp bất kỳ lúc nào.
+          {tx(
+            'Bắt đầu sử dụng nền tảng HBDT Digital. Hủy hoặc nâng cấp bất kỳ lúc nào.',
+            'Get started with HBDT Digital. Cancel or upgrade anytime.'
+          )}
         </p>
       </motion.div>
 
@@ -327,7 +349,7 @@ function PackageSelectionContent() {
             ${cycle === 'MONTHLY' ? 'border-white' : 'border-slate-400'}`}>
             {cycle === 'MONTHLY' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
           </span>
-          Theo tháng
+          {tx('Theo tháng', 'Monthly')}
         </button>
 
         {/* Theo năm */}
@@ -348,14 +370,14 @@ function PackageSelectionContent() {
             ${cycle === 'YEARLY' ? 'border-white' : 'border-slate-400'}`}>
             {cycle === 'YEARLY' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
           </span>
-          Theo năm
+          {tx('Theo năm', 'Yearly')}
           {cycle === 'YEARLY' ? (
             <span className="bg-white/25 text-white text-[10px] font-black px-2 py-0.5 rounded-full border border-white/40">
-              Tặng {savingMonths} tháng
+              {tx(`Tặng ${savingMonths} tháng`, `${savingMonths} mos free`)}
             </span>
           ) : (
             <span className="text-[10px] font-black px-2 py-0.5 rounded-full border" style={{ backgroundColor: '#fef3e2', color: '#B3945B', borderColor: '#e8d5b0' }}>
-              Tiết kiệm hơn
+              {tx('Tiết kiệm hơn', 'Save more')}
             </span>
           )}
         </button>
@@ -412,14 +434,14 @@ function PackageSelectionContent() {
                 <span className={`absolute -top-3.5 left-6 text-[10px] font-black px-3.5 py-1 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-1
                   ${isVip ? 'bg-emerald-400 text-zinc-950' : 'bg-emerald-500 text-white'}`}>
                   <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse inline-block" />
-                  Đang sử dụng
+                  {tx('Đang sử dụng', 'Current Plan')}
                 </span>
               )}
 
               {/* Recommended Badge */}
               {pkg.recommended && !isCurrentActive && (
                 <span className="absolute -top-3.5 right-6 bg-amber-400 text-slate-950 text-[10px] font-black px-3.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
-                  ⭐ Đề xuất
+                  {tx('⭐ Đề xuất', '⭐ Recommended')}
                 </span>
               )}
 
@@ -441,7 +463,7 @@ function PackageSelectionContent() {
                       {pkg.name}
                     </h3>
                     <p className={`text-xs mt-1 line-clamp-2 leading-snug ${isVip ? 'text-zinc-400' : 'text-slate-500'}`}>
-                      {pkg.description || 'Gói dịch vụ dành cho hộ kinh doanh'}
+                      {pkg.description || tx('Gói dịch vụ dành cho hộ kinh doanh', 'Subscription plan for household businesses')}
                     </p>
                   </div>
                 </div>
@@ -450,7 +472,7 @@ function PackageSelectionContent() {
                 <div className="my-3 flex items-baseline gap-1 flex-nowrap whitespace-nowrap">
                   {price === 0 ? (
                     <span className={`text-xl sm:text-2xl font-black ${isVip ? 'text-white' : 'text-slate-900'}`}>
-                      Miễn phí
+                      {tx('Miễn phí', 'Free')}
                     </span>
                   ) : (
                     <>
@@ -458,7 +480,7 @@ function PackageSelectionContent() {
                         {formatVnd(price)}
                       </span>
                       <span className={`text-xs font-semibold opacity-75 shrink-0 ${isVip ? 'text-zinc-400' : 'text-slate-500'}`}>
-                        /{cycle === 'YEARLY' ? 'năm' : 'tháng'}
+                        /{cycle === 'YEARLY' ? tx('năm', 'year') : tx('tháng', 'month')}
                       </span>
                     </>
                   )}
@@ -466,7 +488,7 @@ function PackageSelectionContent() {
 
                 {cycle === 'YEARLY' && price > 0 && (
                   <p className={`text-[11px] font-medium mb-3 ${isVip ? 'text-amber-300' : 'text-amber-700'}`}>
-                    ≈ {formatVnd(Math.round(price / 12))}/tháng
+                    ≈ {formatVnd(Math.round(price / 12))}/{tx('tháng', 'month')}
                   </p>
                 )}
 
@@ -475,7 +497,8 @@ function PackageSelectionContent() {
                   <div className={`mt-2 mb-1 px-3 py-2 rounded-xl text-xs font-medium ${
                     isVip ? 'bg-emerald-900/30 text-emerald-300 border border-emerald-700/40' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                   }`}>
-                    📅 Hết hạn: {new Date(currentExpiresAt).toLocaleDateString('vi-VN', { dateStyle: 'long' })}
+                    📅 {tx('Hết hạn:', 'Expires:')}{' '}
+                    {new Date(currentExpiresAt).toLocaleDateString(intlLocale, { dateStyle: 'long' })}
                   </div>
                 )}
 
@@ -492,7 +515,7 @@ function PackageSelectionContent() {
                     ) : (
                       <li className={`flex items-start gap-2 leading-snug ${isVip ? 'text-zinc-300' : 'text-slate-700'}`}>
                         <CheckIcon className={`w-4 h-4 mt-0.5 shrink-0 ${isCurrentActive ? 'text-emerald-500' : isVip ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                        <span>Các tính năng theo cấu hình của gói</span>
+                        <span>{tx('Các tính năng theo cấu hình của gói', 'Features included in this plan')}</span>
                       </li>
                     )}
                   </ul>
@@ -514,7 +537,11 @@ function PackageSelectionContent() {
                       : 'bg-transparent text-slate-600 border-slate-200 hover:text-slate-900 hover:border-slate-400'
                 }`}
               >
-                {isCurrentActive ? '✓ Gói đang sử dụng' : isSelected ? '✓ Đã chọn gói này' : 'Chọn gói này'}
+                {isCurrentActive
+                  ? tx('✓ Gói đang sử dụng', '✓ Current Plan')
+                  : isSelected
+                    ? tx('✓ Đã chọn gói này', '✓ Selected')
+                    : tx('Chọn gói này', 'Select Plan')}
               </div>
             </motion.div>
           );
@@ -532,29 +559,39 @@ function PackageSelectionContent() {
             className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 mb-6 shadow-xs"
           >
             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
-              Tóm tắt đơn đăng ký
+              {tx('Tóm tắt đơn đăng ký', 'Order Summary')}
             </h3>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between items-center">
-                <span className="text-slate-600 font-medium">Gói dịch vụ</span>
+                <span className="text-slate-600 font-medium">{tx('Gói dịch vụ', 'Plan')}</span>
                 <span className="font-bold text-slate-900">{selectedPkg?.name}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-600 font-medium">Chu kỳ thanh toán</span>
-                <span className="font-bold text-slate-900">{cycle === 'YEARLY' ? 'Theo năm (12 tháng)' : 'Theo tháng'}</span>
+                <span className="text-slate-600 font-medium">{tx('Chu kỳ thanh toán', 'Billing Cycle')}</span>
+                <span className="font-bold text-slate-900">
+                  {cycle === 'YEARLY' ? tx('Theo năm (12 tháng)', 'Yearly (12 months)') : tx('Theo tháng', 'Monthly')}
+                </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-600 font-medium">Đơn giá</span>
-                <span className="font-bold text-slate-900">{unitPrice === 0 ? 'Miễn phí' : formatVnd(unitPrice)}</span>
+                <span className="text-slate-600 font-medium">{tx('Đơn giá', 'Price')}</span>
+                <span className="font-bold text-slate-900">
+                  {unitPrice === 0 ? tx('Miễn phí', 'Free') : formatVnd(unitPrice)}
+                </span>
               </div>
               <div className="h-px bg-slate-200 my-2" />
               <div className="flex justify-between items-center text-base">
-                <span className="font-bold text-slate-900">Tổng thanh toán</span>
-                <span className="font-extrabold text-slate-900">{totalAmount === 0 ? '0đ (Miễn phí)' : formatVnd(totalAmount)}</span>
+                <span className="font-bold text-slate-900">{tx('Tổng thanh toán', 'Total Due')}</span>
+                <span className="font-extrabold text-slate-900">
+                  {totalAmount === 0 ? tx('0đ (Miễn phí)', '0 VND (Free)') : formatVnd(totalAmount)}
+                </span>
               </div>
               {cycle === 'YEARLY' && selectedPkg && totalAmount > 0 && (
                 <p className="text-xs text-emerald-700 font-medium mt-1">
-                  🎁 Bạn tiết kiệm được {formatVnd(selectedPkg.monthlyPrice * 2)} so với thanh toán hàng tháng!
+                  🎁{' '}
+                  {tx(
+                    `Bạn tiết kiệm được ${formatVnd(selectedPkg.monthlyPrice * 2)} so với thanh toán hàng tháng!`,
+                    `You save ${formatVnd(selectedPkg.monthlyPrice * 2)} compared to monthly billing!`
+                  )}
                 </p>
               )}
             </div>
@@ -576,6 +613,7 @@ function PackageSelectionContent() {
           className={`mt-0.5 w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center transition-all cursor-pointer
             ${agreed ? 'bg-slate-900 border-slate-900' : 'bg-white border-slate-300 hover:border-slate-500'}`}
           aria-checked={agreed}
+          aria-label={tx('Đồng ý với điều khoản dịch vụ và chính sách bảo mật', 'Agree to Terms of Service and Privacy Policy')}
         >
           {agreed && <CheckCircle className="w-3.5 h-3.5 text-white" />}
         </button>
@@ -583,7 +621,7 @@ function PackageSelectionContent() {
           onClick={() => setAgreed(a => !a)}
           className="text-xs sm:text-sm text-slate-600 font-medium cursor-pointer select-none"
         >
-          Tôi đồng ý với{' '}
+          {tx('Tôi đồng ý với', 'I agree to the')}{' '}
           <button
             type="button"
             onClick={(e) => {
@@ -592,7 +630,7 @@ function PackageSelectionContent() {
             }}
             className="text-slate-900 font-bold underline hover:text-slate-700 cursor-pointer inline"
           >
-            Điều khoản dịch vụ
+            {tx('Điều khoản dịch vụ', 'Terms of Service')}
           </button>{' '}
           &amp;{' '}
           <button
@@ -603,9 +641,9 @@ function PackageSelectionContent() {
             }}
             className="text-slate-900 font-bold underline hover:text-slate-700 cursor-pointer inline"
           >
-            Chính sách bảo mật
+            {tx('Chính sách bảo mật', 'Privacy Policy')}
           </button>{' '}
-          của HBDT Digital.
+          {tx('của HBDT Digital.', 'of HBDT Digital.')}
         </label>
       </motion.div>
 
@@ -622,7 +660,7 @@ function PackageSelectionContent() {
           onClick={handleBack}
           className="flex items-center justify-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 hover:border-slate-400 active:scale-95 transition-all cursor-pointer shadow-xs"
         >
-          <ArrowLeft className="w-4 h-4" /> Quay lại
+          <ArrowLeft className="w-4 h-4" /> {tx('Quay lại', 'Back')}
         </button>
 
         {/* Activate */}
@@ -638,8 +676,8 @@ function PackageSelectionContent() {
             }`}
         >
           {submitting
-            ? <><Loader2 className="w-4 h-4 animate-spin" /> Đang xử lý...</>
-            : <><ShieldCheck className="w-4 h-4" /> Kích hoạt gói dịch vụ <ArrowRight className="w-4 h-4" /></>
+            ? <><Loader2 className="w-4 h-4 animate-spin" /> {tx('Đang xử lý...', 'Processing...')}</>
+            : <><ShieldCheck className="w-4 h-4" /> {tx('Kích hoạt gói dịch vụ', 'Activate Plan')} <ArrowRight className="w-4 h-4" /></>
           }
         </button>
       </motion.div>
@@ -647,12 +685,12 @@ function PackageSelectionContent() {
       {/* Helper text when nothing selected */}
       {!selected && (
         <p className="text-center text-xs text-slate-500 font-semibold mt-4 select-none">
-          Vui lòng chọn một gói để tiếp tục.
+          {tx('Vui lòng chọn một gói để tiếp tục.', 'Please select a plan to continue.')}
         </p>
       )}
       {selected && !agreed && (
         <p className="text-center text-xs text-amber-700 font-semibold mt-4 select-none">
-          Vui lòng đồng ý với điều khoản dịch vụ để tiếp tục.
+          {tx('Vui lòng đồng ý với điều khoản dịch vụ để tiếp tục.', 'Please agree to the Terms of Service to continue.')}
         </p>
       )}
 
@@ -663,7 +701,7 @@ function PackageSelectionContent() {
           onClick={() => router.push('/owner/account')}
           className="text-sm text-slate-500 hover:text-slate-800 font-semibold transition-colors cursor-pointer select-none"
         >
-          Bỏ qua, chọn sau
+          {tx('Bỏ qua, chọn sau', 'Skip for now')}
         </button>
       </div>
 
@@ -684,7 +722,9 @@ function PackageSelectionContent() {
                     <CreditCard className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-base">Thông Báo Thanh Toán Chuyển Khoản</h3>
+                    <h3 className="font-bold text-base">
+                      {tx('Thông Báo Thanh Toán Chuyển Khoản', 'Bank Transfer Payment Notice')}
+                    </h3>
                     <p className="text-xs text-slate-400">HBDT Digital Subscription Service</p>
                   </div>
                 </div>
@@ -692,6 +732,7 @@ function PackageSelectionContent() {
                   <button
                     type="button"
                     onClick={() => setShowPaymentModal(false)}
+                    aria-label={tx('Đóng', 'Close')}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
                   >
                     <X className="w-5 h-5" />
@@ -713,14 +754,21 @@ function PackageSelectionContent() {
                       <CheckCircle className="w-10 h-10" />
                     </div>
                     <div>
-                      <h4 className="text-xl font-extrabold text-slate-900">Thanh toán thành công!</h4>
+                      <h4 className="text-xl font-extrabold text-slate-900">
+                        {tx('Thanh toán thành công!', 'Payment Successful!')}
+                      </h4>
                       <p className="text-sm text-slate-600 mt-1 max-w-xs mx-auto font-medium">
-                        Gói dịch vụ <strong className="text-slate-900">{selectedPkg?.name}</strong> đã được kích hoạt thành công cho tài khoản của bạn.
+                        {tx('Gói dịch vụ', 'Plan')}{' '}
+                        <strong className="text-slate-900">{selectedPkg?.name}</strong>{' '}
+                        {tx(
+                          'đã được kích hoạt thành công cho tài khoản của bạn.',
+                          'has been successfully activated for your account.'
+                        )}
                       </p>
                     </div>
                     <div className="flex items-center justify-center gap-2 text-xs text-slate-600 animate-pulse pt-2 font-medium">
                       <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                      <span>Đang chuyển hướng về trang tài khoản...</span>
+                      <span>{tx('Đang chuyển hướng về trang tài khoản...', 'Redirecting to your account...')}</span>
                     </div>
                   </motion.div>
                 ) : (
@@ -729,9 +777,18 @@ function PackageSelectionContent() {
                     <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 text-amber-900 text-xs">
                       <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-bold text-sm text-amber-950 mb-0.5">Yêu cầu thanh toán chuyển khoản</p>
+                        <p className="font-bold text-sm text-amber-950 mb-0.5">
+                          {tx('Yêu cầu thanh toán chuyển khoản', 'Bank transfer required')}
+                        </p>
                         <p className="leading-relaxed">
-                          Vui lòng thực hiện chuyển khoản theo thông tin hoặc quét mã QR dưới đây. Sau khi hoàn tất, bấm nút <strong className="text-slate-900 font-extrabold underline">Xác nhận thanh toán</strong> để kiểm tra và kích hoạt ngay.
+                          {tx(
+                            'Vui lòng thực hiện chuyển khoản theo thông tin hoặc quét mã QR dưới đây. Sau khi hoàn tất, bấm nút',
+                            'Please transfer using the details or QR code below. Once done, click'
+                          )}{' '}
+                          <strong className="text-slate-900 font-extrabold underline">
+                            {tx('Xác nhận thanh toán', 'Confirm Payment')}
+                          </strong>{' '}
+                          {tx('để kiểm tra và kích hoạt ngay.', 'to verify and activate immediately.')}
                         </p>
                       </div>
                     </div>
@@ -741,14 +798,14 @@ function PackageSelectionContent() {
                       <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
 
                       <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-                        Quét mã QR để thanh toán nhanh
+                        {tx('Quét mã QR để thanh toán nhanh', 'Scan QR code for quick payment')}
                       </p>
 
                       {/* Real QR Image Container */}
                       <div className="bg-white p-2 rounded-2xl inline-block shadow-md border-4 border-slate-800">
                         <img
                           src="/images/qr-code.jpg"
-                          alt="Mã QR Chuyển Khoản"
+                          alt={tx('Mã QR Chuyển Khoản', 'Bank Transfer QR Code')}
                           className="w-76 h-76 object-contain rounded-xl"
                           onError={(e) => {
                             const target = e.currentTarget;
@@ -764,7 +821,9 @@ function PackageSelectionContent() {
                       </div>
 
                       <div className="mt-3">
-                        <span className="text-xs text-slate-400 font-medium">Số tiền cần chuyển: </span>
+                        <span className="text-xs text-slate-400 font-medium">
+                          {tx('Số tiền cần chuyển:', 'Amount due:')}{' '}
+                        </span>
                         <span className="text-xl font-black text-amber-400">{formatVnd(totalAmount)}</span>
                       </div>
                     </div>
@@ -772,19 +831,19 @@ function PackageSelectionContent() {
                     {/* Bank Transfer Details */}
                     <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
                       <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                        <span className="text-slate-500 font-medium">Ngân hàng:</span>
+                        <span className="text-slate-500 font-medium">{tx('Ngân hàng:', 'Bank:')}</span>
                         <span className="font-bold text-slate-900">{bankName}</span>
                       </div>
 
                       <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                        <span className="text-slate-500 font-medium">Số tài khoản:</span>
+                        <span className="text-slate-500 font-medium">{tx('Số tài khoản:', 'Account number:')}</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-bold text-slate-900 text-sm">{bankAccountNo}</span>
                           <button
                             type="button"
                             onClick={() => copyToClipboard(bankAccountNo, 'acc')}
                             className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors"
-                            title="Sao chép"
+                            title={tx('Sao chép', 'Copy')}
                           >
                             {copiedAccountNum ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
@@ -792,12 +851,12 @@ function PackageSelectionContent() {
                       </div>
 
                       <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                        <span className="text-slate-500 font-medium">Chủ tài khoản:</span>
+                        <span className="text-slate-500 font-medium">{tx('Chủ tài khoản:', 'Account holder:')}</span>
                         <span className="font-bold text-slate-900">{bankAccountName}</span>
                       </div>
 
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500 font-medium">Nội dung chuyển khoản:</span>
+                        <span className="text-slate-500 font-medium">{tx('Nội dung chuyển khoản:', 'Transfer memo:')}</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
                             {transferSyntax}
@@ -806,7 +865,7 @@ function PackageSelectionContent() {
                             type="button"
                             onClick={() => copyToClipboard(transferSyntax, 'syntax')}
                             className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors"
-                            title="Sao chép cú pháp"
+                            title={tx('Sao chép cú pháp', 'Copy transfer memo')}
                           >
                             {copiedSyntax ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
@@ -833,17 +892,20 @@ function PackageSelectionContent() {
                         {submitting ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Đang kiểm tra hệ thống...</span>
+                            <span>{tx('Đang kiểm tra hệ thống...', 'Verifying payment...')}</span>
                           </>
                         ) : (
                           <>
                             <CheckCircle className="w-5 h-5" />
-                            <span>Xác nhận thanh toán</span>
+                            <span>{tx('Xác nhận thanh toán', 'Confirm Payment')}</span>
                           </>
                         )}
                       </button>
                       <p className="text-[11px] text-slate-500 text-center font-medium mt-2">
-                        Bấm nút này để kiểm tra và xác nhận kích hoạt gói ngay lập tức.
+                        {tx(
+                          'Bấm nút này để kiểm tra và xác nhận kích hoạt gói ngay lập tức.',
+                          'Click this button to verify and activate your plan right away.'
+                        )}
                       </p>
                     </div>
                   </>
@@ -859,9 +921,12 @@ function PackageSelectionContent() {
         isOpen={showPaymentModal}
         amount={totalAmount}
         transferSyntax={transferSyntax}
-        title="Thông Báo Thanh Toán Chuyển Khoản"
-        successTitle={paymentSuccess ? 'Thanh toán thành công!' : ''}
-        successMessage={`Gói dịch vụ ${selectedPkg?.name || ''} đã được kích hoạt thành công cho tài khoản của bạn.`}
+        title={tx('Thông Báo Thanh Toán Chuyển Khoản', 'Bank Transfer Payment Notice')}
+        successTitle={paymentSuccess ? tx('Thanh toán thành công!', 'Payment Successful!') : ''}
+        successMessage={tx(
+          `Gói dịch vụ ${selectedPkg?.name || ''} đã được kích hoạt thành công cho tài khoản của bạn.`,
+          `Plan ${selectedPkg?.name || ''} has been successfully activated for your account.`
+        )}
         loading={submitting}
         error={error}
         packageType={selectedPkg?.id}

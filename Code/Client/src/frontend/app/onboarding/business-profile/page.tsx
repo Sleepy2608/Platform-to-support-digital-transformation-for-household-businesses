@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,92 +8,106 @@ import { z } from 'zod';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Building2, User, Store, ChevronLeft, ChevronRight,
-  Upload, X, CheckCircle2, AlertCircle, Loader2,
+  Upload, X, AlertCircle, Loader2,
   MapPin, Phone, Mail, FileText, Briefcase, Image,
 } from 'lucide-react';
+import { useI18n } from '@/app/lib/i18n';
 import {
   fetchProvinces, fetchDistricts, fetchWards,
   saveBusinessProfile, uploadStoreLogo, uploadStoreCoverImage,
-  ProvinceDto, DistrictDto, WardDto, BusinessType, BusinessProfileRequest,
+  ProvinceDto, DistrictDto, WardDto, BusinessType,
 } from '@/app/lib/business-profile';
 
-// ─── Zod Schema ───────────────────────────────────────────────────────────────
+// ─── Zod Schema Factory ───────────────────────────────────────────────────────
 
-const schema = z.object({
-  businessInfo: z.object({
-    businessName: z.string().min(1, 'Tên doanh nghiệp không được để trống').max(255, 'Tên doanh nghiệp tối đa 255 ký tự'),
-    taxCode: z
-      .string()
-      .min(1, 'Mã số thuế không được để trống')
-      .regex(/^\d{10}(\d{3})?$/, 'Mã số thuế phải gồm 10 hoặc 13 chữ số'),
-    businessType: z
-      .enum(['INDIVIDUAL', 'HOUSEHOLD', 'COOPERATIVE', 'SMALL_ENTERPRISE'])
-      .or(z.literal(''))
-      .refine((val) => val !== '', { message: 'Vui lòng chọn loại hình kinh doanh' }),
-    provinceCode: z.string().min(1, 'Vui lòng chọn tỉnh/thành'),
-    districtCode: z.string().min(1, 'Vui lòng chọn quận/huyện'),
-    wardCode: z.string().min(1, 'Vui lòng chọn xã/phường'),
-    detailAddress: z.string().min(1, 'Địa chỉ chi tiết không được để trống').max(500, 'Địa chỉ chi tiết tối đa 500 ký tự'),
-  }),
-  representative: z.object({
-    fullName: z.string().min(1, 'Họ và tên người đại diện không được để trống').max(255, 'Họ và tên tối đa 255 ký tự'),
-    phoneNumber: z
-      .string()
-      .min(1, 'Số điện thoại không được để trống')
-      .regex(/^0\d{9}$/, 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0'),
-    email: z.string().min(1, 'Email người đại diện không được để trống').email('Email không đúng định dạng (ví dụ: name@example.com)'),
-  }),
-  store: z.object({
-    storeName: z.string().min(1, 'Tên cửa hàng không được để trống').max(255, 'Tên cửa hàng tối đa 255 ký tự'),
-    logoUrl: z.string().optional(),
-    coverImageUrl: z.string().optional(),
-  }),
-});
+function createSchema(tx: (viText: string, enText: string) => string) {
+  return z.object({
+    businessInfo: z.object({
+      businessName: z
+        .string()
+        .min(1, tx('Tên doanh nghiệp không được để trống', 'Business name is required'))
+        .max(255, tx('Tên doanh nghiệp tối đa 255 ký tự', 'Business name must be 255 characters or less')),
+      taxCode: z
+        .string()
+        .min(1, tx('Mã số thuế không được để trống', 'Tax ID is required'))
+        .regex(/^\d{10}(\d{3})?$/, tx('Mã số thuế phải gồm 10 hoặc 13 chữ số', 'Tax ID must be 10 or 13 digits')),
+      businessType: z
+        .enum(['INDIVIDUAL', 'HOUSEHOLD', 'COOPERATIVE', 'SMALL_ENTERPRISE'])
+        .or(z.literal(''))
+        .refine((val) => val !== '', {
+          message: tx('Vui lòng chọn loại hình kinh doanh', 'Please select a business type'),
+        }),
+      provinceCode: z.string().min(1, tx('Vui lòng chọn tỉnh/thành', 'Please select a province/city')),
+      districtCode: z.string().min(1, tx('Vui lòng chọn quận/huyện', 'Please select a district')),
+      wardCode: z.string().min(1, tx('Vui lòng chọn xã/phường', 'Please select a ward/commune')),
+      detailAddress: z
+        .string()
+        .min(1, tx('Địa chỉ chi tiết không được để trống', 'Street address is required'))
+        .max(500, tx('Địa chỉ chi tiết tối đa 500 ký tự', 'Street address must be 500 characters or less')),
+    }),
+    representative: z.object({
+      fullName: z
+        .string()
+        .min(1, tx('Họ và tên người đại diện không được để trống', 'Representative full name is required'))
+        .max(255, tx('Họ và tên tối đa 255 ký tự', 'Full name must be 255 characters or less')),
+      phoneNumber: z
+        .string()
+        .min(1, tx('Số điện thoại không được để trống', 'Phone number is required'))
+        .regex(/^0\d{9}$/, tx('Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0', 'Phone number must be 10 digits starting with 0')),
+      email: z
+        .string()
+        .min(1, tx('Email người đại diện không được để trống', 'Representative email is required'))
+        .email(tx('Email không đúng định dạng (ví dụ: name@example.com)', 'Invalid email format (e.g. name@example.com)')),
+    }),
+    store: z.object({
+      storeName: z
+        .string()
+        .min(1, tx('Tên cửa hàng không được để trống', 'Store name is required'))
+        .max(255, tx('Tên cửa hàng tối đa 255 ký tự', 'Store name must be 255 characters or less')),
+      logoUrl: z.string().optional(),
+      coverImageUrl: z.string().optional(),
+    }),
+  });
+}
 
-type FormValues = z.infer<typeof schema>;
-
-// ─── Business Type Labels ─────────────────────────────────────────────────────
-
-const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
-  INDIVIDUAL: 'Cá nhân kinh doanh',
-  HOUSEHOLD: 'Hộ kinh doanh',
-  COOPERATIVE: 'Hợp tác xã',
-  SMALL_ENTERPRISE: 'Doanh nghiệp nhỏ',
-};
+type FormValues = z.infer<ReturnType<typeof createSchema>>;
 
 // ─── Helper: Image Uploader Component ─────────────────────────────────────────
 
 function ImageUploader({
   label,
+  kind,
   value,
   onChange,
   aspect = 'square',
   hint,
 }: {
   label: string;
+  kind: 'logo' | 'cover';
   value?: string;
   onChange: (url: string) => void;
   aspect?: 'square' | 'wide';
   hint?: string;
 }) {
+  const { tx } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
   const handleFile = async (file: File) => {
     if (file.size > 5 * 1024 * 1024) {
-      setError('File vượt quá 5MB');
+      setError(tx('File vượt quá 5MB', 'File exceeds 5MB limit'));
       return;
     }
     setError('');
     setUploading(true);
     try {
-      const url = label.toLowerCase().includes('logo')
+      const url = kind === 'logo'
         ? await uploadStoreLogo(file)
         : await uploadStoreCoverImage(file);
       onChange(url);
     } catch {
-      setError('Upload thất bại. Vui lòng thử lại.');
+      setError(tx('Upload thất bại. Vui lòng thử lại.', 'Upload failed. Please try again.'));
     } finally {
       setUploading(false);
     }
@@ -123,10 +137,11 @@ function ImageUploader({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={value} alt={label} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <span className="text-white text-xs font-medium">Thay đổi</span>
+              <span className="text-white text-xs font-medium">{tx('Thay đổi', 'Change')}</span>
             </div>
             <button
               type="button"
+              aria-label={tx('Xóa ảnh', 'Remove image')}
               className="absolute top-1.5 right-1.5 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
               onClick={(e) => { e.stopPropagation(); onChange(''); }}
             >
@@ -141,7 +156,7 @@ function ImageUploader({
               <>
                 <Upload className="w-6 h-6" />
                 <span className="text-xs text-center px-2">
-                  {hint || 'Kéo thả hoặc click để chọn ảnh'}
+                  {hint || tx('Kéo thả hoặc click để chọn ảnh', 'Drag & drop or click to upload')}
                 </span>
               </>
             )}
@@ -209,6 +224,19 @@ function SectionHeader({ icon: Icon, title, subtitle, color = 'emerald' }: {
 
 export default function BusinessProfilePage() {
   const router = useRouter();
+  const { tx } = useI18n();
+
+  const schema = useMemo(() => createSchema(tx), [tx]);
+
+  const businessTypeLabels: Record<BusinessType, string> = useMemo(
+    () => ({
+      INDIVIDUAL: tx('Cá nhân kinh doanh', 'Sole Proprietor'),
+      HOUSEHOLD: tx('Hộ kinh doanh', 'Household Business'),
+      COOPERATIVE: tx('Hợp tác xã', 'Cooperative'),
+      SMALL_ENTERPRISE: tx('Doanh nghiệp nhỏ', 'Small Enterprise'),
+    }),
+    [tx]
+  );
 
   const [provinces, setProvinces] = useState<ProvinceDto[]>([]);
   const [districts, setDistricts] = useState<DistrictDto[]>([]);
@@ -324,11 +352,17 @@ export default function BusinessProfilePage() {
           }
         });
       } else {
-        const rawMsg = err instanceof Error ? err.message : 'Có lỗi xảy ra, vui lòng thử lại.';
+        const rawMsg =
+          err instanceof Error
+            ? err.message
+            : tx('Có lỗi xảy ra, vui lòng thử lại.', 'An error occurred. Please try again.');
         const is403 = rawMsg.includes('403') || rawMsg.includes('Forbidden');
         setSubmitError(
           is403
-            ? 'Phiên đăng nhập hết hạn hoặc bạn không có quyền thực hiện. Vui lòng đăng nhập lại!'
+            ? tx(
+                'Phiên đăng nhập hết hạn hoặc bạn không có quyền thực hiện. Vui lòng đăng nhập lại!',
+                'Your session has expired or you do not have permission. Please sign in again!'
+              )
             : rawMsg
         );
       }
@@ -356,10 +390,13 @@ export default function BusinessProfilePage() {
       {/* Page title */}
       <div className="text-center mb-8">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2">
-          Hồ sơ doanh nghiệp
+          {tx('Hồ sơ doanh nghiệp', 'Business Profile')}
         </h1>
         <p className="text-slate-500 text-sm max-w-md mx-auto">
-          Điền đầy đủ thông tin để hoàn tất đăng ký. Dữ liệu sẽ được xét duyệt bởi đội ngũ HBDT.
+          {tx(
+            'Điền đầy đủ thông tin để hoàn tất đăng ký. Dữ liệu sẽ được xét duyệt bởi đội ngũ HBDT.',
+            'Complete your business details to finish registration. Our HBDT team will review your profile.'
+          )}
         </p>
       </div>
 
@@ -374,8 +411,8 @@ export default function BusinessProfilePage() {
         >
           <SectionHeader
             icon={Building2}
-            title="Thông tin doanh nghiệp"
-            subtitle="Tên, mã số thuế, loại hình và địa chỉ kinh doanh"
+            title={tx('Thông tin doanh nghiệp', 'Business Information')}
+            subtitle={tx('Tên, mã số thuế, loại hình và địa chỉ kinh doanh', 'Name, tax ID, business type, and address')}
             color="emerald"
           />
 
@@ -384,12 +421,12 @@ export default function BusinessProfilePage() {
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                 <FileText className="inline w-3.5 h-3.5 mr-1 text-slate-400" />
-                Tên doanh nghiệp <span className="text-red-500">*</span>
+                {tx('Tên doanh nghiệp', 'Business Name')} <span className="text-red-500">*</span>
               </label>
               <input
                 {...register('businessInfo.businessName')}
                 className={inputCls(!!errors.businessInfo?.businessName)}
-                placeholder="Hộ kinh doanh Nguyễn Văn A"
+                placeholder={tx('Hộ kinh doanh Nguyễn Văn A', 'John Doe Household Business')}
               />
               <FieldError message={errors.businessInfo?.businessName?.message} />
             </div>
@@ -397,7 +434,7 @@ export default function BusinessProfilePage() {
             {/* Tax Code */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Mã số thuế <span className="text-red-500">*</span>
+                {tx('Mã số thuế', 'Tax ID')} <span className="text-red-500">*</span>
               </label>
               <input
                 {...register('businessInfo.taxCode')}
@@ -412,16 +449,18 @@ export default function BusinessProfilePage() {
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                 <Briefcase className="inline w-3.5 h-3.5 mr-1 text-slate-400" />
-                Loại hình kinh doanh <span className="text-red-500">*</span>
+                {tx('Loại hình kinh doanh', 'Business Type')} <span className="text-red-500">*</span>
               </label>
               <select
                 {...register('businessInfo.businessType')}
                 className={selectCls(!!errors.businessInfo?.businessType)}
               >
-                <option value="" className="text-gray-500 bg-white">-- Chọn loại hình --</option>
-                {(Object.keys(BUSINESS_TYPE_LABELS) as BusinessType[]).map((key) => (
+                <option value="" className="text-gray-500 bg-white">
+                  {tx('-- Chọn loại hình --', '-- Select business type --')}
+                </option>
+                {(Object.keys(businessTypeLabels) as BusinessType[]).map((key) => (
                   <option key={key} value={key} className="text-gray-900 bg-white">
-                    {BUSINESS_TYPE_LABELS[key]}
+                    {businessTypeLabels[key]}
                   </option>
                 ))}
               </select>
@@ -432,13 +471,15 @@ export default function BusinessProfilePage() {
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                 <MapPin className="inline w-3.5 h-3.5 mr-1 text-slate-400" />
-                Tỉnh / Thành phố <span className="text-red-500">*</span>
+                {tx('Tỉnh / Thành phố', 'Province / City')} <span className="text-red-500">*</span>
               </label>
               <select
                 {...register('businessInfo.provinceCode')}
                 className={selectCls(!!errors.businessInfo?.provinceCode)}
               >
-                <option value="" className="text-gray-500 bg-white">-- Chọn tỉnh/thành --</option>
+                <option value="" className="text-gray-500 bg-white">
+                  {tx('-- Chọn tỉnh/thành --', '-- Select province/city --')}
+                </option>
                 {provinces.map((p) => (
                   <option key={p.code} value={p.code} className="text-gray-900 bg-white">{p.nameWithType || p.name}</option>
                 ))}
@@ -449,7 +490,7 @@ export default function BusinessProfilePage() {
             {/* District */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Quận / Huyện <span className="text-red-500">*</span>
+                {tx('Quận / Huyện', 'District')} <span className="text-red-500">*</span>
               </label>
               <select
                 {...register('businessInfo.districtCode')}
@@ -457,7 +498,9 @@ export default function BusinessProfilePage() {
                 disabled={!selectedProvinceCode || loadingDistricts}
               >
                 <option value="" className="text-gray-500 bg-white">
-                  {loadingDistricts ? 'Đang tải...' : '-- Chọn quận/huyện --'}
+                  {loadingDistricts
+                    ? tx('Đang tải...', 'Loading...')
+                    : tx('-- Chọn quận/huyện --', '-- Select district --')}
                 </option>
                 {districts.map((d) => (
                   <option key={d.code} value={d.code} className="text-gray-900 bg-white">{d.nameWithType || d.name}</option>
@@ -469,7 +512,7 @@ export default function BusinessProfilePage() {
             {/* Ward */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Xã / Phường / Thị trấn <span className="text-red-500">*</span>
+                {tx('Xã / Phường / Thị trấn', 'Ward / Commune')} <span className="text-red-500">*</span>
               </label>
               <select
                 {...register('businessInfo.wardCode')}
@@ -477,7 +520,9 @@ export default function BusinessProfilePage() {
                 disabled={!selectedDistrictCode || loadingWards}
               >
                 <option value="" className="text-gray-500 bg-white">
-                  {loadingWards ? 'Đang tải...' : '-- Chọn xã/phường --'}
+                  {loadingWards
+                    ? tx('Đang tải...', 'Loading...')
+                    : tx('-- Chọn xã/phường --', '-- Select ward/commune --')}
                 </option>
                 {wards.map((w) => (
                   <option key={w.code} value={w.code} className="text-gray-900 bg-white">{w.nameWithType || w.name}</option>
@@ -489,12 +534,12 @@ export default function BusinessProfilePage() {
             {/* Detail Address */}
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Địa chỉ chi tiết <span className="text-red-500">*</span>
+                {tx('Địa chỉ chi tiết', 'Street Address')} <span className="text-red-500">*</span>
               </label>
               <input
                 {...register('businessInfo.detailAddress')}
                 className={inputCls(!!errors.businessInfo?.detailAddress)}
-                placeholder="Số nhà, tên đường, khu phố..."
+                placeholder={tx('Số nhà, tên đường, khu phố...', 'House number, street, neighborhood...')}
               />
               <FieldError message={errors.businessInfo?.detailAddress?.message} />
             </div>
@@ -510,8 +555,11 @@ export default function BusinessProfilePage() {
         >
           <SectionHeader
             icon={User}
-            title="Thông tin người đại diện"
-            subtitle="Người có thẩm quyền đại diện pháp lý cho doanh nghiệp"
+            title={tx('Thông tin người đại diện', 'Legal Representative')}
+            subtitle={tx(
+              'Người có thẩm quyền đại diện pháp lý cho doanh nghiệp',
+              'Person legally authorized to represent the business'
+            )}
             color="blue"
           />
 
@@ -519,12 +567,12 @@ export default function BusinessProfilePage() {
             {/* Full Name */}
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Họ và tên <span className="text-red-500">*</span>
+                {tx('Họ và tên', 'Full Name')} <span className="text-red-500">*</span>
               </label>
               <input
                 {...register('representative.fullName')}
                 className={inputCls(!!errors.representative?.fullName)}
-                placeholder="Nguyễn Văn A"
+                placeholder={tx('Nguyễn Văn A', 'John Doe')}
               />
               <FieldError message={errors.representative?.fullName?.message} />
             </div>
@@ -533,7 +581,7 @@ export default function BusinessProfilePage() {
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                 <Phone className="inline w-3.5 h-3.5 mr-1 text-slate-400" />
-                Số điện thoại <span className="text-red-500">*</span>
+                {tx('Số điện thoại', 'Phone Number')} <span className="text-red-500">*</span>
               </label>
               <input
                 {...register('representative.phoneNumber')}
@@ -571,20 +619,20 @@ export default function BusinessProfilePage() {
         >
           <SectionHeader
             icon={Store}
-            title="Thông tin cửa hàng"
-            subtitle="Tên và hình ảnh thương hiệu của cửa hàng"
+            title={tx('Thông tin cửa hàng', 'Store Information')}
+            subtitle={tx('Tên và hình ảnh thương hiệu của cửa hàng', 'Store name and branding assets')}
             color="violet"
           />
 
           {/* Store Name */}
           <div className="mb-6">
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Tên cửa hàng <span className="text-red-500">*</span>
+              {tx('Tên cửa hàng', 'Store Name')} <span className="text-red-500">*</span>
             </label>
             <input
               {...register('store.storeName')}
               className={inputCls(!!errors.store?.storeName)}
-              placeholder="Cửa hàng Nguyễn Văn A"
+              placeholder={tx('Cửa hàng Nguyễn Văn A', "John's Store")}
             />
             <FieldError message={errors.store?.storeName?.message} />
           </div>
@@ -597,11 +645,12 @@ export default function BusinessProfilePage() {
               control={control}
               render={({ field }) => (
                 <ImageUploader
-                  label="Logo cửa hàng"
+                  label={tx('Logo cửa hàng', 'Store Logo')}
+                  kind="logo"
                   value={field.value}
                   onChange={field.onChange}
                   aspect="square"
-                  hint="PNG/JPG/WEBP, tối đa 5MB"
+                  hint={tx('PNG/JPG/WEBP, tối đa 5MB', 'PNG/JPG/WEBP, max 5MB')}
                 />
               )}
             />
@@ -612,11 +661,12 @@ export default function BusinessProfilePage() {
               control={control}
               render={({ field }) => (
                 <ImageUploader
-                  label="Ảnh bìa cửa hàng"
+                  label={tx('Ảnh bìa cửa hàng', 'Store Cover Image')}
+                  kind="cover"
                   value={field.value}
                   onChange={field.onChange}
                   aspect="wide"
-                  hint="Ảnh ngang 16:9, tối đa 5MB"
+                  hint={tx('Ảnh ngang 16:9, tối đa 5MB', '16:9 landscape, max 5MB')}
                 />
               )}
             />
@@ -624,7 +674,10 @@ export default function BusinessProfilePage() {
 
           <p className="text-xs text-slate-400 mt-4 flex items-center gap-1">
             <Image className="w-3.5 h-3.5" />
-            Ảnh được upload ngay khi chọn file. Bạn có thể bỏ qua và cập nhật sau.
+            {tx(
+              'Ảnh được upload ngay khi chọn file. Bạn có thể bỏ qua và cập nhật sau.',
+              'Images upload immediately when selected. You can skip and update them later.'
+            )}
           </p>
         </motion.div>
 
@@ -657,7 +710,7 @@ export default function BusinessProfilePage() {
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 hover:border-slate-300 transition-all"
           >
             <ChevronLeft className="w-4 h-4" />
-            Quay lại
+            {tx('Quay lại', 'Back')}
           </button>
 
           {/* Submit button */}
@@ -669,11 +722,11 @@ export default function BusinessProfilePage() {
             {submitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Đang lưu...
+                {tx('Đang lưu...', 'Saving...')}
               </>
             ) : (
               <>
-                Lưu & Tiếp tục
+                {tx('Lưu & Tiếp tục', 'Save & Continue')}
                 <ChevronRight className="w-4 h-4" />
               </>
             )}

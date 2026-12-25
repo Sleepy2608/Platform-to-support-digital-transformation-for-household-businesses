@@ -8,11 +8,14 @@ import {
   CheckCircle2, Eye, EyeOff, ShieldCheck,
 } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
+import LanguageToggle from '../components/LanguageToggle';
+import { useI18n } from '../lib/i18n';
 
 type Step = 'email' | 'reset' | 'done';
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
+  const { tx } = useI18n();
   const [step, setStep] = useState<Step>('email');
 
   // Step 1: email
@@ -41,10 +44,10 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Không tìm thấy email');
+      if (!res.ok) throw new Error(json.message || tx('Không tìm thấy email', 'Email not found'));
       setStep('reset');
     } catch (err: unknown) {
-      setError((err as Error).message || 'Có lỗi xảy ra');
+      setError((err as Error).message || tx('Có lỗi xảy ra', 'An error occurred'));
     } finally {
       setLoading(false);
     }
@@ -80,17 +83,17 @@ export default function ForgotPasswordPage() {
     setError('');
 
     if (newPassword !== confirmPassword) {
-      setError('Mật khẩu xác nhận không khớp');
+      setError(tx('Mật khẩu xác nhận không khớp', 'Confirmation password does not match'));
       return;
     }
     if (newPassword.length < 6) {
-      setError('Mật khẩu phải có ít nhất 6 ký tự');
+      setError(tx('Mật khẩu phải có ít nhất 6 ký tự', 'Password must be at least 6 characters'));
       return;
     }
 
     const otpCode = otp.join('');
     if (otpCode.length < 6) {
-      setError('Vui lòng nhập đầy đủ 6 chữ số OTP');
+      setError(tx('Vui lòng nhập đầy đủ 6 chữ số OTP', 'Please enter all 6 OTP digits'));
       return;
     }
 
@@ -107,11 +110,14 @@ export default function ForgotPasswordPage() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Đặt lại mật khẩu thất bại');
+      if (!res.ok) throw new Error(json.message || tx('Đặt lại mật khẩu thất bại', 'Password reset failed'));
       setStep('done');
       setTimeout(() => router.push('/login'), 2500);
     } catch (err: unknown) {
-      setError((err as Error).message || 'Mã OTP không hợp lệ hoặc đã hết hạn');
+      setError(
+        (err as Error).message ||
+          tx('Mã OTP không hợp lệ hoặc đã hết hạn', 'Invalid or expired OTP code')
+      );
     } finally {
       setLoading(false);
     }
@@ -130,8 +136,12 @@ export default function ForgotPasswordPage() {
         href="/login"
         className="absolute top-6 left-6 z-20 flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/80 border border-zinc-700/80 px-4 py-2 rounded-xl backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95 text-sm font-medium shadow-lg"
       >
-        <ArrowLeft className="w-4 h-4" /> Quay lại đăng nhập
+        <ArrowLeft className="w-4 h-4" /> {tx('Quay lại đăng nhập', 'Back to Sign In')}
       </Link>
+
+      <div className="absolute top-6 right-6 z-20">
+        <LanguageToggle variant="dark" size="sm" />
+      </div>
 
       <div className="relative z-10 w-full max-w-md">
         <ScrollReveal>
@@ -143,9 +153,14 @@ export default function ForgotPasswordPage() {
                 <div className="inline-flex p-4 bg-emerald-500/10 rounded-full border border-emerald-500/30">
                   <CheckCircle2 className="w-10 h-10 text-emerald-400" />
                 </div>
-                <h1 className="text-2xl font-bold text-white">Đặt lại thành công!</h1>
+                <h1 className="text-2xl font-bold text-white">
+                  {tx('Đặt lại thành công!', 'Password Reset Complete!')}
+                </h1>
                 <p className="text-zinc-400 text-sm">
-                  Mật khẩu của bạn đã được cập nhật. Đang chuyển đến trang đăng nhập...
+                  {tx(
+                    'Mật khẩu của bạn đã được cập nhật. Đang chuyển đến trang đăng nhập...',
+                    'Your password has been updated. Redirecting to sign in...'
+                  )}
                 </p>
               </div>
             )}
@@ -157,9 +172,14 @@ export default function ForgotPasswordPage() {
                   <div className="inline-flex p-3 bg-amber-500/10 rounded-2xl border border-amber-500/30 mb-4">
                     <KeyRound className="w-8 h-8 text-amber-400" />
                   </div>
-                  <h1 className="text-2xl font-bold text-white">Quên Mật Khẩu</h1>
+                  <h1 className="text-2xl font-bold text-white">
+                    {tx('Quên Mật Khẩu', 'Forgot Password')}
+                  </h1>
                   <p className="text-zinc-400 text-sm mt-2">
-                    Nhập email đã đăng ký. Chúng tôi sẽ gửi mã OTP để đặt lại mật khẩu.
+                    {tx(
+                      'Nhập email đã đăng ký. Chúng tôi sẽ gửi mã OTP để đặt lại mật khẩu.',
+                      'Enter your registered email. We will send an OTP code to reset your password.'
+                    )}
                   </p>
                 </div>
 
@@ -173,7 +193,7 @@ export default function ForgotPasswordPage() {
                 <form onSubmit={handleRequestOtp} className="space-y-5">
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
-                      Địa chỉ Email
+                      {tx('Địa chỉ Email', 'Email Address')}
                     </label>
                     <div className="relative">
                       <Mail className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
@@ -196,14 +216,14 @@ export default function ForgotPasswordPage() {
                     className="w-full py-3.5 bg-amber-500 text-zinc-950 font-bold rounded-xl hover:bg-amber-400 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 shadow-xl flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Mail className="w-4 h-4" />
-                    {loading ? 'Đang gửi OTP...' : 'Gửi mã OTP'}
+                    {loading ? tx('Đang gửi OTP...', 'Sending OTP...') : tx('Gửi mã OTP', 'Send OTP Code')}
                   </button>
                 </form>
 
                 <div className="text-center mt-6 pt-6 border-t border-zinc-800 text-xs text-zinc-400">
-                  Nhớ mật khẩu rồi?{' '}
+                  {tx('Nhớ mật khẩu rồi?', 'Remember your password?')}{' '}
                   <Link href="/login" className="text-white font-semibold hover:underline">
-                    Đăng nhập
+                    {tx('Đăng nhập', 'Sign In')}
                   </Link>
                 </div>
               </>
@@ -216,9 +236,13 @@ export default function ForgotPasswordPage() {
                   <div className="inline-flex p-3 bg-indigo-500/10 rounded-2xl border border-indigo-500/30 mb-4">
                     <ShieldCheck className="w-8 h-8 text-indigo-400" />
                   </div>
-                  <h1 className="text-2xl font-bold text-white">Đặt Lại Mật Khẩu</h1>
+                  <h1 className="text-2xl font-bold text-white">
+                    {tx('Đặt Lại Mật Khẩu', 'Reset Password')}
+                  </h1>
                   <p className="text-zinc-400 text-sm mt-2">
-                    Nhập mã OTP đã gửi đến <span className="text-white">{email}</span> và mật khẩu mới.
+                    {tx('Nhập mã OTP đã gửi đến', 'Enter the OTP code sent to')}{' '}
+                    <span className="text-white">{email}</span>{' '}
+                    {tx('và mật khẩu mới.', 'and your new password.')}
                   </p>
                 </div>
 
@@ -233,7 +257,7 @@ export default function ForgotPasswordPage() {
                   {/* OTP */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-3 text-center">
-                      Mã OTP (6 chữ số)
+                      {tx('Mã OTP (6 chữ số)', 'OTP Code (6 digits)')}
                     </label>
                     <div className="flex gap-2 justify-center" onPaste={handlePaste}>
                       {otp.map((digit, i) => (
@@ -245,6 +269,7 @@ export default function ForgotPasswordPage() {
                           inputMode="numeric"
                           maxLength={1}
                           value={digit}
+                          aria-label={tx(`Chữ số OTP thứ ${i + 1}`, `OTP digit ${i + 1}`)}
                           onChange={(e) => handleOtpChange(i, e.target.value)}
                           onKeyDown={(e) => handleKeyDown(i, e)}
                           className="w-11 h-13 text-center text-lg font-bold bg-zinc-800/80 border border-zinc-700 rounded-xl text-white focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 transition-all"
@@ -256,7 +281,7 @@ export default function ForgotPasswordPage() {
                   {/* New Password */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
-                      Mật khẩu mới
+                      {tx('Mật khẩu mới', 'New Password')}
                     </label>
                     <div className="relative">
                       <Lock className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
@@ -265,13 +290,14 @@ export default function ForgotPasswordPage() {
                         type={showNew ? 'text' : 'password'}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Tối thiểu 6 ký tự"
+                        placeholder={tx('Tối thiểu 6 ký tự', 'At least 6 characters')}
                         required
                         className="w-full bg-zinc-800/80 border border-zinc-700 rounded-xl py-3 pl-11 pr-10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 transition-all"
                       />
                       <button
                         type="button"
                         onClick={() => setShowNew(!showNew)}
+                        aria-label={showNew ? tx('Ẩn mật khẩu mới', 'Hide new password') : tx('Hiện mật khẩu mới', 'Show new password')}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
                       >
                         {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -282,7 +308,7 @@ export default function ForgotPasswordPage() {
                   {/* Confirm Password */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-2">
-                      Xác nhận mật khẩu
+                      {tx('Xác nhận mật khẩu', 'Confirm Password')}
                     </label>
                     <div className="relative">
                       <Lock className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
@@ -291,13 +317,14 @@ export default function ForgotPasswordPage() {
                         type={showConfirm ? 'text' : 'password'}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Nhập lại mật khẩu"
+                        placeholder={tx('Nhập lại mật khẩu', 'Re-enter password')}
                         required
                         className="w-full bg-zinc-800/80 border border-zinc-700 rounded-xl py-3 pl-11 pr-10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 transition-all"
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirm(!showConfirm)}
+                        aria-label={showConfirm ? tx('Ẩn mật khẩu xác nhận', 'Hide confirmation password') : tx('Hiện mật khẩu xác nhận', 'Show confirmation password')}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
                       >
                         {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -312,7 +339,7 @@ export default function ForgotPasswordPage() {
                     className="w-full py-3.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-500 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 shadow-xl flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <ShieldCheck className="w-4 h-4" />
-                    {loading ? 'Đang đặt lại...' : 'Đặt lại mật khẩu'}
+                    {loading ? tx('Đang đặt lại...', 'Resetting...') : tx('Đặt lại mật khẩu', 'Reset Password')}
                   </button>
 
                   <button
@@ -320,7 +347,7 @@ export default function ForgotPasswordPage() {
                     onClick={() => { setStep('email'); setError(''); setOtp(['','','','','','']); }}
                     className="w-full text-xs text-zinc-500 hover:text-zinc-300 transition-colors py-2"
                   >
-                    ← Sử dụng email khác
+                    ← {tx('Sử dụng email khác', 'Use a different email')}
                   </button>
                 </form>
               </>

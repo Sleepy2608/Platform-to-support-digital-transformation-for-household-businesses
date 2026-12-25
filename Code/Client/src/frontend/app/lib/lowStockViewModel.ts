@@ -1,3 +1,5 @@
+import type { Locale } from './i18n/types.ts';
+
 export type LowStockSort = 'URGENCY' | 'NEWEST' | 'NAME';
 
 export interface LowStockListItem {
@@ -105,10 +107,11 @@ function dateValue(value: string | null | undefined) {
 export function sortLowStockAlerts<T extends LowStockListItem>(
   items: T[],
   sort: LowStockSort,
+  locale: Locale = 'vi',
 ) {
   return [...items].sort((left, right) => {
     if (sort === 'NAME') {
-      return left.productName.localeCompare(right.productName, 'vi', { sensitivity: 'base' });
+      return left.productName.localeCompare(right.productName, locale, { sensitivity: 'base' });
     }
     if (sort === 'NEWEST') {
       return dateValue(right.lastDetectedAt) - dateValue(left.lastDetectedAt);
@@ -124,10 +127,12 @@ export function filterAndSortAlerts<T extends LowStockListItem>(
   items: T[],
   query: string,
   sort: LowStockSort,
+  locale: Locale = 'vi',
 ) {
   return sortLowStockAlerts(
     items.filter((item) => matchesProductSearch(item, query)),
     sort,
+    locale,
   );
 }
 
@@ -153,23 +158,53 @@ export function paginate<T>(items: T[], requestedPage: number, pageSize: number)
   };
 }
 
-export function validateMinimumStock(rawValue: string): ThresholdValidationResult {
+export function validateMinimumStock(
+  rawValue: string,
+  locale: Locale = 'vi',
+): ThresholdValidationResult {
+  const isEn = locale === 'en';
   const normalized = rawValue.trim();
   if (!normalized) {
-    return { valid: false, value: null, message: 'Vui lòng nhập ngưỡng tồn kho.' };
+    return {
+      valid: false,
+      value: null,
+      message: isEn ? 'Please enter a minimum stock threshold.' : 'Vui lòng nhập ngưỡng tồn kho.',
+    };
   }
   if (normalized.startsWith('-')) {
-    return { valid: false, value: null, message: 'Ngưỡng tồn kho không được âm.' };
+    return {
+      valid: false,
+      value: null,
+      message: isEn ? 'Minimum stock threshold cannot be negative.' : 'Ngưỡng tồn kho không được âm.',
+    };
   }
   if (!/^\d+$/.test(normalized)) {
-    return { valid: false, value: null, message: 'Ngưỡng tồn kho phải là số nguyên không âm.' };
+    return {
+      valid: false,
+      value: null,
+      message: isEn
+        ? 'Minimum stock threshold must be a non-negative integer.'
+        : 'Ngưỡng tồn kho phải là số nguyên không âm.',
+    };
   }
   const value = Number(normalized);
   if (!Number.isFinite(value)) {
-    return { valid: false, value: null, message: 'Ngưỡng tồn kho phải là một số hợp lệ.' };
+    return {
+      valid: false,
+      value: null,
+      message: isEn
+        ? 'Minimum stock threshold must be a valid number.'
+        : 'Ngưỡng tồn kho phải là một số hợp lệ.',
+    };
   }
   if (value > 999_999_999_999_999) {
-    return { valid: false, value: null, message: 'Ngưỡng tồn kho vượt quá giới hạn cho phép.' };
+    return {
+      valid: false,
+      value: null,
+      message: isEn
+        ? 'Minimum stock threshold exceeds the allowed limit.'
+        : 'Ngưỡng tồn kho vượt quá giới hạn cho phép.',
+    };
   }
   return { valid: true, value, message: '' };
 }

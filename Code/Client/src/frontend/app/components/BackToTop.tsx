@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { ChevronUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useI18n } from '@/app/lib/i18n';
 
 interface BackToTopProps {
   threshold?: number;
@@ -15,6 +16,7 @@ export default function BackToTop({
   variant = 'light',
   className = '',
 }: BackToTopProps) {
+  const { tx } = useI18n();
   const [isVisible, setIsVisible] = useState(false);
   const containerRef = useRef<HTMLSpanElement | null>(null);
 
@@ -98,8 +100,8 @@ export default function BackToTop({
             exit={{ opacity: 0, scale: 0.7, y: 20 }}
             transition={{ type: 'spring', damping: 20, stiffness: 300 }}
             onClick={scrollToTop}
-            title="Cuộn lên đầu trang"
-            aria-label="Cuộn lên đầu trang"
+            title={tx('Cuộn lên đầu trang', 'Scroll to top')}
+            aria-label={tx('Cuộn lên đầu trang', 'Scroll to top')}
             className={`fixed bottom-6 right-6 z-50 flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-xl backdrop-blur-md transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer group ${
               isDark
                 ? 'bg-zinc-800/90 text-white border border-zinc-700/80 hover:bg-zinc-700 hover:border-zinc-500 shadow-black/40'

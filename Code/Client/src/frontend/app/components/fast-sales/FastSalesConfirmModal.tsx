@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AlertCircle, X } from 'lucide-react';
+import { useI18n } from '@/app/lib/i18n';
 
 interface FastSalesConfirmModalProps {
   isOpen: boolean;
@@ -18,13 +19,18 @@ export function FastSalesConfirmModal({
   isOpen,
   title,
   message,
-  confirmLabel = 'Xác nhận',
-  cancelLabel = 'Hủy bỏ',
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   onCancel,
   isDestructive = false,
 }: FastSalesConfirmModalProps) {
+  const { tx } = useI18n();
+
   if (!isOpen) return null;
+
+  const resolvedConfirmLabel = confirmLabel ?? tx('Xác nhận', 'Confirm');
+  const resolvedCancelLabel = cancelLabel ?? tx('Hủy bỏ', 'Cancel');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
@@ -45,6 +51,7 @@ export function FastSalesConfirmModal({
           <button
             type="button"
             onClick={onCancel}
+            aria-label={tx('Đóng', 'Close')}
             className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100"
           >
             <X className="w-4 h-4" />
@@ -59,7 +66,7 @@ export function FastSalesConfirmModal({
             onClick={onCancel}
             className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            {cancelLabel}
+            {resolvedCancelLabel}
           </button>
           <button
             type="button"
@@ -70,7 +77,7 @@ export function FastSalesConfirmModal({
                 : 'bg-slate-900 hover:bg-slate-800 text-white shadow-xs'
             }`}
           >
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </button>
         </div>
       </div>

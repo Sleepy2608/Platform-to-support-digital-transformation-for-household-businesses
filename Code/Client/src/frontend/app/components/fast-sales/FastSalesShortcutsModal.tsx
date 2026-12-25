@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Keyboard, X } from 'lucide-react';
+import { useI18n } from '@/app/lib/i18n';
 
 interface FastSalesShortcutsModalProps {
   isOpen: boolean;
@@ -12,16 +13,24 @@ export function FastSalesShortcutsModal({
   isOpen,
   onClose,
 }: FastSalesShortcutsModalProps) {
+  const { tx } = useI18n();
+
   if (!isOpen) return null;
 
   const shortcuts = [
-    { key: 'F1', label: 'Mở hướng dẫn phím tắt này' },
-    { key: 'F2', label: 'Focus vào ô tìm kiếm sản phẩm' },
-    { key: 'F4', label: 'Chọn / Đổi thông tin khách hàng' },
-    { key: 'F8', label: 'Xóa toàn bộ giỏ hàng (kèm xác nhận)' },
-    { key: 'F9 / Ctrl+Enter', label: 'Tạo và xác nhận đơn hàng' },
-    { key: 'Esc', label: 'Đóng các modal / Hủy tìm kiếm' },
-    { key: '/', label: 'Tìm nhanh sản phẩm (khi không trong ô nhập text)' },
+    { key: 'F1', label: tx('Mở hướng dẫn phím tắt này', 'Open this shortcuts guide') },
+    { key: 'F2', label: tx('Focus vào ô tìm kiếm sản phẩm', 'Focus product search bar') },
+    { key: 'F4', label: tx('Chọn / Đổi thông tin khách hàng', 'Select / change customer') },
+    { key: 'F8', label: tx('Xóa toàn bộ giỏ hàng (kèm xác nhận)', 'Clear cart (with confirmation)') },
+    { key: 'F9 / Ctrl+Enter', label: tx('Tạo và xác nhận đơn hàng', 'Create and confirm order') },
+    { key: 'Esc', label: tx('Đóng các modal / Hủy tìm kiếm', 'Close modals / clear search') },
+    {
+      key: '/',
+      label: tx(
+        'Tìm nhanh sản phẩm (khi không trong ô nhập text)',
+        'Quick product search (outside text inputs)'
+      ),
+    },
   ];
 
   return (
@@ -33,13 +42,18 @@ export function FastSalesShortcutsModal({
               <Keyboard className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-sm sm:text-base">Danh sách phím tắt POS</h3>
-              <p className="text-xs text-slate-500 font-medium">Tối ưu thao tác bán hàng tốc độ cao</p>
+              <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                {tx('Danh sách phím tắt POS', 'POS Keyboard Shortcuts')}
+              </h3>
+              <p className="text-xs text-slate-500 font-medium">
+                {tx('Tối ưu thao tác bán hàng tốc độ cao', 'Speed up point-of-sale operations')}
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label={tx('Đóng', 'Close')}
             className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -66,7 +80,7 @@ export function FastSalesShortcutsModal({
             onClick={onClose}
             className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
           >
-            Đã hiểu (Esc)
+            {tx('Đã hiểu (Esc)', 'Got it (Esc)')}
           </button>
         </div>
       </div>
