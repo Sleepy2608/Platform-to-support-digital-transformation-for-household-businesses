@@ -199,30 +199,30 @@ export default function OwnerPurchaseHistoryPage() {
         <CustomerDebtCard customerId={customerId} refreshTrigger={refreshTrigger} />
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-slate-200 gap-6 text-sm font-bold">
+        <div className="grid grid-cols-2 sm:inline-grid sm:grid-cols-2 gap-2 border-b border-slate-200 text-sm font-bold">
           <button
             type="button"
             onClick={() => setActiveTab('ORDERS')}
-            className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer ${
+            className={`flex items-center justify-center gap-2 pb-3 px-3 sm:min-w-[240px] whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
               activeTab === 'ORDERS'
                 ? 'border-slate-950 text-slate-950 font-black'
                 : 'border-transparent text-slate-400 hover:text-slate-700'
             }`}
           >
-            <ShoppingBag className="h-4 w-4" />
-            <span>{tx('Lịch sử đơn mua hàng', 'Purchase Orders')}</span>
+            <ShoppingBag className="h-4 w-4 shrink-0" />
+            <span className="truncate">{tx('Lịch sử đơn mua hàng', 'Purchase Orders')}</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('DEBT_LEDGER')}
-            className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer ${
+            className={`flex items-center justify-center gap-2 pb-3 px-3 sm:min-w-[240px] whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
               activeTab === 'DEBT_LEDGER'
                 ? 'border-slate-950 text-slate-950 font-black'
                 : 'border-transparent text-slate-400 hover:text-slate-700'
             }`}
           >
-            <History className="h-4 w-4" />
-            <span>{tx('Sổ giao dịch công nợ & thanh toán', 'Debt & Payment Ledger')}</span>
+            <History className="h-4 w-4 shrink-0" />
+            <span className="truncate">{tx('Sổ giao dịch công nợ & thanh toán', 'Debt & Payment Ledger')}</span>
           </button>
         </div>
 
