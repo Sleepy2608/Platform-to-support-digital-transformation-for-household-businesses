@@ -3,8 +3,16 @@ name: CI Pipeline
 on:
   push:
     branches: [ main, develop ]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'LICENSE'
   pull_request:
     branches: [ main, develop ]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'LICENSE'
   workflow_dispatch:
 
 concurrency:
@@ -43,6 +51,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Upload Backend JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jacoco-coverage
+          path: Code/Server/target/site/jacoco/
+          if-no-files-found: ignore
+          retention-days: 7
+
   frontend-ci:
     name: Frontend (Next.js 16 / TypeScript / Node 22)
     runs-on: ubuntu-latest
@@ -61,9 +78,19 @@ jobs:
         working-directory: Code/Client/src/frontend
         run: npm ci
 
-      - name: Run all unit tests
+      - name: Run all unit tests with coverage
         working-directory: Code/Client/src/frontend
-        run: npm test
+        run: npm run test:coverage
+
+      - name: Dependency vulnerability audit (high+)
+        working-directory: Code/Client/src/frontend
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Run ESLint (advisory until pre-existing errors are cleared)
+        working-directory: Code/Client/src/frontend
+        continue-on-error: true
+        run: npm run lint
 
       - name: TypeScript type check
         working-directory: Code/Client/src/frontend
@@ -93,15 +120,17 @@ jobs:
         working-directory: Code/AI
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt coverage
 
       - name: Syntax and bytecode compilation check
         working-directory: Code/AI
         run: python -m compileall .
 
-      - name: Run AI unit tests
+      - name: Run AI unit tests with coverage
         working-directory: Code/AI
-        run: python -m unittest discover -s tests -p "test_*.py"
+        run: |
+          coverage run --source=src,main -m unittest discover -s tests -p "test_*.py"
+          coverage report -m
 
   docker-compose-ci:
     name: Docker Compose Validation
@@ -112,3 +141,22 @@ jobs:
 
       - name: Validate docker-compose.yml syntax
         run: docker compose config -q
+
+      - name: Build Docker images
+        run: docker compose build
+
+  secret-scan-ci:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
