@@ -651,7 +651,7 @@ export default function RevenueLedgerView({ role }: { role: 'owner' | 'employee'
         </div>
 
         {/* Tab Bar Thời Gian (Date Range Presets) */}
-        <div className="flex flex-wrap gap-1.5 p-1.5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-x-auto">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1.5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs">
           {dateTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activePreset === tab.id;
@@ -659,14 +659,14 @@ export default function RevenueLedgerView({ role }: { role: 'owner' | 'employee'
               <button
                 key={tab.id}
                 onClick={() => handlePresetChange(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150 cursor-pointer
+                className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-150 cursor-pointer
                   ${isActive
                     ? 'bg-slate-900 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                   }`}
               >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{tab.label}</span>
               </button>
             );
           })}
@@ -795,7 +795,7 @@ export default function RevenueLedgerView({ role }: { role: 'owner' | 'employee'
         <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs">
 
           {/* Sub-Header + Chuyển Chế Độ Xem Bán Hàng / Nhập Kho */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div className="flex flex-col gap-4 pb-4 border-b border-slate-100">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-slate-100 text-slate-900 rounded-xl border border-slate-200/80 shadow-2xs">
                 <TrendingUp className="w-5 h-5" />
@@ -826,89 +826,89 @@ export default function RevenueLedgerView({ role }: { role: 'owner' | 'employee'
             </div>
 
             {/* Toggle View Mode Pills */}
-            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 border border-slate-200/80 rounded-xl self-start sm:self-auto">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5 p-1.5 bg-slate-100 border border-slate-200/80 rounded-xl w-full">
               <button
                 type="button"
                 onClick={() => setViewMode('sales')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'sales'
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${viewMode === 'sales'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
-                <Receipt className="w-3.5 h-3.5" />
-                <span>{tx('1. Doanh thu bán hàng', '1. Sales Revenue')} ({data?.items ? data.items.length : 0})</span>
+                <Receipt className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{tx('1. Doanh thu bán hàng', '1. Sales Revenue')} ({data?.items ? data.items.length : 0})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => { setViewMode('imports'); setProductId(''); setPage(0); }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'imports'
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${viewMode === 'imports'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
-                <Warehouse className="w-3.5 h-3.5" />
-                <span>{tx('2. Tiền nhập kho', '2. Stock-In Cost')} ({data?.stockImports ? data.stockImports.length : 0})</span>
+                <Warehouse className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{tx('2. Tiền nhập kho', '2. Stock-In Cost')} ({data?.stockImports ? data.stockImports.length : 0})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => { setViewMode('inventory'); setProductId(''); setKeyword(''); setPage(0); }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'inventory'
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${viewMode === 'inventory'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
-                <Layers className="w-3.5 h-3.5" />
-                <span>3. S2-HKD ({statutoryBooks?.s2Inventory.length ?? 0})</span>
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">3. S2-HKD ({statutoryBooks?.s2Inventory.length ?? 0})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => { setViewMode('tax'); setProductId(''); setKeyword(''); setPage(0); }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'tax'
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${viewMode === 'tax'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
-                <DollarSign className="w-3.5 h-3.5" />
-                <span>4. S4-HKD</span>
+                <DollarSign className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">4. S4-HKD</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => { setViewMode('debts'); setProductId(''); setPage(0); }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'debts'
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${viewMode === 'debts'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
-                <Users className="w-3.5 h-3.5" />
-                <span>{tx('5. Công nợ', '5. Receivables')} ({data?.debtSummary?.customersWithDebt ?? 0})</span>
+                <Users className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{tx('5. Công nợ', '5. Receivables')} ({data?.debtSummary?.customersWithDebt ?? 0})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => { setViewMode('operations'); setProductId(''); setKeyword(''); setPage(0); }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'operations'
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${viewMode === 'operations'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
-                <BookOpenCheck className="w-3.5 h-3.5" />
-                <span>{tx('6. Hoạt động kinh doanh', '6. Operations')}</span>
+                <BookOpenCheck className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{tx('6. Hoạt động kinh doanh', '6. Operations')}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => { setViewMode('templates'); setProductId(''); setKeyword(''); setPage(0); }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'templates'
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${viewMode === 'templates'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>{tx('7. Biểu mẫu', '7. Templates')} ({filledTemplates.length})</span>
+                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{tx('7. Biểu mẫu', '7. Templates')} ({filledTemplates.length})</span>
               </button>
             </div>
           </div>
