@@ -100,6 +100,7 @@ The platform adopts a decoupled multi-tier architecture containerized with Docke
 ### Infrastructure & Containerization:
 * `docker-compose.yml`: Coordinates 4 microservices with standardized hostnames (`hbdt-frontend`, `hbdt-backend`, `hbdt-ai-service`, `hbdt-mysql`).
 * Healthchecks, automated database initialization (`init.sql`), and persistent volumes ensure predictable single-command deployments.
+* **Architecture & UML Diagrams:** 15 dual-theme SVG diagrams (dark for GitHub/docs, light for Word/PDF/LaTeX) are cataloged in [`docs/diagrams/README.md`](docs/diagrams/README.md).
 
 ---
 
@@ -189,7 +190,7 @@ All ledgers support live on-screen review, export to Excel/CSV with **UTF-8 BOM 
 > [!NOTE]
 > ### 🌍 Customization Note (Adapting for Regional Regulations)
 > * **Data-Driven Architecture:** The compliance module is not hardcoded. It utilizes a configurable template subsystem (`TemplateAdminController`, `ReportTemplateAdminService`, `AccountingTemplateFillService`).
-> * **Regional Customization:** Developers can adapt formulas, column headers, tax rates, and export layouts to match local statutory requirements outside Vietnam—such as **US IRS Schedule C / 1099 reporting, European VAT reporting, or Indian/Singaporean GST filings**—without altering core business models.
+> * **Regional Customization:** Developers can adapt formulas, column headers, tax rates, and export layouts to match local statutory requirements outside Vietnam-such as **US IRS Schedule C / 1099 reporting, European VAT reporting, or Indian/Singaporean GST filings**-without altering core business models.
 
 ---
 
