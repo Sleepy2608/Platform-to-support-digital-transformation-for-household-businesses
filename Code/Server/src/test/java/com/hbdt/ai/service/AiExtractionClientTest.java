@@ -1,5 +1,6 @@
 package com.hbdt.ai.service;
 
+import com.hbdt.common.exception.BadRequestException;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.web.client.RestTemplateBuilder;
@@ -42,6 +43,67 @@ class AiExtractionClientTest {
                 .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE).body("sensitive-provider-payload"));
         var error = assertThrows(AiUnavailableException.class, () -> client.extract("Lấy xi măng"));
         assertFalse(error.getMessage().contains("sensitive-provider-payload"));
+        mockServer.get().verify();
+    }
+
+    @Test
+    void transcribesMultipartAudioWithServiceSecret() {
+        AtomicReference<MockRestServiceServer> mockServer = new AtomicReference<>();
+        var builder = new RestTemplateBuilder().additionalCustomizers(template ->
+                mockServer.set(MockRestServiceServer.createServer(template)));
+        var client = new AiExtractionClient(builder, "http://localhost:8000", "internal-secret", 35);
+        mockServer.get().expect(requestTo("http://localhost:8000/api/v1/ai/transcribe"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("X-API-Secret", "internal-secret"))
+                .andRespond(withSuccess("""
+                    {"text":"Lấy 5 bao xi măng cho anh Ba","language":"vi","provider":"stt"}
+                    """, MediaType.APPLICATION_JSON));
+
+        var result = client.transcribe("fake-audio".getBytes(), "voice.webm", "audio/webm", "vi");
+        assertEquals("Lấy 5 bao xi măng cho anh Ba", result.text());
+        assertEquals("vi", result.language());
+        assertEquals("stt", result.provider());
+        mockServer.get().verify();
+    }
+
+    @Test
+    void transcribeMapsNoSpeechAndProviderErrorsWithoutLeakingBody() {
+        AtomicReference<MockRestServiceServer> mockServer = new AtomicReference<>();
+        var builder = new RestTemplateBuilder().additionalCustomizers(template ->
+                mockServer.set(MockRestServiceServer.createServer(template)));
+        var client = new AiExtractionClient(builder, "http://localhost:8000", "internal-secret", 35);
+        mockServer.get().expect(requestTo("http://localhost:8000/api/v1/ai/transcribe"))
+                .andRespond(withStatus(HttpStatus.UNPROCESSABLE_ENTITY).body("secret-provider-noise"));
+
+        var noSpeech = assertThrows(BadRequestException.class,
+                () -> client.transcribe("fake-audio".getBytes(), "voice.webm", "audio/webm", "vi"));
+        assertFalse(noSpeech.getMessage().contains("secret-provider-noise"));
+
+        mockServer.get().reset();
+        mockServer.get().expect(requestTo("http://localhost:8000/api/v1/ai/transcribe"))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE).body("secret-provider-key"));
+        var unavailable = assertThrows(AiUnavailableException.class,
+                () -> client.transcribe("fake-audio".getBytes(), "voice.webm", "audio/webm", "vi"));
+        assertFalse(unavailable.getMessage().contains("secret-provider-key"));
+        mockServer.get().verify();
+    }
+
+    @Test
+    void checksSttReadinessEndpoint() {
+        AtomicReference<MockRestServiceServer> mockServer = new AtomicReference<>();
+        var builder = new RestTemplateBuilder().additionalCustomizers(template ->
+                mockServer.set(MockRestServiceServer.createServer(template)));
+        var client = new AiExtractionClient(builder, "http://localhost:8000", "internal-secret", 35);
+        mockServer.get().expect(requestTo("http://localhost:8000/api/v1/ai/stt-ready"))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("X-API-Secret", "internal-secret"))
+                .andRespond(withSuccess("{\"status\":\"configured\"}", MediaType.APPLICATION_JSON));
+        assertTrue(client.isSttConfigured());
+
+        mockServer.get().reset();
+        mockServer.get().expect(requestTo("http://localhost:8000/api/v1/ai/stt-ready"))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        assertFalse(client.isSttConfigured());
         mockServer.get().verify();
     }
 }

@@ -5,6 +5,7 @@ import com.hbdt.ai.dto.AiParseOrderRequest;
 import com.hbdt.ai.dto.AiParseOrderResponse;
 import com.hbdt.ai.dto.AiDraftRejectRequest;
 import com.hbdt.ai.dto.AiBookkeepingDraftResponse;
+import com.hbdt.ai.dto.AiTranscribeResponse;
 import com.hbdt.revenue.dto.BusinessOperationsReportResponse;
 import com.hbdt.common.exception.BadRequestException;
 import com.hbdt.common.exception.ResourceNotFoundException;
@@ -25,6 +26,7 @@ import com.hbdt.repository.AiOrderDraftRepository;
 import com.hbdt.repository.UserRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -32,11 +34,21 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class AiService {
+    private static final long MAX_AUDIO_BYTES = 5L * 1024 * 1024;
+    private static final Set<String> ALLOWED_AUDIO_MIME_TYPES = Set.of(
+            "audio/webm", "audio/ogg", "audio/wav", "audio/x-wav", "audio/wave",
+            "audio/mpeg", "audio/mp3", "audio/mp4", "audio/m4a", "audio/x-m4a",
+            "audio/flac", "audio/aac");
+    private static final Set<String> ALLOWED_AUDIO_EXTENSIONS = Set.of(
+            ".webm", ".ogg", ".wav", ".mp3", ".mp4", ".m4a", ".flac", ".aac");
+
     private final AiExtractionClient extractionClient;
     private final BusinessContextService businessContext;
     private final ProductService productService;
@@ -323,6 +335,72 @@ public class AiService {
 
     public boolean isConfigured() {
         return extractionClient.isConfigured();
+    }
+
+    public boolean isSttConfigured() {
+        return extractionClient.isSttConfigured();
+    }
+
+    public AiTranscribeResponse transcribeVoice(String actor, MultipartFile audio, String language) {
+        // Validate ownership before calling the AI STT gateway.
+        businessContext.requireBusinessId(actor);
+        if (audio == null || audio.isEmpty()) {
+            throw new BadRequestException("Vui lòng thu âm hoặc chọn file âm thanh trước khi chuyển đổi.");
+        }
+        if (audio.getSize() > MAX_AUDIO_BYTES) {
+            throw new BadRequestException("Bản ghi âm vượt quá giới hạn 5MB. Vui lòng ghi âm ngắn hơn.");
+        }
+        String rawContentType = audio.getContentType();
+        String baseMimeType = rawContentType == null ? ""
+                : rawContentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        String safeFilename = sanitizeAudioFilename(audio.getOriginalFilename());
+        String extension = extractExtension(safeFilename);
+
+        boolean validMime = ALLOWED_AUDIO_MIME_TYPES.contains(baseMimeType);
+        boolean validExtensionFallback = (baseMimeType.isEmpty() || "application/octet-stream".equals(baseMimeType))
+                && ALLOWED_AUDIO_EXTENSIONS.contains(extension);
+        if (!validMime && !validExtensionFallback) {
+            throw new BadRequestException(
+                    "Định dạng âm thanh không được hỗ trợ. Hỗ trợ: webm, ogg, wav, mp3, m4a, mp4, flac, aac.");
+        }
+
+        String normalizedLang = normalizeVoiceLanguage(language);
+        byte[] audioBytes;
+        try {
+            audioBytes = audio.getBytes();
+        } catch (IOException error) {
+            throw new BadRequestException("Không thể đọc dữ liệu bản ghi âm. Vui lòng thử lại.");
+        }
+        if (audioBytes.length == 0) {
+            throw new BadRequestException("Bản ghi âm trống. Vui lòng thử ghi âm lại.");
+        }
+        if (audioBytes.length > MAX_AUDIO_BYTES) {
+            throw new BadRequestException("Bản ghi âm vượt quá giới hạn 5MB. Vui lòng ghi âm ngắn hơn.");
+        }
+        return extractionClient.transcribe(audioBytes, safeFilename, baseMimeType, normalizedLang);
+    }
+
+    private String sanitizeAudioFilename(String filename) {
+        if (filename == null || filename.isBlank()) return "voice.webm";
+        String cleaned = filename.replace('\\', '/');
+        int slash = cleaned.lastIndexOf('/');
+        String base = slash >= 0 ? cleaned.substring(slash + 1) : cleaned;
+        base = base.trim();
+        return base.isEmpty() ? "voice.webm" : base;
+    }
+
+    private String extractExtension(String filename) {
+        int dot = filename.lastIndexOf('.');
+        return dot >= 0 ? filename.substring(dot).toLowerCase(Locale.ROOT) : "";
+    }
+
+    private String normalizeVoiceLanguage(String language) {
+        if (language == null || language.isBlank()) return "vi";
+        String candidate = language.trim().toLowerCase(Locale.ROOT);
+        if ("vi".equals(candidate) || "vi-vn".equals(candidate)) {
+            return "vi";
+        }
+        throw new BadRequestException("Chỉ hỗ trợ nhận diện giọng nói tiếng Việt (vi).");
     }
 
     public AiBookkeepingDraftResponse draftBookkeeping(

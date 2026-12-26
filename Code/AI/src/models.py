@@ -39,3 +39,10 @@ class BookkeepingDraft(BaseModel):
     summary: str = Field(min_length=1, max_length=1000)
     observations: list[Name] = Field(max_length=10)
     warnings: list[Name] = Field(max_length=10)
+
+
+class TranscriptionResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=4000)
+    language: str = Field(min_length=2, max_length=16)
+    provider: str = Field(min_length=1, max_length=64)
