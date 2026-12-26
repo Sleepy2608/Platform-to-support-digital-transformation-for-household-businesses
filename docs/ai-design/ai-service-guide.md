@@ -21,9 +21,11 @@ mã đơn bắt đầu bằng AI và ghi chú cho biết có hỗ trợ nhập b
 
 Đã triển khai trong lần tích hợp này: lưu nháp trong `ai_order_drafts`, thông báo thời gian thực cho
 Owner/Employee cùng hộ khi có đơn nháp mới (`notifyAiDraftCreated` → lưu `notifications` + publish qua
-stream sau khi commit), và API nhận xét báo cáo `POST /api/ai/draft-bookkeeping` (chỉ Owner).
+stream sau khi commit), nhận giọng nói tiếng Việt thành văn bản (Web Speech API `vi-VN` trên trình duyệt
+kèm luồng thu âm `MediaRecorder` / tải file âm thanh qua `POST /api/ai/transcribe` → `POST /api/v1/ai/transcribe`),
+và API nhận xét báo cáo `POST /api/ai/draft-bookkeeping` (chỉ Owner).
 
-Chưa triển khai: nhận giọng nói (STT), hỏi đáp luật có dẫn nguồn, background sync đơn nháp.
+Chưa triển khai: hỏi đáp luật có dẫn nguồn, background sync đơn nháp.
 Câu hỏi luật đi vào endpoint tạo đơn được phân loại OTHER; endpoint này không trả lời luật.
 
 > Lưu ý phạm vi: sổ kế toán S1/S2/S4 và việc tự động điền biểu mẫu do **backend** tính từ dữ liệu
@@ -138,7 +140,20 @@ Validation:
 - `reason` không được trống
 - tối đa 500 ký tự
 
-### 4) `POST /api/ai/draft-bookkeeping`
+### 4) `POST /api/ai/transcribe`
+Request: `multipart/form-data` với trường `audio` (file âm thanh tối đa 5MB: `webm`, `ogg`, `wav`, `mp3`, `m4a`, `mp4`, `flac`, `aac`) và `language` (mặc định `vi`).
+
+Response (`ApiResponse.data`):
+
+```json
+{
+  "text": "Lấy 5 bao xi măng Hà Tiên cho anh Ba, ghi nợ",
+  "language": "vi",
+  "provider": "stt"
+}
+```
+
+### 5) `POST /api/ai/draft-bookkeeping`
 API này dùng để dựng báo cáo kế toán dưới dạng draft từ dữ liệu ledger/revenue hiện có, nhưng đây là luồng phụ và chưa phải trung tâm của AI hỗ trợ tạo đơn hàng.
 
 ## Architecture decisions / trade-offs

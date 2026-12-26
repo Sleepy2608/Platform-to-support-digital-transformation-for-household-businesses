@@ -62,6 +62,11 @@ services:
       BAI_BASE_URL: ${BAI_BASE_URL:-https://api.b.ai/v1}
       BAI_TIMEOUT_SECONDS: ${BAI_TIMEOUT_SECONDS:-35}
       AI_SERVICE_API_SECRET: ${AI_SERVICE_API_SECRET:-}
+      STT_API_KEY: ${STT_API_KEY:-}
+      STT_MODEL: ${STT_MODEL:-}
+      STT_BASE_URL: ${STT_BASE_URL:-}
+      STT_LANGUAGE: ${STT_LANGUAGE:-vi}
+      STT_TIMEOUT_SECONDS: ${STT_TIMEOUT_SECONDS:-30}
     ports:
       - "${AI_PORT:-8000}:8000"
     networks:
