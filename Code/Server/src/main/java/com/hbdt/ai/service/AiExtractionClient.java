@@ -2,14 +2,19 @@ package com.hbdt.ai.service;
 
 import com.hbdt.ai.dto.AiExtraction;
 import com.hbdt.ai.dto.AiBookkeepingDraftResponse;
+import com.hbdt.ai.dto.AiTranscribeResponse;
+import com.hbdt.common.exception.BadRequestException;
 import java.time.Duration;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
@@ -74,10 +79,81 @@ public class AiExtractionClient {
         }
     }
 
+    public AiTranscribeResponse transcribe(byte[] audioBytes, String filename, String contentType, String language) {
+        if (apiSecret.isBlank()) {
+            throw new AiUnavailableException("Chưa cấu hình kết nối dịch vụ chuyển giọng nói.");
+        }
+        String safeFilename = (filename == null || filename.isBlank()) ? "voice.webm" : filename;
+        HttpHeaders fileHeaders = new HttpHeaders();
+        try {
+            fileHeaders.setContentType(contentType != null && !contentType.isBlank()
+                    ? MediaType.parseMediaType(contentType)
+                    : MediaType.APPLICATION_OCTET_STREAM);
+        } catch (IllegalArgumentException ignored) {
+            fileHeaders.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        }
+        ByteArrayResource resource = new ByteArrayResource(audioBytes) {
+            @Override
+            public String getFilename() {
+                return safeFilename;
+            }
+        };
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("audio", new HttpEntity<>(resource, fileHeaders));
+        body.add("language", (language == null || language.isBlank()) ? "vi" : language);
+
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.setContentType(MediaType.MULTIPART_FORM_DATA);
+        requestHeaders.set("X-API-Secret", apiSecret);
+
+        try {
+            AiTranscribeResponse result = client.postForObject(
+                    serviceUrl + "/api/v1/ai/transcribe",
+                    new HttpEntity<>(body, requestHeaders),
+                    AiTranscribeResponse.class);
+            if (result == null || result.text() == null || result.text().isBlank()) {
+                throw new BadRequestException(
+                        "Không nghe rõ giọng nói trong bản ghi âm. Vui lòng nói rõ hơn hoặc nhập thủ công.");
+            }
+            return result;
+        } catch (HttpStatusCodeException exception) {
+            // Never log audio content, provider body, or service credentials.
+            int status = exception.getStatusCode().value();
+            if (status == 422) {
+                throw new BadRequestException(
+                        "Không nghe rõ giọng nói trong bản ghi âm. Vui lòng nói rõ hơn hoặc nhập thủ công.");
+            }
+            if (status == 413) {
+                throw new BadRequestException("Bản ghi âm vượt quá giới hạn 5MB. Vui lòng ghi âm ngắn hơn.");
+            }
+            if (status == 400) {
+                throw new BadRequestException("Định dạng âm thanh không được hỗ trợ hoặc bản ghi âm trống.");
+            }
+            String message = status == 504
+                    ? "Dịch vụ chuyển giọng nói phản hồi quá thời gian. Vui lòng thử lại hoặc nhập thủ công."
+                    : "Dịch vụ chuyển giọng nói chưa sẵn sàng. Bạn có thể dùng nhận dạng trình duyệt hoặc nhập thủ công.";
+            throw new AiUnavailableException(message);
+        } catch (RestClientException exception) {
+            throw new AiUnavailableException(
+                    "Không kết nối được dịch vụ chuyển giọng nói. Vui lòng thử lại hoặc nhập thủ công.");
+        }
+    }
+
     public boolean isConfigured() {
         if (apiSecret.isBlank()) return false;
         try {
             var response = client.exchange(serviceUrl + "/api/v1/ai/ready",
+                    org.springframework.http.HttpMethod.GET, new HttpEntity<>(headers()), Map.class);
+            return response.getStatusCode().is2xxSuccessful();
+        } catch (RestClientException exception) {
+            return false;
+        }
+    }
+
+    public boolean isSttConfigured() {
+        if (apiSecret.isBlank()) return false;
+        try {
+            var response = client.exchange(serviceUrl + "/api/v1/ai/stt-ready",
                     org.springframework.http.HttpMethod.GET, new HttpEntity<>(headers()), Map.class);
             return response.getStatusCode().is2xxSuccessful();
         } catch (RestClientException exception) {
