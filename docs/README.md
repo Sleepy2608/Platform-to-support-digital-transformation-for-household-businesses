@@ -91,6 +91,7 @@ docs/
 
 | Thư mục / Tài liệu | Phiên bản | Nội dung cốt lõi |
 | :--- | :---: | :--- |
+| [ai-design/system-knowledge-base.md](ai-design/system-knowledge-base.md) | **v1.0** | **AI System Knowledge Base**: Nguồn kiến thức chuẩn tổng hợp từ Graphify và mã nguồn thực tế (kiến trúc, RBAC, Backend/Frontend/AI, STT, chống prompt injection, SePay, Redis, Offline POS, CI/CD và giới hạn phạm vi) để AI tra cứu trước khi trả lời. |
 | [ai-design/ai-pipeline-spec.md](ai-design/ai-pipeline-spec.md) | v1.1 | Đặc tả đường ống xử lý AI (AI Pipeline): Quy trình OCR hình ảnh hóa đơn viết tay, NLP trích xuất đơn hàng từ tin nhắn tự nhiên. |
 | [ai-design/ai-service-guide.md](ai-design/ai-service-guide.md) | v1.2 | Hướng dẫn phát triển và cấu hình Microservice Python FastAPI, cơ chế xác thực nội bộ qua header `X-API-Secret`. |
 | [ai-design/prompt-templates.md](ai-design/prompt-templates.md) | v1.0 | Bộ mẫu Prompt tối ưu hóa độ chính xác trích xuất cho các mô hình ngôn ngữ lớn (LLM - B.ai / Gemini / Qwen). |
