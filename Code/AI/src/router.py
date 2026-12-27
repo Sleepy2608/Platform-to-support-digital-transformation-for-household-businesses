@@ -3,12 +3,19 @@
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 
 from src.config import Settings, get_settings
-from src.models import BookkeepingDraft, BookkeepingDraftRequest, ExtractedOrder, ParseOrderRequest
+from src.models import (
+    BookkeepingDraft,
+    BookkeepingDraftRequest,
+    ExtractedOrder,
+    ParseOrderRequest,
+    TranscriptionResponse,
+)
 from src.services.bai_client import BaiClient, BaiError
 from src.services.heuristic_parser import parse_order_heuristic
+from src.services.stt_client import SttClient, SttError
 
 
 def require_service_secret(
@@ -50,7 +57,42 @@ def readiness(settings: Annotated[Settings, Depends(get_settings)]):
         raise HTTPException(503, detail={"code": "BAI_NOT_CONFIGURED",
                                          "message": "Thiếu cấu hình: " + ", ".join(missing)})
     return {"status": "configured", "provider": "bai", "model": settings.model,
+            "stt_configured": len(settings.missing_stt_settings()) == 0,
             "live_verified": False}
+
+
+@ai_router.get("/stt-ready")
+def stt_readiness(settings: Annotated[Settings, Depends(get_settings)]):
+    """STT configuration readiness only; this endpoint does not spend provider credits."""
+    missing = settings.missing_stt_settings()
+    if missing:
+        raise HTTPException(503, detail={"code": "STT_NOT_CONFIGURED",
+                                         "message": "Thiếu cấu hình STT: " + ", ".join(missing)})
+    return {"status": "configured", "provider": "stt", "model": settings.stt_model,
+            "language": settings.stt_language, "live_verified": False}
+
+
+@ai_router.post("/transcribe", response_model=TranscriptionResponse)
+async def transcribe_audio(
+    settings: Annotated[Settings, Depends(get_settings)],
+    audio: UploadFile = File(...),
+    language: Annotated[str | None, Form()] = None,
+) -> TranscriptionResponse:
+    try:
+        # Read at most max_file_bytes + 1 so oversized uploads cannot exhaust memory.
+        audio_bytes = await audio.read(settings.stt_max_file_bytes + 1)
+        return await SttClient(settings).transcribe(
+            audio_bytes=audio_bytes,
+            filename=audio.filename,
+            content_type=audio.content_type,
+            language=language,
+        )
+    except SttError as error:
+        raise HTTPException(error.status_code, detail={
+            "code": error.code, "message": error.message
+        }) from None
+    finally:
+        await audio.close()
 
 
 @ai_router.post("/draft-bookkeeping", response_model=BookkeepingDraft)

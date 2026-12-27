@@ -4,6 +4,7 @@ import com.hbdt.ai.dto.AiParseOrderRequest;
 import com.hbdt.ai.dto.AiParseOrderResponse;
 import com.hbdt.ai.dto.AiDraftRejectRequest;
 import com.hbdt.ai.dto.AiBookkeepingDraftResponse;
+import com.hbdt.ai.dto.AiTranscribeResponse;
 import com.hbdt.entitlement.annotation.RequireFeature;
 import com.hbdt.revenue.service.RevenueLedgerService;
 import com.hbdt.ai.service.AiService;
@@ -12,10 +13,12 @@ import com.hbdt.common.dto.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.List;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/ai")
@@ -65,10 +68,23 @@ public class AiController {
                 aiService.draftBookkeeping(authentication.getName(), report)));
     }
 
+    @PostMapping(value = "/transcribe", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @RequireFeature("AI_ASSISTANT")
+    public ResponseEntity<ApiResponse<AiTranscribeResponse>> transcribeVoice(
+            @RequestParam("audio") MultipartFile audio,
+            @RequestParam(value = "language", required = false, defaultValue = "vi") String language,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                aiService.transcribeVoice(authentication.getName(), audio, language)));
+    }
+
     @GetMapping("/health")
     public ResponseEntity<ApiResponse<Map<String, Object>>> healthCheck() {
         return ResponseEntity.ok(ApiResponse.success(Map.of(
-                "configured", aiService.isConfigured(), "provider", "bai", "liveVerified", false)));
+                "configured", aiService.isConfigured(),
+                "sttConfigured", aiService.isSttConfigured(),
+                "provider", "bai",
+                "liveVerified", false)));
     }
 
     @ExceptionHandler(AiUnavailableException.class)

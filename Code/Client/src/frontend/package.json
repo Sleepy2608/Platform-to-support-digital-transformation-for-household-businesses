@@ -18,6 +18,7 @@
     "test:roles": "node --no-warnings --test --experimental-strip-types tests/roles.test.ts",
     "test:invoice-format": "node --no-warnings --test --experimental-strip-types tests/invoiceFormat.test.ts",
     "test:i18n": "node --no-warnings --test --experimental-strip-types tests/i18n.test.ts",
+    "test:voice": "node --no-warnings --test --experimental-strip-types tests/voiceToText.test.ts",
     "test:inventory": "npm run test:low-stock && npm run test:current-stock && npm run test:adjustment"
   },
   "dependencies": {

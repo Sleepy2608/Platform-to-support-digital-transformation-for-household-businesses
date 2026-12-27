@@ -2,6 +2,8 @@ package com.hbdt.ai.service;
 
 import com.hbdt.ai.dto.AiExtraction;
 import com.hbdt.ai.dto.AiParseOrderRequest;
+import com.hbdt.ai.dto.AiTranscribeResponse;
+import com.hbdt.common.exception.BadRequestException;
 import com.hbdt.customer.dto.CustomerOptionResponse;
 import com.hbdt.customer.service.CustomerService;
 import com.hbdt.product.dto.PageResponse;
@@ -24,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -190,6 +193,38 @@ class AiServiceTest {
         assertFalse(result.readyToApply());
         assertTrue(result.items().isEmpty());
         verifyNoInteractions(products, units, prices, customers);
+    }
+
+    @Test
+    void transcribeVoiceValidatesBusinessAudioAndForwardsToClient() {
+        MockMultipartFile audio = new MockMultipartFile(
+                "audio", "../clip/order.webm", "audio/webm;codecs=opus", "fake-audio-bytes".getBytes());
+        when(client.transcribe(any(byte[].class), eq("order.webm"), eq("audio/webm"), eq("vi")))
+                .thenReturn(new AiTranscribeResponse("Lấy 2 bao xi măng cho anh Ba", "vi", "stt"));
+
+        var result = service.transcribeVoice("owner", audio, "vi-VN");
+
+        assertEquals("Lấy 2 bao xi măng cho anh Ba", result.text());
+        assertEquals("vi", result.language());
+        verify(business).requireBusinessId("owner");
+        verify(client).transcribe(any(byte[].class), eq("order.webm"), eq("audio/webm"), eq("vi"));
+    }
+
+    @Test
+    void transcribeVoiceRejectsMissingBusinessEmptyOrInvalidAudio() {
+        when(business.requireBusinessId("outsider")).thenThrow(new IllegalStateException("No business"));
+        MockMultipartFile validAudio = new MockMultipartFile(
+                "audio", "voice.webm", "audio/webm", "audio".getBytes());
+        assertThrows(IllegalStateException.class, () -> service.transcribeVoice("outsider", validAudio, "vi"));
+
+        MockMultipartFile emptyAudio = new MockMultipartFile("audio", "voice.webm", "audio/webm", new byte[0]);
+        assertThrows(BadRequestException.class, () -> service.transcribeVoice("owner", emptyAudio, "vi"));
+
+        MockMultipartFile textFile = new MockMultipartFile("audio", "notes.txt", "text/plain", "hello".getBytes());
+        assertThrows(BadRequestException.class, () -> service.transcribeVoice("owner", textFile, "vi"));
+
+        assertThrows(BadRequestException.class, () -> service.transcribeVoice("owner", validAudio, "en"));
+        verifyNoInteractions(client);
     }
 
     private AiExtraction extraction(String payment, String customer, int quantity) {
