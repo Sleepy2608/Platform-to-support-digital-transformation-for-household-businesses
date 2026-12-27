@@ -42,11 +42,13 @@ Câu hỏi luật đi vào endpoint tạo đơn được phân loại OTHER; end
 - Spring Boot thực hiện resolve dữ liệu thật từ `ProductService`, `CustomerService`, `ProductUnitService` và `ProductPricingService` trước khi trả proposal.
 - Quá trình xác nhận cuối cùng vẫn đi qua luồng đặt hàng hiện có của hệ thống, không tự ghi đơn trực tiếp bằng AI.
 
+> **Base knowledge tong the he thong:** Khi can tra cuu kien truc, vai tro, endpoint, bao mat prompt injection hay gioi han pham vi cua toan bo du an HBDT, doc truoc [system-knowledge-base.md](system-knowledge-base.md).
+
 ### Vẫn còn ở dạng prototype / chưa hoàn thiện hoàn toàn
 - AI không phải là hệ thống hỏi đáp pháp lý có nguồn; câu hỏi luật được phân loại `OTHER`.
 - Chưa có lưu nháp dài hạn ngoài `AiOrderDraft` của hệ thống hiện tại.
 - Đã có thông báo thời gian thực khi tạo đơn nháp (`notifyAiDraftCreated` → lưu `notifications` + publish qua stream); chưa có background sync/đồng bộ định kỳ.
-- Chưa có nhận diện giọng nói / speech-to-text.
+- Đã có nhận diện giọng nói tiếng Việt (browser Web Speech API `vi-VN` và server STT `POST /api/ai/transcribe` -> `/api/v1/ai/transcribe`), nhưng chưa kiểm chứng live với API STT thật (`live_verified: false`).
 - Chưa có workflow AI độc lập để tạo báo cáo kế toán, cập nhật biểu mẫu pháp lý hoặc điều hành báo cáo tự động; các phần này do backend tính và Owner duyệt.
 - Chưa có kiểm thử end-to-end đầy đủ trên môi trường production data để đảm bảo độ chính xác với mọi câu văn bản.
 

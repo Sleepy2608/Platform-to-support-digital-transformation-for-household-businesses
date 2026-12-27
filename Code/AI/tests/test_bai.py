@@ -28,7 +28,10 @@ class BaiClientTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(str(request.url), "https://api.b.ai/v1/chat/completions")
             self.assertEqual(request.headers["Authorization"], "Bearer test-secret")
             sent = json.loads(request.content)
-            self.assertEqual(sent["messages"][-1], {"role": "user", "content": "Lấy 2,5 bao xi măng PCB40"})
+            self.assertEqual(
+                sent["messages"][-1],
+                {"role": "user", "content": "<user_order_text>\nLấy 2,5 bao xi măng PCB40\n</user_order_text>"},
+            )
             self.assertEqual(sent["model"], "qwen3.8-flash")
             self.assertFalse(sent["enable_thinking"])
             self.assertFalse(sent["stream"])
@@ -103,7 +106,11 @@ class BaiClientTests(unittest.IsolatedAsyncioTestCase):
         def handle(request):
             sent = json.loads(request.content)
             self.assertIn('Không sửa', sent['messages'][0]['content'])
-            self.assertEqual(json.loads(sent['messages'][1]['content'])['salesRevenue'], 100000)
+            user_content = sent['messages'][1]['content']
+            self.assertTrue(user_content.startswith('<report_data>\n'))
+            self.assertTrue(user_content.endswith('\n</report_data>'))
+            inner = user_content.removeprefix('<report_data>\n').removesuffix('\n</report_data>')
+            self.assertEqual(json.loads(inner)['salesRevenue'], 100000)
             return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {
                 "content": json.dumps({"summary": "Doanh thu trong kỳ là 100.000 đồng.",
                     "observations": ["Có một đơn đã xác nhận."],
