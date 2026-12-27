@@ -2,33 +2,50 @@ package com.hbdt.analytics.service;
 
 import com.hbdt.analytics.dto.PlatformAnalyticsResponse;
 import com.hbdt.analytics.dto.PlatformUserDetailResponse;
+import com.hbdt.analytics.dto.SubscriptionRevenueResponse;
 import com.hbdt.common.exception.BadRequestException;
 import com.hbdt.entity.User;
 import com.hbdt.entity.enums.RoleType;
+import com.hbdt.entity.enums.SubscriptionStatus;
 import com.hbdt.entity.enums.UserStatus;
+import com.hbdt.repository.ServiceInvoiceRepository;
+import com.hbdt.repository.SubscriptionRepository;
 import com.hbdt.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
 public class PlatformAnalyticsService {
 
-    private final UserRepository userRepository;
+    private static final Set<SubscriptionStatus> BILLABLE_SUBSCRIPTION_STATUSES = Set.of(
+            SubscriptionStatus.ACTIVE,
+            SubscriptionStatus.EXPIRED,
+            SubscriptionStatus.CANCELLED
+    );
 
-    public PlatformAnalyticsService(UserRepository userRepository) {
+    private final UserRepository userRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final ServiceInvoiceRepository serviceInvoiceRepository;
+
+    public PlatformAnalyticsService(
+            UserRepository userRepository,
+            SubscriptionRepository subscriptionRepository,
+            ServiceInvoiceRepository serviceInvoiceRepository) {
         this.userRepository = userRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.serviceInvoiceRepository = serviceInvoiceRepository;
     }
 
     public PlatformAnalyticsResponse getPlatformAnalytics(LocalDate startDate, LocalDate endDate) {
-        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-            throw new BadRequestException("Ngày bắt đầu (startDate) không được lớn hơn ngày kết thúc (endDate)");
-        }
+        validateDateRange(startDate, endDate);
 
         long totalOwners = userRepository.countByRole_NameAndStatus(RoleType.BUSINESS_OWNER, UserStatus.ACTIVE);
         long activeUsers = userRepository.countByStatus(UserStatus.ACTIVE);
@@ -48,14 +65,75 @@ public class PlatformAnalyticsService {
             newUsers = userRepository.count();
         }
 
+        long newSubscriptions = countSubscriptions(startDate, endDate);
+
         return PlatformAnalyticsResponse.builder()
                 .totalOwners(totalOwners)
                 .activeUsers(activeUsers)
                 .newUsers(newUsers)
-                .newSubscriptions(newUsers)
+                .newSubscriptions(newSubscriptions)
                 .startDate(startDate)
                 .endDate(endDate)
                 .build();
+    }
+
+    public SubscriptionRevenueResponse getSubscriptionRevenue(LocalDate startDate, LocalDate endDate) {
+        validateDateRange(startDate, endDate);
+
+        LocalDateTime startDateTime = startDate != null ? startDate.atStartOfDay() : null;
+        LocalDateTime endDateTime = endDate != null ? endDate.atTime(LocalTime.MAX) : null;
+
+        List<ServiceInvoiceRepository.PlanRevenueProjection> rows =
+                serviceInvoiceRepository.aggregatePaidRevenueByPlan(startDateTime, endDateTime);
+
+        List<SubscriptionRevenueResponse.PlanRevenueItem> plans = rows.stream()
+                .map(row -> SubscriptionRevenueResponse.PlanRevenueItem.builder()
+                        .planId(row.getPlanId())
+                        .planCode(row.getPlanCode())
+                        .planName(row.getPlanName())
+                        .paidInvoices(row.getPaidInvoices())
+                        .totalRevenue(row.getTotalRevenue() != null ? row.getTotalRevenue() : BigDecimal.ZERO)
+                        .build())
+                .toList();
+
+        BigDecimal totalRevenue = plans.stream()
+                .map(SubscriptionRevenueResponse.PlanRevenueItem::getTotalRevenue)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        long paidInvoices = plans.stream()
+                .mapToLong(SubscriptionRevenueResponse.PlanRevenueItem::getPaidInvoices)
+                .sum();
+
+        return SubscriptionRevenueResponse.builder()
+                .totalRevenue(totalRevenue)
+                .paidInvoices(paidInvoices)
+                .newSubscriptions(countSubscriptions(startDate, endDate))
+                .startDate(startDate)
+                .endDate(endDate)
+                .plans(plans)
+                .build();
+    }
+
+    private long countSubscriptions(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null) {
+            return subscriptionRepository.countByCreatedAtBetweenAndStatusIn(
+                    startDate.atStartOfDay(), endDate.atTime(LocalTime.MAX), BILLABLE_SUBSCRIPTION_STATUSES);
+        }
+        if (startDate != null) {
+            return subscriptionRepository.countByCreatedAtGreaterThanEqualAndStatusIn(
+                    startDate.atStartOfDay(), BILLABLE_SUBSCRIPTION_STATUSES);
+        }
+        if (endDate != null) {
+            return subscriptionRepository.countByCreatedAtLessThanEqualAndStatusIn(
+                    endDate.atTime(LocalTime.MAX), BILLABLE_SUBSCRIPTION_STATUSES);
+        }
+        return subscriptionRepository.countByStatusIn(BILLABLE_SUBSCRIPTION_STATUSES);
+    }
+
+    private void validateDateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw new BadRequestException("Ngày bắt đầu (startDate) không được lớn hơn ngày kết thúc (endDate)");
+        }
     }
 
     public List<PlatformUserDetailResponse> getPlatformUserDetails(String type, LocalDate startDate, LocalDate endDate) {

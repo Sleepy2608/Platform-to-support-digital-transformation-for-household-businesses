@@ -9,6 +9,23 @@ export interface PlatformAnalyticsData {
   endDate?: string | null;
 }
 
+export interface PlanRevenueItem {
+  planId: number;
+  planCode: string;
+  planName: string;
+  paidInvoices: number;
+  totalRevenue: number;
+}
+
+export interface SubscriptionRevenueData {
+  totalRevenue: number;
+  paidInvoices: number;
+  newSubscriptions: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  plans: PlanRevenueItem[];
+}
+
 export interface PlatformUserDetail {
   id: number;
   username: string;
@@ -59,4 +76,22 @@ export async function fetchPlatformUserDetails(
   const query = params.toString();
   const path = `/api/platform/analytics/details?${query}`;
   return await apiClient.get<PlatformUserDetail[]>(path);
+}
+
+/**
+ * Fetch paid SaaS subscription revenue summary and per-plan breakdown.
+ * @param startDate Optional start date in YYYY-MM-DD format
+ * @param endDate Optional end date in YYYY-MM-DD format
+ */
+export async function fetchSubscriptionRevenue(
+  startDate?: string,
+  endDate?: string
+): Promise<SubscriptionRevenueData> {
+  const params = new URLSearchParams();
+  if (startDate) params.append('startDate', startDate);
+  if (endDate) params.append('endDate', endDate);
+
+  const query = params.toString();
+  const path = `/api/platform/analytics/subscription-revenue${query ? `?${query}` : ''}`;
+  return await apiClient.get<SubscriptionRevenueData>(path);
 }

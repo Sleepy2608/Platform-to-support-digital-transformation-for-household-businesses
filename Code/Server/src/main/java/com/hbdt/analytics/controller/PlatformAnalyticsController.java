@@ -2,6 +2,7 @@ package com.hbdt.analytics.controller;
 
 import com.hbdt.analytics.dto.PlatformAnalyticsResponse;
 import com.hbdt.analytics.dto.PlatformUserDetailResponse;
+import com.hbdt.analytics.dto.SubscriptionRevenueResponse;
 import com.hbdt.analytics.service.PlatformAnalyticsService;
 import com.hbdt.common.dto.ApiResponse;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -43,5 +44,14 @@ public class PlatformAnalyticsController {
     ) {
         List<PlatformUserDetailResponse> response = platformAnalyticsService.getPlatformUserDetails(type, startDate, endDate);
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách chi tiết người dùng thành công", response));
+    }
+
+    @GetMapping("/subscription-revenue")
+    public ResponseEntity<ApiResponse<SubscriptionRevenueResponse>> getSubscriptionRevenue(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
+    ) {
+        SubscriptionRevenueResponse response = platformAnalyticsService.getSubscriptionRevenue(startDate, endDate);
+        return ResponseEntity.ok(ApiResponse.success("Lấy thống kê doanh thu gói dịch vụ thành công", response));
     }
 }
