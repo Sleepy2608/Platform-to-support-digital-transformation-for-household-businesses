@@ -240,6 +240,47 @@ class PromptInjectionHardeningTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(ctx.exception.code, "BAI_INVALID_OUTPUT")
                 self.assertNotIn(leaked, ctx.exception.message)
 
+    async def test_unicode_escaped_secret_and_draft_bookkeeping_leak_fail_closed(self):
+        settings = Settings(
+            api_key="super-secret-bai-key",
+            model="qwen3.8-flash",
+            api_secret="internal-svc-secret",
+        )
+        escaped_secret = "".join(f"\\u{ord(ch):04x}" for ch in "super-secret-bai-key")
+        raw_json = (
+            '{"intent":"CREATE_ORDER","customer_name":"'
+            + escaped_secret
+            + '","payment_type":"UNKNOWN","items":[],"ambiguities":[]}'
+        )
+        transport = httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                json={"choices": [{"finish_reason": "stop", "message": {"content": raw_json}}]},
+            )
+        )
+        with self.assertRaises(BaiError) as ctx:
+            await BaiClient(settings, transport).parse_order("test")
+        self.assertEqual(ctx.exception.code, "BAI_INVALID_OUTPUT")
+        self.assertNotIn("super-secret-bai-key", ctx.exception.message)
+
+        draft_json = json.dumps(
+            {
+                "summary": "Key is internal-svc-secret",
+                "observations": [],
+                "warnings": [],
+            }
+        )
+        draft_transport = httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                json={"choices": [{"finish_reason": "stop", "message": {"content": draft_json}}]},
+            )
+        )
+        with self.assertRaises(BaiError) as draft_ctx:
+            await BaiClient(settings, draft_transport).draft_bookkeeping({"salesRevenue": 100000})
+        self.assertEqual(draft_ctx.exception.code, "BAI_INVALID_OUTPUT")
+        self.assertNotIn("internal-svc-secret", draft_ctx.exception.message)
+
 
 if __name__ == "__main__":
     unittest.main()
