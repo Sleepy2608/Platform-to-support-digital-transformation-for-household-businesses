@@ -6,6 +6,7 @@ title HBDT - AI Service (FastAPI)
 
 set "AI_DIR=Code\AI"
 set "VENV=.venv"
+if exist "%AI_DIR%\venv\Scripts\python.exe" set "VENV=venv"
 
 echo ============================================================
 echo   HBDT - KHOI DONG AI SERVICE (FastAPI - cong 8000)
@@ -37,6 +38,10 @@ echo             Neu can dung tinh nang AI that, tao file %AI_DIR%\.env gom:
 echo               BAI_API_KEY=...
 echo               BAI_MODEL=qwen3.8-flash
 echo               AI_SERVICE_API_SECRET=...
+echo               AI_ENABLE_HEURISTIC_FALLBACK=true
+echo               STT_API_KEY=...  (tuy chon - dung cho STT phia server)
+echo               STT_MODEL=...    (tuy chon)
+echo               STT_BASE_URL=... (tuy chon)
 echo.
 goto :venv
 
@@ -77,8 +82,11 @@ echo.
 echo [OK] Dang chay uvicorn tren cong 8000 ...
 echo.
 echo   Health check : http://127.0.0.1:8000/health
-echo   Parse order  : http://127.0.0.1:8000/api/v1/ai/parse-order
 echo   Ready check  : http://127.0.0.1:8000/api/v1/ai/ready
+echo   STT ready    : http://127.0.0.1:8000/api/v1/ai/stt-ready
+echo   Parse order  : http://127.0.0.1:8000/api/v1/ai/parse-order
+echo   Draft report : http://127.0.0.1:8000/api/v1/ai/draft-bookkeeping
+echo   Transcribe   : http://127.0.0.1:8000/api/v1/ai/transcribe
 echo.
 echo   Luu y: danh sach endpoint thuc te phu thuoc nhanh ban dang lam viec.
 echo   Nhan Ctrl+C de dung server.

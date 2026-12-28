@@ -19,7 +19,7 @@ if not exist "%FE_DIR%\package.json" (
 
 where node >nul 2>nul
 if errorlevel 1 (
-    echo [LOI] Chua cai Node.js. Tai tai https://nodejs.org - khuyen nghi Node 20 tro len.
+    echo [LOI] Chua cai Node.js. Tai tai https://nodejs.org - khuyen nghi Node 22 tro len.
     goto :fail
 )
 
