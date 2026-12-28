@@ -177,7 +177,7 @@ export default function AdminProfilePage() {
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
   const formatDate = (iso: string) => {
-    if (!iso) return '—';
+    if (!iso) return '-';
     return new Date(iso).toLocaleDateString(intlLocale, {
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
@@ -343,7 +343,7 @@ export default function AdminProfilePage() {
                     )}
                   </div>
                 ) : (
-                  <p className="text-white text-sm font-medium px-1">{profile.fullName || '—'}</p>
+                  <p className="text-white text-sm font-medium px-1">{profile.fullName || '-'}</p>
                 )}
               </div>
 
@@ -370,7 +370,7 @@ export default function AdminProfilePage() {
                     )}
                   </div>
                 ) : (
-                  <p className="text-white text-sm font-medium px-1">{profile.email || '—'}</p>
+                  <p className="text-white text-sm font-medium px-1">{profile.email || '-'}</p>
                 )}
               </div>
 
@@ -390,7 +390,7 @@ export default function AdminProfilePage() {
                     />
                   </div>
                 ) : (
-                  <p className="text-white text-sm font-medium px-1">{profile.phone || '—'}</p>
+                  <p className="text-white text-sm font-medium px-1">{profile.phone || '-'}</p>
                 )}
               </div>
 

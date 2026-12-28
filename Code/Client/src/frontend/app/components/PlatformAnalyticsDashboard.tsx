@@ -24,7 +24,6 @@ import {
   CheckCircle2,
   Lock,
   Clock,
-  Sparkles,
   ArrowUpDown,
   Wallet,
   Receipt
@@ -321,7 +320,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
     <div className="space-y-6">
       {/* Header & Filter Controls */}
       <div className={`p-6 rounded-2xl border ${
-        isDark ? 'bg-zinc-900 border-zinc-800/80 shadow-lg' : 'bg-white border-slate-200/80 shadow-sm'
+        isDark ? 'bg-zinc-900 border-zinc-800/80' : 'bg-white border-slate-200/80'
       }`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -414,7 +413,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
         {/* Card 1: Total Owners */}
         <div 
           onClick={() => handleCardClick('owners')}
-          className={`relative p-6 rounded-2xl border flex items-center justify-between shadow-lg transition-all duration-200 cursor-pointer select-none group ${
+          className={`relative p-6 rounded-xl border flex items-center justify-between transition-colors cursor-pointer select-none group ${
             selectedMetric === 'owners'
               ? isDark 
                 ? 'bg-zinc-800/90 border-amber-500/80 ring-2 ring-amber-500/40 shadow-amber-500/10' 
@@ -426,8 +425,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
         >
           {/* Active selection badge */}
           {selectedMetric === 'owners' && (
-            <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-zinc-950 uppercase tracking-wider animate-pulse">
-              <Sparkles className="w-3 h-3" />
+            <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500 text-zinc-950">
               {tx('Đang xem', 'Viewing')}
             </div>
           )}
@@ -441,7 +439,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
             {loading ? (
               <div className="h-9 w-24 rounded-lg bg-zinc-800/60 animate-pulse my-1" />
             ) : (
-              <div className={`text-3xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <div className={`text-3xl font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {(data?.totalOwners ?? 0).toLocaleString(intlLocale)}
               </div>
             )}
@@ -468,7 +466,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
         {/* Card 2: Active Users */}
         <div 
           onClick={() => handleCardClick('active_users')}
-          className={`relative p-6 rounded-2xl border flex items-center justify-between shadow-lg transition-all duration-200 cursor-pointer select-none group ${
+          className={`relative p-6 rounded-xl border flex items-center justify-between transition-colors cursor-pointer select-none group ${
             selectedMetric === 'active_users'
               ? isDark 
                 ? 'bg-zinc-800/90 border-emerald-500/80 ring-2 ring-emerald-500/40 shadow-emerald-500/10' 
@@ -480,8 +478,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
         >
           {/* Active selection badge */}
           {selectedMetric === 'active_users' && (
-            <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-zinc-950 uppercase tracking-wider animate-pulse">
-              <Sparkles className="w-3 h-3" />
+            <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500 text-zinc-950">
               {tx('Đang xem', 'Viewing')}
             </div>
           )}
@@ -495,7 +492,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
             {loading ? (
               <div className="h-9 w-24 rounded-lg bg-zinc-800/60 animate-pulse my-1" />
             ) : (
-              <div className={`text-3xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <div className={`text-3xl font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {(data?.activeUsers ?? 0).toLocaleString(intlLocale)}
               </div>
             )}
@@ -522,7 +519,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
         {/* Card 3: New Registered Users (formerly Subscription mới) */}
         <div 
           onClick={() => handleCardClick('new_users')}
-          className={`relative p-6 rounded-2xl border flex items-center justify-between shadow-lg transition-all duration-200 cursor-pointer select-none group ${
+          className={`relative p-6 rounded-xl border flex items-center justify-between transition-colors cursor-pointer select-none group ${
             selectedMetric === 'new_users'
               ? isDark 
                 ? 'bg-zinc-800/90 border-indigo-500/80 ring-2 ring-indigo-500/40 shadow-indigo-500/10' 
@@ -534,8 +531,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
         >
           {/* Active selection badge */}
           {selectedMetric === 'new_users' && (
-            <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500 text-white uppercase tracking-wider animate-pulse">
-              <Sparkles className="w-3 h-3" />
+            <div className="absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500 text-white">
               {tx('Đang xem', 'Viewing')}
             </div>
           )}
@@ -549,7 +545,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
             {loading ? (
               <div className="h-9 w-24 rounded-lg bg-zinc-800/60 animate-pulse my-1" />
             ) : (
-              <div className={`text-3xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <div className={`text-3xl font-semibold tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {((data?.newUsers ?? data?.newSubscriptions) ?? 0).toLocaleString(intlLocale)}
               </div>
             )}
@@ -582,7 +578,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
 
       {/* Subscription Revenue KPI & Breakdown by Plan */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className={`p-6 rounded-2xl border flex items-center justify-between shadow-lg ${
+        <div className={`p-6 rounded-xl border flex items-center justify-between ${
           isDark ? 'bg-zinc-900 border-zinc-800/80' : 'bg-white border-slate-200/80'
         }`}>
           <div className="space-y-2">
@@ -594,7 +590,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
             {loading ? (
               <div className="h-9 w-36 rounded-lg bg-zinc-800/60 animate-pulse my-1" />
             ) : (
-              <div className={`text-2xl sm:text-3xl font-black ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>
+              <div className={`text-2xl sm:text-3xl font-semibold tabular-nums ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>
                 {(revenueData?.totalRevenue ?? 0).toLocaleString(intlLocale)} ₫
               </div>
             )}
@@ -615,7 +611,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
           </div>
         </div>
 
-        <div className={`lg:col-span-2 rounded-2xl border shadow-lg overflow-hidden ${
+        <div className={`lg:col-span-2 rounded-xl border overflow-hidden ${
           isDark ? 'bg-zinc-900 border-zinc-800/80' : 'bg-white border-slate-200/80'
         }`}>
           <div className={`px-6 py-4 border-b flex items-center justify-between ${
@@ -677,7 +673,7 @@ export default function PlatformAnalyticsDashboard({ variant = 'dark' }: Platfor
 
       {/* Drill-down Detail Section */}
       {selectedMetric && (
-        <div className={`rounded-2xl border shadow-xl overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-top-4 ${
+        <div className={`rounded-xl border overflow-hidden ${
           isDark 
             ? 'bg-zinc-900/95 border-zinc-800 text-zinc-100' 
             : 'bg-white border-slate-200 text-slate-900'

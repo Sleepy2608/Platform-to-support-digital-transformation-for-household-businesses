@@ -82,7 +82,7 @@ export default function AdminLoginPage() {
           avatarUrl,
         });
 
-        // Redirect về /admin – layout sẽ phân biệt HEAD_ADMIN / ADMIN để hiển thị menu
+        // Redirect về /admin - layout sẽ phân biệt HEAD_ADMIN / ADMIN để hiển thị menu
         const redirectPath = getLoginRedirectPath(rolesArr, businessId);
         router.push(redirectPath);
       } else {
@@ -106,7 +106,7 @@ export default function AdminLoginPage() {
 
       <Link
         href="/"
-        className="absolute top-6 left-6 z-20 flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/80 border border-zinc-700/80 px-4 py-2 rounded-xl backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95 text-sm font-medium shadow-lg"
+        className="absolute top-6 left-6 z-20 flex items-center gap-2 text-zinc-300 hover:text-white bg-zinc-900 border border-zinc-700 px-4 py-2 rounded-lg transition-colors text-sm font-medium"
       >
         <ArrowLeft className="w-4 h-4" /> {tx('Quay lại trang chủ', 'Back to Home')}
       </Link>
@@ -117,7 +117,7 @@ export default function AdminLoginPage() {
 
       <div className="relative z-10 w-full max-w-md">
         <ScrollReveal>
-          <div className="bg-zinc-900/90 border border-zinc-700/80 rounded-3xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl">
+          <div className="bg-zinc-900/95 border border-zinc-700 rounded-2xl p-6 sm:p-8">
             <div className="text-center mb-6">
               <div className="inline-flex p-3 bg-blue-500/10 rounded-2xl border border-blue-500/30 mb-4 shadow-inner">
                 <ShieldCheck className="w-8 h-8 text-blue-400" />
@@ -189,7 +189,7 @@ export default function AdminLoginPage() {
                 id="admin-login-submit"
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 bg-white text-zinc-950 font-bold rounded-xl hover:bg-zinc-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 shadow-xl flex items-center justify-center gap-2 cursor-pointer mt-2"
+                className="w-full py-3 bg-white text-zinc-950 font-semibold rounded-lg hover:bg-zinc-200 disabled:opacity-50 disabled:pointer-events-none transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
               >
                 <LogIn className="w-4 h-4" />
                 {loading ? tx('Đang xác thực...', 'Authenticating...') : tx('Đăng nhập hệ thống', 'Sign in to Admin')}
