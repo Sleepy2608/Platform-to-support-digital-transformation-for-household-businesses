@@ -2,7 +2,7 @@
 
 > **Đề tài:** Nền tảng hỗ trợ chuyển đổi số cho hộ kinh doanh (Platform to Support Digital Transformation for Household Businesses)  
 > **Môn học:** Lập trình Java  
-> **Ngày cập nhật:** 29/11/2026 (Phiên bản v1.0.0 Production-Ready & Jira API Automation)  
+> **Ngày cập nhật:** 28/12/2026 (Phiên bản `v1.1.0` - Hậu `v1.0.0` & Jira API Automation)  
 > **Theo dõi tiến độ trực tiếp:** [Jira Scrum Board HBDT](https://java-project-platform-for-household-business.atlassian.net/jira/software/projects/SCRUM/summary) *(Project Key: `HBDT`)*  
 
 ---
@@ -138,7 +138,20 @@ Nhằm đảm bảo tính minh bạch, nhất quán và tự động hóa trong 
 
 ---
 
-## 5. Đánh Giá Mức Độ Đóng Góp
+## 5. Đánh Giá Mức Độ Đóng Góp & Các Đợt Hoàn Thiện Sau v1.0.0
 
 - **100% Khối lượng công việc** trên 14 Epics và 140+ ticket Jira đã được hoàn thành trọn vẹn.
 - Mọi thành viên đều phối hợp đồng bộ, tuân thủ quy chuẩn mã nguồn, kiểm thử tự động đạt chuẩn CI/CD và gắn kết chặt chẽ giữa Backend, Frontend, AI Service và Báo cáo Kế toán Pháp lý.
+
+### Các Pull Request hoàn thiện trọng điểm trong tháng 12/2026
+| PR | Nội dung |
+| :---: | :--- |
+| `#318` | Song ngữ Việt / Anh (`v1.1.0`): `LanguageToggle`, `WorkspaceSettingsView`, `/admin/settings`, `/manager/settings`, định dạng `0đ` |
+| `#319` | Bộ 15 sơ đồ kiến trúc và UML song song 2 theme (Dark + Light SVG) trong `docs/diagrams/` |
+| `#320` | Nâng cấp CI/CD: coverage (JaCoCo, Node coverage, `pytest-cov`), ESLint, Gitleaks, `npm audit`, kiểm tra build Docker |
+| `#329` | Bảo vệ JWT chặn token rỗng/quá dài (`JwtTokenProvider`), logging `FeedbackService`, xử lý lỗi ESLint `explicit-any` |
+| `#330` | Bộ smoke test **Playwright E2E** và workflow `e2e.yml` |
+| `#331` | Integration test **MySQL 8.0** trong `ci.yml` |
+| `#332` | **Redis cache tùy chọn** theo ADR-006 (có fallback) + **Offline-first POS** với IndexedDB queue & sync idempotent |
+| `#333` | **Voice-to-text tiếng Việt (`HBDT-60`)** trên AI Service, Backend (`/api/ai/transcribe`) và Frontend (`AiOrderInput`) |
+| `#335` | **Prompt Injection Hardening** (delimiter escaping, unicode-escape leak check) + **System Knowledge Base** từ Graphify (`docs/ai-design/system-knowledge-base.md`) |
