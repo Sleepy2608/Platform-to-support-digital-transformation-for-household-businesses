@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Planned
+- Multi-currency checkout adapter for cross-border retail.
+
+## [1.2.0] - 2026-12-28
+
 ### Added
 
 #### AI Service, RAG Q&A, Voice-to-Text (STT) & Evaluation
@@ -46,9 +51,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Hardened AI prompt-injection defenses with delimiter escaping (`<user_order_text>`, `<report_data>`), Unicode-decoded output leak checks, and response-size caps (`e2e1dce`, `7b7dac7`).
 - Rejected empty and oversized JWT tokens (`> 4096` chars) before parsing in `JwtTokenProvider` (`6b93456`).
 - Cleaned up synthetic test secret pattern in `JwtTokenProviderTest` and added exact Gitleaks fingerprints in `.gitleaksignore` for synthetic RAG unit test keys (`bf4815c`, `caa84db`).
-
-### Planned
-- Multi-currency checkout adapter for cross-border retail.
 
 ## [1.1.0] - 2026-12-21
 
