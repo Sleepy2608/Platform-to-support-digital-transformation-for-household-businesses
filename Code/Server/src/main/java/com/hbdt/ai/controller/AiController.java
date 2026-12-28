@@ -80,9 +80,10 @@ public class AiController {
 
     @GetMapping("/health")
     public ResponseEntity<ApiResponse<Map<String, Object>>> healthCheck() {
+        var health = aiService.checkHealth();
         return ResponseEntity.ok(ApiResponse.success(Map.of(
-                "configured", aiService.isConfigured(),
-                "sttConfigured", aiService.isSttConfigured(),
+                "configured", health.configured(),
+                "sttConfigured", health.sttConfigured(),
                 "provider", "bai",
                 "liveVerified", false)));
     }

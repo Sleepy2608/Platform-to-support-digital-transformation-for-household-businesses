@@ -106,4 +106,46 @@ class AiExtractionClientTest {
         assertFalse(client.isSttConfigured());
         mockServer.get().verify();
     }
+
+    @Test
+    void checkHealthReadsSttFlagFromSingleReadyCall() {
+        AtomicReference<MockRestServiceServer> mockServer = new AtomicReference<>();
+        var builder = new RestTemplateBuilder().additionalCustomizers(template ->
+                mockServer.set(MockRestServiceServer.createServer(template)));
+        var client = new AiExtractionClient(builder, "http://localhost:8000", "internal-secret", 35);
+
+        mockServer.get().expect(requestTo("http://localhost:8000/api/v1/ai/ready"))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("X-API-Secret", "internal-secret"))
+                .andRespond(withSuccess("{\"status\":\"configured\",\"stt_configured\":true}", MediaType.APPLICATION_JSON));
+        var bothUp = client.checkHealth();
+        assertTrue(bothUp.configured());
+        assertTrue(bothUp.sttConfigured());
+        mockServer.get().verify();
+
+        mockServer.get().reset();
+        mockServer.get().expect(requestTo("http://localhost:8000/api/v1/ai/ready"))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        mockServer.get().expect(requestTo("http://localhost:8000/api/v1/ai/stt-ready"))
+                .andRespond(withSuccess("{\"status\":\"configured\"}", MediaType.APPLICATION_JSON));
+        var sttOnly = client.checkHealth();
+        assertFalse(sttOnly.configured());
+        assertTrue(sttOnly.sttConfigured());
+        mockServer.get().verify();
+    }
+
+    @Test
+    void checkHealthDoesNotMakeSecondCallOnConnectionError() {
+        AtomicReference<MockRestServiceServer> mockServer = new AtomicReference<>();
+        var builder = new RestTemplateBuilder().additionalCustomizers(template ->
+                mockServer.set(MockRestServiceServer.createServer(template)));
+        var client = new AiExtractionClient(builder, "http://localhost:8000", "internal-secret", 35);
+
+        mockServer.get().expect(requestTo("http://localhost:8000/api/v1/ai/ready"))
+                .andRespond(withException(new java.io.IOException("connection refused")));
+        var down = client.checkHealth();
+        assertFalse(down.configured());
+        assertFalse(down.sttConfigured());
+        mockServer.get().verify();
+    }
 }

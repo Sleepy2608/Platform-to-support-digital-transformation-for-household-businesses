@@ -60,7 +60,7 @@
 | `accounting` | So sach ke toan Thong tu 88/2021/TT-BTC (`S1-HKD` doanh thu, `S2-HKD` kho, `S4-HKD` nghia vu thue), xuat Excel (Apache POI) / PDF (OpenPDF) |
 | `admin` | Quan tri tai khoan Admin/Manager/Owner, ho so Admin, mau bao cao |
 | `ai` | Cau noi HTTP toi FastAPI (`AiController`, `AiService`, `AiExtractionClient`, `AiServiceProcessManager`) |
-| `analytics` | Thong ke tang truong va hieu nang nen tang |
+| `analytics` | Thong ke tang truong va hieu nang nen tang (`GET /api/platform/analytics`, `GET /api/platform/analytics/details`, `GET /api/platform/analytics/subscription-revenue` tong hop doanh thu hoa don `PAID` theo goi va dem that `newSubscriptions` tu bang `subscriptions`) |
 | `announcement` | Thong bao toan he thong tu Admin |
 | `auth` | Dang nhap, dang ky, JWT (`JwtTokenProvider`, gioi han do dai `<= 4096` ky tu, access `15m`, refresh `7d`), OTP email |
 | `common` | `ApiResponse`, `PageResponse`, `GlobalExceptionHandler`, `JwtAuthenticationFilter`, `AuditLoggingFilter`, `GeoReferenceStore`, `ImageStorageService` |

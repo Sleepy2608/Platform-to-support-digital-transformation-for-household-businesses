@@ -333,6 +333,10 @@ public class AiService {
                 && (normalized.contains("don vi") || normalized.contains("so luong"));
     }
 
+    public AiExtractionClient.AiHealthStatus checkHealth() {
+        return extractionClient.checkHealth();
+    }
+
     public boolean isConfigured() {
         return extractionClient.isConfigured();
     }
