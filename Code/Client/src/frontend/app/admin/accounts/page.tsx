@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { 
-  Users, UserPlus, Edit2, Trash2, Search, X, 
+  UserPlus, Edit2, Trash2, Search, X, 
   Check, AlertTriangle, Eye, EyeOff, Loader2, Phone, Mail, User, ShieldCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
