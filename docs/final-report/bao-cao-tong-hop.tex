@@ -35,7 +35,7 @@
     linkcolor=primaryBlue,
     urlcolor=accentCyan,
     citecolor=primaryBlue,
-    pdftitle={Bao Cao Do An Mon Hoc Lap Trinh Java - HBDT Platform v1.0.0},
+    pdftitle={Bao Cao Do An Mon Hoc Lap Trinh Java - HBDT Platform v1.1.0},
     pdfauthor={Nhom Phat Trien HBDT}
 }
 
@@ -51,7 +51,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\textit{Báo cáo Đồ án Môn học: Lập trình Java - HBDT Platform}}
-\fancyhead[R]{\small\textit{Phiên bản v1.0.0}}
+\fancyhead[R]{\small\textit{Phiên bản v1.1.0}}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -104,7 +104,7 @@
     \end{tabular}
 
     \vfill
-    {\normalsize \textbf{Phiên bản phát hành:} \texttt{v1.0.0} (MIT License)}\\[0.15cm]
+    {\normalsize \textbf{Phiên bản phát hành:} \texttt{v1.1.0} (kế thừa \texttt{v1.0.0}, MIT License)}\\[0.15cm]
     {\large \textbf{TP. Hồ Chí Minh, Tháng 12 Năm 2026}}
     \vspace*{0.4cm}
 \end{titlepage}
@@ -288,8 +288,8 @@ Nhằm giải quyết triệt để các điểm nghẽn nêu trên, nhóm phát
 
 \section{Phạm vi của đồ án}
 \begin{itemize}
-    \item \textbf{Trong phạm vi thực hiện:} Toàn bộ luồng Onboarding chủ hộ, xác thực JWT/RBAC 4 tầng, quản lý sản phẩm đa đơn vị tính, nhập xuất tồn kho, quản lý công nợ khách hàng, bán hàng POS, AI tạo đơn nháp từ văn bản (B.ai LLM + Heuristic Regex Fallback), thông báo realtime SSE, ghi sổ tự động S1/S2/S4-HKD, Tax Engine 2026, thanh toán SePay VietQR Webhook, hệ thống Coupon/Bypass Key, tài liệu OpenAPI 3.0/Swagger UI, kiểm thử tự động và đóng gói Docker Compose.
-    \item \textbf{Ngoài phạm vi học thuật (định hướng mở rộng):} Các sổ kế toán S3-HKD (chi phí), S5-HKD (tiền lương), S6-HKD (quỹ tiền mặt), S7-HKD (tiền gửi ngân hàng), kết nối kê khai thuế điện tử trực tiếp với Tổng cục Thuế, nhận diện giọng nói (Speech-to-Text) và kênh kết nối tự động Zalo OA.
+    \item \textbf{Trong phạm vi thực hiện:} Toàn bộ luồng Onboarding chủ hộ, xác thực JWT/RBAC 4 tầng (chặn JWT rỗng/quá dài), đa ngôn ngữ song ngữ \textbf{VI/EN} (\texttt{v1.1.0}), quản lý sản phẩm đa đơn vị tính, nhập xuất tồn kho, quản lý công nợ khách hàng, bán hàng POS (\textbf{hỗ trợ Offline-first qua IndexedDB}), AI tạo đơn nháp từ văn bản và \textbf{giọng nói tiếng Việt (STT, \texttt{HBDT-60})} kèm Heuristic Regex Fallback, bảo vệ chống Prompt Injection và System Knowledge Base, thông báo realtime SSE, ghi sổ tự động S1/S2/S4-HKD, Tax Engine 2026, thanh toán SePay VietQR Webhook, hệ thống Coupon/Bypass Key, Redis Cache tùy chọn (ADR-006), tài liệu OpenAPI 3.0/Swagger UI, kiểm thử tự động (Unit, MySQL 8.0 IT, Playwright E2E) và đóng gói Docker Compose.
+    \item \textbf{Ngoài phạm vi học thuật (định hướng mở rộng):} Các sổ kế toán S3-HKD (chi phí), S5-HKD (tiền lương), S6-HKD (quỹ tiền mặt), S7-HKD (tiền gửi ngân hàng), kết nối kê khai thuế điện tử trực tiếp với Tổng cục Thuế, kênh kết nối tự động Zalo OA và kiểm chứng live STT với micro thật cùng khóa \texttt{STT\_API\_KEY} bên ngoài (trình duyệt Chrome/Edge vẫn dùng được chế độ fallback).
 \end{itemize}
 
 % ==============================================================================
@@ -306,12 +306,12 @@ Nhằm giải quyết triệt để các điểm nghẽn nêu trên, nhóm phát
         \textbf{Thành phần} & \textbf{Công nghệ, Phiên bản và Thư viện sử dụng} \\
         \midrule
         \textbf{Backend Core} & Java 21 (Eclipse Temurin LTS), Spring Boot 3.3, Spring Web, Spring Data JPA, Spring Security, Spring Validation, Spring Mail, \texttt{spring-dotenv}, Lombok, Maven Wrapper (\texttt{mvnw}). \\
-        \textbf{Bảo mật} & JWT Stateless (JJWT): Access Token 15 phút, Refresh Token 7 ngày; mã hóa mật khẩu BCrypt; RBAC 2 lớp (URL + \texttt{@PreAuthorize}); Rate Limit (Bucket4j in-memory); \texttt{AuditLoggingFilter}. \\
-        \textbf{Cơ sở dữ liệu} & MySQL 8.0+ (Storage Engine InnoDB, Charset \texttt{utf8mb4}), 36 bảng vật lý, 68 khóa ngoại, 10 trigger kiểm soát toàn vẹn, dữ liệu mẫu mã hóa AES. \\
+        \textbf{Bảo mật} & JWT Stateless (JJWT 0.12.6, chặn token rỗng/quá dài trước khi parse): Access Token 15 phút, Refresh Token 7 ngày; mã hóa mật khẩu BCrypt; RBAC 2 lớp (URL + \texttt{@PreAuthorize}); Rate Limit (Bucket4j in-memory); \texttt{AuditLoggingFilter}; Gitleaks secret scan. \\
+        \textbf{Cơ sở dữ liệu \& Cache} & MySQL 8.0+ (Storage Engine InnoDB, Charset \texttt{utf8mb4}), 36 bảng vật lý, 68 khóa ngoại, 10 trigger kiểm soát toàn vẹn; \textbf{Redis Cache tùy chọn} (\texttt{spring-boot-starter-data-redis}, TTL theo ADR-006, tự fallback khi tắt Redis). \\
         \textbf{Báo cáo \& API Docs} & Apache POI (xuất Excel TT88), OpenPDF (hóa đơn bán hàng), \texttt{springdoc-openapi} 2.6.0 (Swagger UI 3.0), Spring Boot Actuator, Postman Collection v2.1. \\
-        \textbf{AI Microservice} & Python 3.12, FastAPI, Uvicorn, Pydantic, \texttt{httpx}, giao tiếp B.ai Chat Completions (\texttt{qwen3.8-flash}) kèm bộ phân tích Regex Heuristic nội bộ. \\
-        \textbf{Frontend Web / PWA} & Next.js 16.2.11 (App Router, Turbopack), React 19.2.4, TypeScript 5, Tailwind CSS 4, React Hook Form 7, Zod 4, Framer Motion, Lucide Icons, Web App Manifest. \\
-        \textbf{Realtime \& DevOps} & Server-Sent Events (\texttt{SseEmitter}), Docker \& Docker Compose (\texttt{hbdt-network}), GitHub Actions CI/CD, 4 script \texttt{.bat} chạy nhanh trên Windows. \\
+        \textbf{AI Microservice} & Python 3.12, FastAPI, Uvicorn, Pydantic, \texttt{httpx}, giao tiếp B.ai Chat Completions (\texttt{qwen3.8-flash}) kèm Regex Heuristic fallback, endpoint STT tiếng Việt (\texttt{/api/v1/ai/transcribe}), Prompt Injection hardening và System Knowledge Base. \\
+        \textbf{Frontend Web / PWA} & Next.js 16.2.11 (App Router, Turbopack), React 19.2.4, TypeScript 5, Tailwind CSS 4, React Hook Form 7, Zod 4, Framer Motion, Lucide Icons, \textbf{song ngữ VI/EN}, \textbf{Offline-first POS (IndexedDB queue \& sync)}, Web App Manifest. \\
+        \textbf{Realtime \& DevOps} & Server-Sent Events (\texttt{SseEmitter}), Docker \& Docker Compose (\texttt{hbdt-network}), GitHub Actions CI/CD (\texttt{ci.yml}, \texttt{e2e.yml}), JaCoCo / Node coverage / \texttt{pytest-cov}, MySQL 8.0 IT, Playwright E2E, 4 script \texttt{.bat} chạy nhanh trên Windows. \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -361,18 +361,18 @@ Hệ thống được thiết kế theo \textbf{kiến trúc phân tầng (Layer
         ADR-003 & Multi-tenant Shared Schema & Dùng chung schema MySQL, cô lập dữ liệu từng hộ bằng \texttt{businessId} suy xuất bắt buộc từ JWT token trên server. \\
         ADR-004 & Notification độc lập & Tách thông báo SSE (\texttt{SseEmitter}) thành dịch vụ xuyên suốt (cross-cutting) hỗ trợ đồng bộ nhiều tab cho mỗi user. \\
         ADR-005 & Human-in-the-loop & AI chỉ sinh đơn nháp; mọi thay đổi tồn kho, công nợ và sổ sách đều chờ nhân viên hoặc chủ hộ xác nhận. \\
-        ADR-006 & Redis Cache (Định hướng) & Đã thiết kế chiến lược key/TTL cho mở rộng tải cao; bản \texttt{v1.0.0} hiện dùng Bucket4j in-memory và index MySQL. \\
+        ADR-006 & Redis Cache (Tùy chọn) & Đã triển khai \texttt{spring-boot-starter-data-redis} dạng tùy chọn với TTL chuẩn ADR-006 và cơ chế tự fallback về truy vấn trực tiếp khi không chạy Redis. \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
 \section{Quy mô mã nguồn và Tiến độ phát triển}
-Tính đến phiên bản phát hành chính thức \texttt{v1.0.0}:
+Tính đến phiên bản \texttt{v1.1.0} (tháng 12/2026):
 \begin{itemize}
-    \item \textbf{Backend Java:} Hơn 360 tệp nguồn Java chính (\texttt{main}) với 42 Controller, 50 Service, 41 Repository, 46 JPA Entity, cùng hơn 80 lớp kiểm thử tự động trong \texttt{src/test}.
-    \item \textbf{Frontend TypeScript:} Hơn 118 tệp \texttt{.ts}/\texttt{.tsx} chia 4 cổng giao diện theo vai trò cùng 7 bộ kiểm thử đơn vị (100 test cases).
-    \item \textbf{AI Service Python:} Kiến trúc FastAPI hoàn chỉnh tích hợp cả B.ai LLM và Heuristic Regex Parser kèm bộ test \texttt{unittest}.
-    \item \textbf{Quản lý tiến độ:} Hoàn thành \textbf{14/14 Epic} (\texttt{HBDT-1} đến \texttt{HBDT-140}) ở trạng thái \textit{Done} trên Jira Scrum Board, đi kèm hệ thống 30+ tài liệu thiết kế, tuân thủ pháp lý và hướng dẫn sử dụng trong \texttt{docs/}.
+    \item \textbf{Backend Java:} \textbf{439 tệp nguồn Java chính} (\texttt{main}) với 51 Controller, 60 Service, 49 Repository, 46 JPA Entity, cùng \textbf{74 tệp kiểm thử tự động} trong \texttt{src/test}.
+    \item \textbf{Frontend TypeScript:} \textbf{158 tệp \texttt{.ts}/\texttt{.tsx}} chia 4 cổng giao diện theo vai trò cùng \textbf{10 bộ kiểm thử đơn vị} (bao gồm i18n, offline POS queue và voice-to-text).
+    \item \textbf{AI Service Python:} Kiến trúc FastAPI hoàn chỉnh tích hợp B.ai LLM, Heuristic Regex Parser, STT tiếng Việt, chống Prompt Injection và \textbf{6 tệp kiểm thử Python}.
+    \item \textbf{Quản lý tiến độ:} Hoàn thành \textbf{14/14 Epic} (\texttt{HBDT-1} đến \texttt{HBDT-140}) ở trạng thái \textit{Done} trên Jira Scrum Board, cùng các PR nâng cấp hậu \texttt{v1.0.0} (\texttt{\#318} đến \texttt{\#335}).
 \end{itemize}
 
 % ==============================================================================
@@ -506,8 +506,9 @@ Phân hệ AI (\texttt{Code/AI}) vận hành trên Python FastAPI tại cổng \
 \section{Thông báo thời gian thực (SSE) và Frontend Next.js 16 / PWA}
 \begin{itemize}
     \item \textbf{Realtime SSE:} \texttt{NotificationStreamService} quản lý kết nối \texttt{SseEmitter} theo từng người dùng qua \texttt{GET /api/notifications/stream}, đẩy thông báo tức thời tới tất cả các tab trình duyệt khi có đơn nháp AI mới, cảnh báo tồn kho thấp hoặc thông báo hệ thống.
-    \item \textbf{Đồng bộ phiên đa tab:} Thành phần \texttt{AuthSync} sử dụng \texttt{BroadcastChannel} kết hợp \texttt{apiClient.ts} tự động làm mới JWT token khi hết hạn.
-    \item \textbf{Khả năng phục hồi \& PWA:} Trang bị Global Error Boundary (\texttt{app/error.tsx}), Custom 404 (\texttt{app/not-found.tsx}), Suspense Skeleton (\texttt{app/loading.tsx}) và Web App Manifest (\texttt{app/manifest.ts}) cho phép cài đặt HBDT POS lên màn hình chính thiết bị di động hoặc desktop như một ứng dụng độc lập.
+    \item \textbf{Đa ngôn ngữ VI/EN \& Đồng bộ phiên:} Hỗ trợ song ngữ Việt/Anh toàn diện trên cả 4 cổng giao diện qua \texttt{LanguageToggle} và \texttt{WorkspaceSettingsView} (\texttt{/admin/settings}, \texttt{/manager/settings}), thống nhất hậu tố tiền tệ \texttt{0đ}. Thành phần \texttt{AuthSync} dùng \texttt{BroadcastChannel} kết hợp \texttt{apiClient.ts} tự làm mới JWT token khi hết hạn.
+    \item \textbf{Offline-first POS \& Khả năng phục hồi PWA:} Hàng đợi đơn hàng offline dùng \textbf{IndexedDB} tự đồng bộ idempotent khi có mạng trở lại. Trang bị Global Error Boundary (\texttt{app/error.tsx}), Custom 404 (\texttt{app/not-found.tsx}), Suspense Skeleton (\texttt{app/loading.tsx}) và Web App Manifest (\texttt{app/manifest.ts}).
+    \item \textbf{Voice-to-text, Prompt Injection Hardening \& Knowledge Base:} Tích hợp thu âm giọng nói tiếng Việt ngay trên \texttt{AiOrderInput} (gọi \texttt{/api/ai/transcribe} hoặc fallback trình duyệt Chrome/Edge); bổ sung thoát ký tự delimiter, kiểm tra rò rỉ đầu ra dạng unicode-escape và tài liệu tri thức hệ thống chuẩn \texttt{docs/ai-design/system-knowledge-base.md}.
 \end{itemize}
 
 % ==============================================================================
@@ -523,10 +524,11 @@ Phân hệ AI (\texttt{Code/AI}) vận hành trên Python FastAPI tại cổng \
         \toprule
         \textbf{Phân hệ} & \textbf{Công cụ / Lệnh} & \textbf{Phạm vi và Kết quả xác minh} \\
         \midrule
-        \textbf{Backend Java} & \texttt{./mvnw clean test} & Hơn 80 lớp kiểm thử JUnit 5 \& Mockito bao phủ Auth, RBAC, Tenant Isolation, Kho, POS, Công nợ (chống deadlock, đảo nợ \texttt{VOID}), Kế toán TT88, SePay Webhook và AI Client. \\
-        \textbf{Frontend TS} & \texttt{npm test} \& \texttt{tsc --noEmit} & \textbf{7 bộ test (100 test cases trên 27 suites)} đạt \textbf{100\% PASS}, không có lỗi biên dịch TypeScript và \texttt{next build} thành công. \\
-        \textbf{AI Python} & \texttt{compileall} \& \texttt{unittest} & Kiểm tra cú pháp toàn bộ mã nguồn Python và chạy pass 100\% các test case cho B.ai Client và Heuristic Regex Parser. \\
-        \textbf{System UAT} & Tài liệu \texttt{test-cases.md} & Đạt \textbf{45/45 Test Cases} kèm Ma trận truy vết yêu cầu (RTM) từ đặc tả SRS đến lớp kiểm thử thực tế. \\
+        \textbf{Backend Java} & \texttt{./mvnw test} \& IT & \textbf{74 tệp kiểm thử} JUnit 5 \& Mockito bao phủ Auth, RBAC, JWT length guard, \texttt{FeedbackService}, Kho, POS, Công nợ, Kế toán TT88, SePay Webhook, Redis fallback và AI Client/STT; kèm \textbf{MySQL 8.0 integration tests} và báo cáo độ phủ \textbf{JaCoCo}. \\
+        \textbf{Frontend TS} & \texttt{npm test}, \texttt{lint}, \texttt{tsc} & \textbf{10 bộ test} (bao gồm \texttt{i18n}, \texttt{offlinePosQueue}, \texttt{voiceToText}), bật Node test coverage, ESLint blocking trong CI và \texttt{next build}. \\
+        \textbf{AI Python} & \texttt{pytest --cov} & \textbf{6 tệp kiểm thử} (\texttt{test\_api}, \texttt{test\_bai}, \texttt{test\_heuristic\_parser}, \texttt{test\_knowledge\_base}, \texttt{test\_prompt\_injection}, \texttt{test\_stt}). \\
+        \textbf{E2E \& Bảo mật} & \texttt{e2e.yml} \& \texttt{ci.yml} & \textbf{Playwright E2E smoke tests}, \textbf{Gitleaks} secret scan, \texttt{npm audit --audit-level=high} và kiểm tra build Docker image. \\
+        \textbf{System UAT} & Tài liệu \texttt{test-cases.md} & Đạt \textbf{45/45 Test Cases} kèm Ma trận truy vết yêu cầu (RTM) và kịch bản i18n VI/EN (\texttt{TC46-TC50}). \\
         \bottomrule
     \end{tabularx}
 \end{table}
@@ -537,7 +539,7 @@ Phân hệ AI (\texttt{Code/AI}) vận hành trên Python FastAPI tại cổng \
     \item \textbf{Sơ đồ kiến trúc, UML và Graphify:} Lưu trữ \textbf{15 sơ đồ SVG song song 2 theme} (\texttt{docs/diagrams/*.svg} nền tối cho GitHub và \texttt{docs/diagrams/light/*.svg} nền sáng cho báo cáo PDF/LaTeX/Word), bao gồm kiến trúc hệ thống, C4 container, triển khai, workflow, class diagram, 3 sequence diagram, 2 lifecycle diagram, dataflow kế toán TT88, cây phân rã module và timeline 9 sprint. Đồ thị tri thức \texttt{.graphify/} ghi nhận \textbf{5.460 nodes}, \textbf{19.714 edges} và \textbf{184 cụm cộng đồng} từ 726 file mã nguồn AST.
     \item \textbf{Quản lý tiến độ Jira - GitHub:} Đồng bộ tự động \textbf{122 issue Jira} (bỏ qua Epic) sang GitHub Issues kèm \textbf{9 Sprint Milestones}, Issue Types, labels và assignees bằng script \texttt{scripts/jira\_to\_github\_issues.py}.
     \item \textbf{Đóng gói Container:} Tập tin \texttt{docker-compose.yml} điều phối 4 container chuẩn hóa (\texttt{hbdt-mysql}, \texttt{hbdt-backend}, \texttt{hbdt-ai-service}, \texttt{hbdt-frontend}) trên mạng \texttt{hbdt-network}, đi kèm 4 script \texttt{.bat} chạy nhanh trên Windows.
-    \item \textbf{GitHub Actions CI:} Pipeline tự động chạy kiểm thử Backend (kèm lưu báo cáo Surefire), Frontend (7 bộ unit tests + TypeScript check + Next.js build), AI Service và kiểm tra hợp lệ \texttt{docker compose config -q} trên mọi Pull Request.
+    \item \textbf{GitHub Actions CI/CD:} Hai workflow \texttt{ci.yml} và \texttt{e2e.yml} tự động chạy kiểm thử Backend (Surefire + JaCoCo + MySQL 8.0 IT), Frontend (10 bộ test + coverage + ESLint + TypeScript + Next.js build), AI Service (\texttt{pytest-cov}), quét bí mật \textbf{Gitleaks}, \texttt{npm audit}, kiểm tra build Docker image và smoke test Playwright E2E.
 \end{itemize}
 
 % ==============================================================================
@@ -564,9 +566,9 @@ Phân hệ AI (\texttt{Code/AI}) vận hành trên Python FastAPI tại cổng \
 \end{table}
 
 \section{Kết luận và Hướng phát triển}
-Hệ thống \textbf{HBDT Platform v1.0.0} đã hoàn thành \textbf{14 Epic} (đồng bộ 122 issue qua 9 Sprint trên GitHub), đáp ứng các luồng nghiệp vụ chính từ bán hàng tại quầy, quản lý kho, công nợ, trợ lý AI đến lập sổ sách kế toán theo Thông tư 88/2021/TT-BTC và thanh toán thuê bao tự động qua SePay. Mã nguồn được phát hành theo giấy phép \textbf{MIT License} cùng các tài liệu cộng đồng (\texttt{CODE\_OF\_CONDUCT.md}, \texttt{CONTRIBUTING.md}, \texttt{SECURITY.md}, \texttt{CHANGELOG.md}).
+Hệ thống \textbf{HBDT Platform v1.1.0} (kế thừa bản phát hành \texttt{v1.0.0}) đã hoàn thành \textbf{14 Epic} (đồng bộ 122 issue qua 9 Sprint trên GitHub), đáp ứng các luồng nghiệp vụ từ bán hàng tại quầy (hỗ trợ Offline-first IndexedDB), quản lý kho, công nợ, trợ lý AI (text và voice-to-text tiếng Việt có bảo vệ prompt injection), song ngữ VI/EN, Redis cache tùy chọn, đến sổ sách kế toán theo Thông tư 88/2021/TT-BTC và thanh toán thuê bao tự động qua SePay. Mã nguồn được phát hành theo giấy phép \textbf{MIT License} cùng các tài liệu cộng đồng (\texttt{CODE\_OF\_CONDUCT.md}, \texttt{CONTRIBUTING.md}, \texttt{SECURITY.md}, \texttt{CHANGELOG.md}).
 
-Trong tương lai, nền tảng có thể mở rộng thêm các tính năng: (1) Nhận diện giọng nói tiếng Việt (Speech-to-Text) cho thao tác bán hàng rảnh tay; (2) Kết nối trực tiếp Zalo OA API; (3) Triển khai Redis Cache phân tán cho cụm nhiều máy chủ; và (4) Tích hợp phát hành hóa đơn điện tử kết nối trực tiếp cơ quan thuế.
+Trong tương lai, nền tảng có thể mở rộng thêm các tính năng: (1) Kiểm chứng thực tế (live) chức năng nhận diện giọng nói với micro thật và nhà cung cấp \texttt{STT\_API\_KEY} chuyên dụng; (2) Kết nối trực tiếp Zalo OA API; (3) Mở rộng cụm Redis Cache phân tán đa node cho tải lớn; và (4) Tích hợp phát hành hóa đơn điện tử kết nối trực tiếp cơ quan thuế.
 
 % ==============================================================================
 % TAI LIEU THAM KHAO

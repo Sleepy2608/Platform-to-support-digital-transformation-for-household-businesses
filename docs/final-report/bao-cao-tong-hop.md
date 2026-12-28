@@ -9,9 +9,9 @@
 | **Viết tắt** | HBDT |
 | **Môn học** | Lập trình Java |
 | **Loại tài liệu** | Báo cáo tổng kết toàn bộ quá trình phát triển |
-| **Thời gian phát triển** | 22/07/2026 → 04/11/2026 |
-| **Tiến độ** | 14/14 Epic `Done` trên Jira: mức độ hoàn thành 100% |
-| **Ngày tổng hợp** | 29/11/2026 (Phiên bản v1.0.0 Production-Ready & Jira Automation) |
+| **Thời gian phát triển** | 22/07/2026 -> 28/12/2026 |
+| **Tiến độ** | 14/14 Epic `Done` trên Jira + các bản nâng cấp hậu `v1.0.0` (PR #318-#335) |
+| **Ngày tổng hợp** | 28/12/2026 (Phiên bản `v1.1.0` - i18n VI/EN, Redis, Offline POS, STT, AI Hardening) |
 
 ---
 
@@ -78,13 +78,13 @@ Dự án xây dựng **Nền tảng hỗ trợ chuyển đổi số cho hộ kin
 | Thành phần | Công nghệ |
 |---|---|
 | **Backend** | Java 21 (LTS), Spring Boot 3.3, Spring Web, Spring Data JPA, Spring Security, Spring Validation, Spring Mail, `spring-dotenv`, Lombok, Maven |
-| **Xác thực & bảo mật** | JWT stateless (JJWT): access token **15 phút**, refresh token **7 ngày**; BCrypt; RBAC 4 tầng (`@PreAuthorize` + `SecurityConfig`); rate limit bằng **bucket4j**; `AuditLoggingFilter` |
-| **Database** | MySQL 8.x: InnoDB, `utf8mb4` / `utf8mb4_0900_ai_ci` |
+| **Xác thực & bảo mật** | JWT stateless (JJWT): access token **15 phút**, refresh token **7 ngày** (có chặn token rỗng/quá dài trước khi parse); BCrypt; RBAC 4 tầng (`@PreAuthorize` + `SecurityConfig`); rate limit bằng **bucket4j**; `AuditLoggingFilter`; Gitleaks secret scan |
+| **Database & Cache** | MySQL 8.x (InnoDB, `utf8mb4` / `utf8mb4_0900_ai_ci`) + **Redis cache tùy chọn** (`spring-boot-starter-data-redis`, TTL theo ADR-006, tự fallback khi tắt Redis) |
 | **Xuất báo cáo** | **Apache POI** (Excel) + **OpenPDF** (hóa đơn/PDF) |
-| **AI Service** | Python + **FastAPI** + Uvicorn + Pydantic + httpx; provider **B.ai** (Chat Completions) |
-| **Frontend** | Next.js 16.2.11 (App Router, Turbopack), React 19.2.4, TypeScript 5, Tailwind CSS 4, react-hook-form 7 + zod 4, framer-motion, lucide-react |
+| **AI Service** | Python + **FastAPI** + Uvicorn + Pydantic + httpx; provider **B.ai** (Chat Completions) + **Heuristic Regex Fallback** + **Vietnamese STT** (`/api/v1/ai/transcribe`) + **Prompt Injection Hardening** & **System Knowledge Base** |
+| **Frontend** | Next.js 16.2.11 (App Router, Turbopack), React 19.2.4, TypeScript 5, Tailwind CSS 4, react-hook-form 7 + zod 4, framer-motion, lucide-react, **đa ngôn ngữ VI/EN (`v1.1.0`)**, **Offline-first POS (IndexedDB queue & sync)** |
 | **Realtime** | **SSE** (`SseEmitter`) cho thông báo theo người dùng |
-| **Đóng gói & vận hành** | Maven Wrapper (`mvnw`), npm, Docker, Docker Compose, 4 script `.bat` chạy nhanh trên Windows |
+| **Đóng gói & vận hành** | Maven Wrapper (`mvnw`), npm, Docker, Docker Compose, GitHub Actions CI/CD (`ci.yml`, `e2e.yml`), JaCoCo / Node test coverage / `pytest-cov`, Playwright E2E, MySQL 8.0 IT, 4 script `.bat` chạy nhanh trên Windows |
 
 ### 2.2. Kiến trúc tổng thể
 
@@ -95,16 +95,16 @@ Hệ thống theo **kiến trúc phân tầng (Layered / Three-Tier)**, backend 
 │  PRESENTATION TIER                                                   │
 │   Next.js 16 App Router (:3000)                                      │
 │   ├── Public Portal      (/, /login, /register, /onboarding/*)       │
-│   ├── Owner Portal       (/owner/**  — quản trị hộ kinh doanh)       │
-│   ├── Employee POS       (/employee/** — bán hàng tại quầy)          │
-│   ├── Manager Portal     (/manager/** — vận hành nền tảng)           │
-│   └── Admin Portal       (/admin/**  — quản trị hệ thống)            │
+│   ├── Owner Portal       (/owner/**  - quản trị hộ kinh doanh)       │
+│   ├── Employee POS       (/employee/** - bán hàng tại quầy)          │
+│   ├── Manager Portal     (/manager/** - vận hành nền tảng)           │
+│   └── Admin Portal       (/admin/**  - quản trị hệ thống)            │
 ├──────────────────────────────────────────────────────────────────────┤
 │  API & SECURITY ENTRY LAYER                                          │
 │   JwtAuthenticationFilter │ RBAC (@PreAuthorize) │ Tenant Context    │
 │   SubscriptionInterceptor │ RateLimit (bucket4j) │ Validation        │
 ├──────────────────────────────────────────────────────────────────────┤
-│  APPLICATION TIER — SPRING BOOT MODULAR MONOLITH (:8080)             │
+│  APPLICATION TIER - SPRING BOOT MODULAR MONOLITH (:8080)             │
 │   auth │ owner │ admin │ manager │ employee │ subscription │         │
 │   entitlement │ product │ pricing │ inventory │ customer │ debt │    │
 │   order │ payment │ revenue │ analytics │ ai │ notification │        │
@@ -134,7 +134,7 @@ Hệ thống theo **kiến trúc phân tầng (Layered / Three-Tier)**, backend 
 | ADR-003 | **Kênh tích hợp nhắn tin/thoại** (Zalo OA / cuộc gọi) | Tách "nhận tin nhắn" khỏi "hiểu tin nhắn"; thay nhà cung cấp kênh qua adapter |
 | ADR-004 | **Multi-tenant Architecture** | Một nền tảng SaaS phục vụ nhiều hộ độc lập; Admin toàn nền tảng, Owner/Employee chỉ thấy tenant của mình |
 | ADR-005 | **Notification là cross-cutting service riêng** | Truyền tin thời gian thực không thuộc về tầng bảo mật/entry |
-| ADR-006 | **Redis cho caching layer** | Mục tiêu phản hồi < 2.000 ms: *hiện mới ở mức thiết kế (xem §11.2)* |
+| ADR-006 | **Redis cho caching layer** | Đã triển khai `spring-boot-starter-data-redis` dạng **tùy chọn** (TTL theo ADR-006, tự fallback về truy vấn trực tiếp khi Redis không bật) |
 | ADR-007 | **Chuẩn hoá Tech Stack thực tế** | Next.js 16 / React 19 / TS 5 + Java 21 / Spring Boot 3.3 + MySQL 8 + FastAPI, thống nhất giữa tài liệu thiết kế và mã nguồn |
 
 **Ma trận quyết định theo Quality Attribute:**
@@ -152,13 +152,13 @@ Hệ thống theo **kiến trúc phân tầng (Layered / Three-Tier)**, backend 
 
 | Thành phần | Số liệu |
 |---|---|
-| **Backend** | **364 file Java (main)** ≈ **22.330 dòng**; **52 file Java (test)** ≈ 7.451 dòng |
-| Backend: thành phần | **42 Controller**, **50 Service**, **41 Repository**, **46 Entity (JPA)** |
-| **Frontend** | **118 file `.ts`/`.tsx`** ≈ **32.205 dòng** (không tính `node_modules`) |
-| **AI Service** | FastAPI app + `bai_client`, `nlp_parser`, `order_builder`, models/routers + test riêng |
+| **Backend** | **439 file Java (main)**; **74 file Java (test)** |
+| Backend: thành phần | **51 Controller**, **60 Service**, **49 Repository**, **46 Entity (JPA)** |
+| **Frontend** | **158 file `.ts`/`.tsx`** (không tính `node_modules`/`.next`) |
+| **AI Service** | FastAPI app + `bai_client`, `heuristic_parser`, STT endpoint, prompt-injection hardening + **6 file test Python** |
 | **Database** | **36 bảng** do JPA quản lý (34 bảng nghiệp vụ + 2 bảng seed tracking), **68 khóa ngoại**, **10 trigger** |
-| **Tài liệu** | **28 file `.md`** trong `docs/` (URD, SRS, Architecture, Detailed Design, Database Design, Compliance, User Guides, Test Cases, Run Guide) |
-| **Kiểm thử** | Backend: **308 test: 0 fail, 0 error** (5 skipped), `BUILD SUCCESS`; Frontend: **71 test: 0 fail** |
+| **Tài liệu** | Hệ thống tài liệu trong `docs/` (URD, SRS, Architecture, Detailed Design, Database Design, Compliance, User Guides, Test Cases, AI Knowledge Base, Run Guide) |
+| **Kiểm thử & CI/CD** | **2 workflows** (`ci.yml`, `e2e.yml`); **74 file test Backend**, **10 bộ test Frontend**, **6 file test AI**; coverage (JaCoCo, Node coverage, `pytest-cov`), MySQL 8.0 IT, Playwright E2E, ESLint, Gitleaks |
 | **Số thành viên** | **6 thành viên** |
 
 ---
@@ -441,9 +441,10 @@ Order & Checkout  xử lý như đơn thủ công (transaction đầy đủ: kho
 
 | Method | Path | Mô tả |
 |---|---|---|
-| POST | `/api/v1/ai/parse-order` | Nhận `{ text }` → trích xuất đơn hàng (`ExtractedOrder`) |
+| POST | `/api/v1/ai/parse-order` | Nhận `{ text }` -> trích xuất đơn hàng (`ExtractedOrder`), kèm Heuristic Regex Fallback khi LLM không khả dụng |
+| POST | `/api/v1/ai/transcribe` | Nhận âm thanh tiếng Việt -> chuyển giọng nói thành văn bản (STT, có fallback trên trình duyệt Chrome/Edge) |
 | POST | `/api/v1/ai/draft-bookkeeping` | Sinh bản nháp định khoản kế toán từ dữ liệu báo cáo |
-| GET | `/api/v1/ai/ready` | Readiness (kiểm tra cấu hình model/provider) |
+| GET | `/api/v1/ai/ready` | Readiness (kiểm tra cấu hình model/provider và `stt_configured`) |
 | GET | `/health` | Health check (không yêu cầu secret) |
 
 **Backend (`AiController`)**: `/api/ai` (yêu cầu feature `AI_ASSISTANT` của gói):
@@ -451,10 +452,15 @@ Order & Checkout  xử lý như đơn thủ công (transaction đầy đủ: kho
 | Method | Path | Mô tả |
 |---|---|---|
 | POST | `/api/ai/parse-order` | Gọi AI Service, lưu `ai_requests`, sinh Draft Order, phát thông báo realtime |
+| POST | `/api/ai/transcribe` | Proxy endpoint thu âm tiếng Việt sang AI Service STT |
 | GET | `/api/ai/drafts` | Danh sách đơn nháp chờ xử lý |
 | POST | `/api/ai/drafts/{id}/reject` | Từ chối đơn nháp (kèm lý do) |
 | POST | `/api/ai/draft-bookkeeping` | Nháp bút toán kế toán |
-| GET | `/api/ai/health` | Trạng thái AI Service |
+| GET | `/api/ai/health` | Trạng thái AI Service (bao gồm trạng thái STT) |
+
+**Bảo vệ AI & Tri thức hệ thống (PR #335):**
+- **Prompt Injection Hardening:** thoát ký tự delimiter đầu vào và kiểm tra rò rỉ đầu ra (bao gồm dạng unicode-escape) để chặn tấn công trích xuất system prompt hoặc secret.
+- **Canonical System Knowledge Base:** tài liệu `docs/ai-design/system-knowledge-base.md` tổng hợp từ Graphify làm nguồn tri thức chuẩn khi trợ lý AI trả lời câu hỏi về hệ thống.
 
 **Cấu hình backend**: `ai.service.url` (`AI_SERVICE_URL`, mặc định `http://localhost:8000`), `ai.service.api-secret`, `ai.service.timeout-seconds` (mặc định 35), `ai.service.auto-start` (`AI_SERVICE_AUTO_START`, mặc định `true`) và `ai.service.work-dir`: backend **tự khởi động tiến trình AI** (`AiServiceProcessManager`) khi bật auto-start.
 
@@ -510,9 +516,10 @@ Order & Checkout  xử lý như đơn thủ công (transaction đầy đủ: kho
 
 ### 7.4. UI/UX đặc trưng
 
-- **Tiếng Việt toàn bộ**, Unicode đầy đủ; thiết kế responsive, ưu tiên thao tác trên **điện thoại** (mục tiêu người dùng chỉ có smartphone).
-- **Fast Sales UI** cho Owner/Employee: tìm sản phẩm tức thời, thêm nhanh vào giỏ, gán khách hàng, xác nhận đơn trong ít bước.
-- **Trợ lý AI** (`AiOrderInput`): nhập yêu cầu bằng tiếng Việt tự nhiên → xem đơn nháp, chỉnh sửa, xác nhận hoặc từ chối.
+- **Song ngữ VI | EN (`v1.1.0`, PR #318):** Hỗ trợ chuyển đổi ngôn ngữ trên cả 4 cổng giao diện qua `LanguageToggle` và trang cài đặt hiển thị dùng chung (`WorkspaceSettingsView`, `/admin/settings`, `/manager/settings`); thống nhất định dạng tiền tệ `0đ` ở cả bản tiếng Việt và tiếng Anh; đồng bộ `document.title` theo ngôn ngữ.
+- **Thiết kế responsive:** ưu tiên thao tác trên **điện thoại** (mục tiêu người dùng chỉ có smartphone).
+- **Fast Sales UI & Offline-first POS (PR #332):** tìm sản phẩm tức thời, thêm nhanh vào giỏ, gán khách hàng, xác nhận đơn trong ít bước; hỗ trợ hàng đợi đơn offline bằng **IndexedDB** và đồng bộ idempotent khi có mạng trở lại.
+- **Trợ lý AI & Voice-to-text (`AiOrderInput`, PR #333):** nhập yêu cầu bằng văn bản tiếng Việt tự nhiên hoặc thu âm giọng nói tiếng Việt (kết hợp server STT và fallback nhận diện trên trình duyệt Chrome/Edge) -> xem đơn nháp, chỉnh sửa, xác nhận hoặc từ chối.
 - **FeatureGate / UpgradeModal**: khoá tính năng theo gói thuê bao và gợi ý nâng cấp.
 - **Component nghiệp vụ chính**: `OrderCartDrawer`, `ProductSearchPicker`, `CustomerSelect`, `PaymentQrModal`, `PaymentHistoryList`, `CustomerDebtCard`, `SalesInvoicePreview`, `RevenueLedgerView`, `RevenueChart`, `CurrentStockBalanceDashboard`, `LowStockAlertDashboard`, `InventoryAdjustmentModal`, `InventoryBookkeepingView`, `PlatformAnalyticsDashboard`, `NotificationBell`, `Circular88PolicyCard`.
 
@@ -551,12 +558,14 @@ Script tự kiểm tra môi trường, tự `npm install` nếu chưa có `node_
 
 ## 9. Kiểm thử
 
-### 9.1. Kết quả thực thi (kiểm chứng ngày 15/09/2026)
+### 9.1. Phạm vi kiểm thử & CI/CD hiện hành (cập nhật 28/12/2026)
 
-| Bộ kiểm thử | Lệnh | Kết quả |
+| Bộ kiểm thử / Pipeline | Lệnh / Workflow | Phạm vi hiện có |
 |---|---|---|
-| **Backend** | `.\mvnw.cmd test` (JDK 21) | **308 test: 0 failure, 0 error**, 5 skipped, `BUILD SUCCESS`; 26 file báo cáo Surefire |
-| **Frontend** | `node --test --experimental-strip-types tests/*.test.ts` | **71 test: 0 fail** trên 4 bộ: `lowStockViewModel` (40), `inventoryAdjustmentViewModel` (12), `debtBookkeepingViewModel` (14), `currentStockViewModel` (5) |
+| **Backend (Unit & IT)** | `.\mvnw.cmd test` + `ci.yml` | **74 file test Java** (gồm Auth, RBAC, JWT length guard, FeedbackService logging, Kho, POS, Công nợ, Kế toán TT88, SePay Webhook, Redis cache fallback, AI Client/STT) + **MySQL 8.0 integration tests** (PR #331) + báo cáo độ phủ **JaCoCo** |
+| **Frontend (Unit, Lint, Build)** | `npm test` + `npm run lint` + `npx tsc --noEmit` | **10 bộ test** (`currentStockViewModel`, `debtBookkeepingViewModel`, `i18n`, `inventoryAdjustmentViewModel`, `inventoryBookkeepingViewModel`, `invoiceFormat`, `lowStockViewModel`, `offlinePosQueue`, `roles`, `voiceToText`), kiểm tra độ phủ Node test coverage, ESLint blocking trong CI |
+| **AI Service (Python)** | `pytest` + `pytest-cov` | **6 file test** (`test_api.py`, `test_bai.py`, `test_heuristic_parser.py`, `test_knowledge_base.py`, `test_prompt_injection.py`, `test_stt.py`) |
+| **E2E & Security CI** | `e2e.yml` & `ci.yml` | **Playwright E2E smoke tests** (PR #330), **Gitleaks** secret scan, `npm audit --audit-level=high`, và kiểm tra build Docker image |
 
 ### 9.2. Phạm vi kiểm thử theo module
 
@@ -650,21 +659,23 @@ uvicorn main:app --reload --port 8000
 | **Sản phẩm & giá** | Danh mục, sản phẩm, ảnh (object key + signed URL), nhiều đơn vị tính + quy đổi, quy tắc giá, tìm kiếm tức thời, import template, nhóm hoạt động & tỷ lệ thuế |
 | **Kho** | Nhập kho, tồn kho hiện tại, trừ kho tự động khi xác nhận đơn, hoàn kho khi hủy, lịch sử & điều chỉnh, cảnh báo tồn thấp, ghi sổ kho tự động |
 | **Bán hàng & công nợ** | POS tại quầy, giỏ hàng-giá-gán khách hàng, ghi nợ khi checkout, thu nợ (nhiều đợt), đảo nợ khi hủy đơn, lịch sử & tổng hợp công nợ, hóa đơn PDF, lịch sử đơn, **Fast Sales UI** |
-| **AI** | Trợ lý AI hiểu ngôn ngữ tự nhiên tiếng Việt → đơn nháp; matching sản phẩm/khách hàng theo tenant; phát hiện mập mờ; UI duyệt/sửa/từ chối; fallback thủ công; logging & đo độ chính xác; cấu hình AI |
+| **AI** | Trợ lý AI hiểu ngôn ngữ tự nhiên tiếng Việt -> đơn nháp; **Voice-to-text tiếng Việt** (`HBDT-60`, PR #333); matching sản phẩm/khách hàng theo tenant; phát hiện mập mờ; UI duyệt/sửa/từ chối; Heuristic Regex fallback; **Prompt Injection Hardening** & **System Knowledge Base** (`docs/ai-design/system-knowledge-base.md`, PR #335); logging & cấu hình AI |
 | **Thông báo** | Notification realtime **SSE** theo người dùng (nhiều tab), badge chưa đọc, polling dự phòng, thông báo toàn hệ thống |
+| **Đa ngôn ngữ & Offline POS** | Giao diện **song ngữ VI/EN (`v1.1.0`, PR #318)** trên cả 4 cổng (`WorkspaceSettingsView`, `/admin/settings`, `/manager/settings`); **Offline-first POS với IndexedDB queue & sync idempotent** (PR #332) |
+| **Cache & Bảo mật** | **Redis cache tùy chọn** theo ADR-006 có fallback tự động (PR #332); chặn JWT rỗng/quá dài trước khi parse (`JwtTokenProvider`, PR #329); log giá trị enum lạ trong `FeedbackService` |
 | **Kế toán & tuân thủ** | Ghi sổ tự động cho bán hàng/kho/công nợ, sổ **S1/S2/S4-HKD** theo TT 88/2021/TT-BTC, nghĩa vụ & nộp thuế, quản lý biểu mẫu + **phiên bản hoá template**, quy trình Review/Edit/Reject, **export Excel/PDF** |
 | **Báo cáo & phân tích** | Dashboard doanh thu, revenue ledger chi tiết, biểu đồ + lọc theo ngày, mặt hàng bán chạy/chậm/không bán được, báo cáo công nợ & vận hành, Platform Analytics cho Admin/Manager |
 | **Quản trị** | Quản lý tài khoản Admin/Manager/Owner, giá gói thuê bao, cấu hình hệ thống/AI, biểu mẫu tài chính, thông báo hệ thống, quản lý phản hồi, seed data (version/checksum + snapshot có mã hoá) |
-| **Chất lượng & vận hành** | **7 bộ test frontend (100 test cases) + hơn 80 lớp test backend** đều pass; 45/45 test cases UAT + RTM; OpenAPI 3.0 / Swagger UI; Postman v2.1; **15 sơ đồ dual-theme** (`docs/diagrams/`); Graphify (**5.460 nodes / 19.714 edges / 184 cụm**); đồng bộ **122 Jira issues -> GitHub Issues** kèm 9 Sprint Milestones; GitHub Actions CI; Docker Compose |
+| **Chất lượng & vận hành** | **74 file test Backend + 10 bộ test Frontend + 6 file test AI**; MySQL 8.0 IT (PR #331); Playwright E2E (`e2e.yml`, PR #330); JaCoCo / Node coverage / `pytest-cov`; ESLint blocking, Gitleaks, `npm audit`, Docker build check; 45/45 test cases UAT + RTM; OpenAPI 3.0 / Swagger UI; Postman v2.1; **15 sơ đồ dual-theme** (`docs/diagrams/`); Graphify (**5.460 nodes / 19.714 edges / 184 cụm**); đồng bộ **122 Jira issues -> GitHub Issues** kèm 9 Sprint Milestones |
 
 ### 11.2. Còn thiếu / ngoài phạm vi 🔜
 
 | Hạng mục | Trạng thái |
 |---|---|
-| **HBDT-60: Voice-to-text** | ❌ Chưa hoàn thành. Hệ thống mới hỗ trợ **text input**; trường `audio_base64` đã có trong hợp đồng API nhưng STT chưa triển khai |
-| **HBDT-104: UML Diagram** | ✅ Hoàn thành. Bộ 15 sơ đồ kiến trúc, luồng nghiệp vụ và UML xuất song song 2 theme (Dark + Light SVG) tại `docs/diagrams/README.md` (Use Case Diagram quản lý riêng nếu cần). |
-| **HBDT-128: Release Package** | ✅ Hoàn thành. Đã phát hành Git Tag `v1.0.0`, `CHANGELOG.md` chuẩn Keep a Changelog và chuyển giấy phép sang `MIT`. |
-| **Redis cache** | ⚠️ Mới ở mức **thiết kế** (ADR-006, key pattern, TTL). `pom.xml` **không có** dependency Redis và không có cấu hình `redis.*` → chưa có caching layer thực tế |
+| **HBDT-60: Voice-to-text** | ✅ Đã triển khai (PR #333): có endpoint `/api/v1/ai/transcribe`, `/api/ai/transcribe`, UI thu âm `AiOrderInput` và test mock. *Lưu ý:* chưa verify live với micro thật + `STT_API_KEY` bên ngoài (Chrome/Edge vẫn dùng được chế độ browser fallback). |
+| **HBDT-104: UML Diagram** | ✅ Hoàn thành. Bộ 15 sơ đồ kiến trúc, luồng nghiệp vụ và UML xuất song song 2 theme (Dark + Light SVG) tại `docs/diagrams/README.md`. |
+| **HBDT-128: Release Package** | ✅ Hoàn thành. Đã phát hành Git Tag `v1.0.0`, cập nhật `CHANGELOG.md` lên `v1.1.0` (21/12/2026) và chuyển giấy phép sang `MIT`. |
+| **Redis cache (ADR-006)** | ✅ Đã triển khai dạng **tùy chọn** (PR #332): có `spring-boot-starter-data-redis`, TTL theo ADR-006 và cơ chế tự fallback khi không chạy Redis. |
 | **`docker-compose.yml`** | ✅ Đã chuẩn hóa theo tên dự án HBDT (`hbdt-*`, database `household_business_platform`, mount chuẩn, cổng Next.js 3000) |
 | **Sổ S3/S5/S6/S7-HKD & thuế điện tử** | ⛔ Ngoài phạm vi học thuật: chi phí, tiền lương, quỹ tiền mặt, tiền gửi ngân hàng, kê khai/nộp thuế điện tử, hoá đơn điện tử, đối soát ngân hàng, phân bổ 1 khoản thanh toán cho nhiều đơn, hoàn tiền phức tạp |
 | **Chấm công & tính lương, quản lý chi phí đầy đủ** | ⛔ Ngoài phạm vi |
@@ -679,9 +690,9 @@ uvicorn main:app --reload --port 8000
 - **Tuân thủ**: mapping rõ ràng giữa quy định (TT 88/2021/TT-BTC, QĐ 3389/QĐ-BTC) và bảng/module thực tế (`docs/compliance/mapping-law-to-project.md`), có phân định minh bạch phần **trong/ngoài phạm vi**.
 - **Khả năng truy vết**: snapshot dữ liệu lịch sử (giá, thuế), version hoá biểu mẫu, seed theo version/checksum, audit log đầy đủ.
 - **Hiệu năng**: phân trang mặc định, tìm kiếm có debounce, index thiết kế cho truy vấn tải cao, revenue ledger denormalized, tránh N+1, `open-in-view=false`.
-- **Chất lượng kiểm thử**: hơn 80 lớp test backend + 7 bộ test frontend (100 test cases), phủ các luồng nghiệp vụ then chốt và **các biên bảo mật/nghiệp vụ** (tenant mismatch, deadlock order, rollback, validation số tiền).
-- **Tài liệu**: hệ thống tài liệu `docs/` bao phủ URD, SRS, Kiến trúc, Thiết kế chi tiết, Thiết kế CSDL, Tuân thủ pháp lý, 4 user manual theo vai trò, 45/45 test cases + RTM, 15 sơ đồ dual-theme (`docs/diagrams/`), báo cáo Markdown & LaTeX.
+- **Chất lượng kiểm thử**: **74 file test Backend** + **10 bộ test Frontend** + **6 file test AI**, kèm MySQL 8.0 IT và Playwright E2E, phủ các luồng nghiệp vụ then chốt và **các biên bảo mật/nghiệp vụ** (tenant mismatch, deadlock order, rollback, validation số tiền, JWT oversized token, prompt injection).
+- **Tài liệu**: hệ thống tài liệu `docs/` bao phủ URD, SRS, Kiến trúc, Thiết kế chi tiết, Thiết kế CSDL, Tuân thủ pháp lý, 4 user manual theo vai trò, AI System Knowledge Base, 45/45 test cases + RTM, 15 sơ đồ dual-theme (`docs/diagrams/`), báo cáo Markdown & LaTeX.
 
 ---
 
-*Báo cáo được tổng hợp từ toàn bộ source code, các commit trên [đồ án Github](https://github.com/Sleepy2608/Platform-to-support-digital-transformation-for-household-businesses) (6 thành viên thực hiện), thư mục `docs/`, kết quả CI/CD và thống kê trực tiếp trên repo (Graphify: 5.460 nodes, 19.714 edges, 184 cụm). Ngày cập nhật: 25/12/2026.*
+*Báo cáo được tổng hợp từ toàn bộ source code, các commit trên [đồ án Github](https://github.com/Sleepy2608/Platform-to-support-digital-transformation-for-household-businesses) (6 thành viên thực hiện), thư mục `docs/`, kết quả CI/CD và thống kê trực tiếp trên repo (Graphify: 5.460 nodes, 19.714 edges, 184 cụm). Ngày cập nhật: 28/12/2026.*
