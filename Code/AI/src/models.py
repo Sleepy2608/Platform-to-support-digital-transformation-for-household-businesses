@@ -66,6 +66,7 @@ class AskQuestionResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     answer: str = Field(min_length=1, max_length=4000)
     sufficient_context: bool
-    mode: Literal["pure_rag", "general_knowledge", "insufficient"]
+    mode: Literal["pure_rag", "general_knowledge", "insufficient", "rejected", "error"]
+    reason_code: str | None = Field(default=None, max_length=64)
     sources: list[RagSource] = Field(max_length=6)
     disclaimer: str | None = Field(default=None, max_length=300)

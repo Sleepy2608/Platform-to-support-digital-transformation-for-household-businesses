@@ -8,6 +8,7 @@ import httpx
 
 from src.config import Settings
 from src.models import BookkeepingDraft, ExtractedOrder
+from src.services.rag_guardrails import sanitize_context_chunk
 from src.services.rag_retriever import INSUFFICIENT_CONTEXT, RetrievedChunk
 
 
@@ -241,8 +242,9 @@ Schema: """ + json.dumps(BookkeepingDraft.model_json_schema(), ensure_ascii=Fals
 
         context_lines: list[str] = []
         for idx, item in enumerate(candidates, start=1):
+            safe_text = sanitize_context_chunk(item.chunk.text)
             context_lines.append(
-                f"[{idx}] ({item.chunk.doc} - {item.chunk.section})\n{item.chunk.text}"
+                f"[{idx}] ({item.chunk.doc} - {item.chunk.section})\n{safe_text}"
             )
         context_block = "\n\n".join(context_lines)
 

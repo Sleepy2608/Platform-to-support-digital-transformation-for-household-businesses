@@ -18,6 +18,7 @@ from src.models import (
 )
 from src.services.bai_client import BaiClient, BaiError
 from src.services.heuristic_parser import parse_order_heuristic
+from src.services.rag_guardrails import check_user_question
 from src.services.rag_retriever import (
     RetrievedChunk,
     get_default_retriever,
@@ -141,6 +142,18 @@ async def ask_question(
     request: AskQuestionRequest, settings: Annotated[Settings, Depends(get_settings)]
 ) -> AskQuestionResponse:
     """Grounded RAG Q&A over system documentation, separated from /parse-order."""
+    # 1. Input guardrails run before retrieval or any LLM call.
+    decision = check_user_question(request.question)
+    if not decision.allowed:
+        return AskQuestionResponse(
+            answer=decision.message or _INSUFFICIENT_ANSWER,
+            sufficient_context=False,
+            mode="rejected",
+            reason_code=decision.reason_code,
+            sources=[],
+        )
+
+    # 2. Retrieve relevant system documentation chunks.
     retriever = get_default_retriever()
     candidates, best_conf = retriever.retrieve(request.question)
     related_sources = (
@@ -150,59 +163,65 @@ async def ask_question(
     )
 
     if not candidates or not is_sufficient_confidence(best_conf):
-        if request.allow_general_fallback:
-            try:
-                general_answer = await BaiClient(settings).answer_general_question(request.question)
-            except BaiError as error:
-                raise HTTPException(error.status_code, detail={
-                    "code": error.code, "message": error.message
-                }) from None
-            return AskQuestionResponse(
-                answer=general_answer,
-                sufficient_context=False,
-                mode="general_knowledge",
-                sources=related_sources,
-                disclaimer=_GENERAL_DISCLAIMER,
-            )
-        return AskQuestionResponse(
-            answer=_INSUFFICIENT_ANSWER,
-            sufficient_context=False,
-            mode="insufficient",
-            sources=related_sources,
+        return await _fallback_or_insufficient(
+            request=request,
+            settings=settings,
+            related_sources=related_sources,
+            reason_code="LOW_RETRIEVAL_CONFIDENCE",
         )
 
+    # 3. Generate grounded answer strictly from retrieved context.
     try:
         answer, sufficient = await BaiClient(settings).answer_question(request.question, candidates)
     except BaiError as error:
         raise HTTPException(error.status_code, detail={
-            "code": error.code, "message": error.message
+            "code": error.code, "message": error.message, "mode": "error"
         }) from None
 
     if not sufficient:
-        if request.allow_general_fallback:
-            try:
-                general_answer = await BaiClient(settings).answer_general_question(request.question)
-            except BaiError as error:
-                raise HTTPException(error.status_code, detail={
-                    "code": error.code, "message": error.message
-                }) from None
-            return AskQuestionResponse(
-                answer=general_answer,
-                sufficient_context=False,
-                mode="general_knowledge",
-                sources=related_sources,
-                disclaimer=_GENERAL_DISCLAIMER,
-            )
-        return AskQuestionResponse(
-            answer=_INSUFFICIENT_ANSWER,
-            sufficient_context=False,
-            mode="insufficient",
-            sources=related_sources,
+        return await _fallback_or_insufficient(
+            request=request,
+            settings=settings,
+            related_sources=related_sources,
+            reason_code="INSUFFICIENT_DOCS",
         )
 
     return AskQuestionResponse(
         answer=answer,
         sufficient_context=True,
         mode="pure_rag",
+        reason_code="GROUNDED_ANSWER",
         sources=_build_sources(candidates),
+    )
+
+
+async def _fallback_or_insufficient(
+    *,
+    request: AskQuestionRequest,
+    settings: Settings,
+    related_sources: list[RagSource],
+    reason_code: str,
+) -> AskQuestionResponse:
+    """Handle missing doc coverage consistently between strict and opt-in fallback modes."""
+    if request.allow_general_fallback:
+        try:
+            general_answer = await BaiClient(settings).answer_general_question(request.question)
+        except BaiError as error:
+            raise HTTPException(error.status_code, detail={
+                "code": error.code, "message": error.message, "mode": "error"
+            }) from None
+        return AskQuestionResponse(
+            answer=general_answer,
+            sufficient_context=False,
+            mode="general_knowledge",
+            reason_code="GENERAL_FALLBACK",
+            sources=related_sources,
+            disclaimer=_GENERAL_DISCLAIMER,
+        )
+    return AskQuestionResponse(
+        answer=_INSUFFICIENT_ANSWER,
+        sufficient_context=False,
+        mode="insufficient",
+        reason_code=reason_code,
+        sources=related_sources,
     )

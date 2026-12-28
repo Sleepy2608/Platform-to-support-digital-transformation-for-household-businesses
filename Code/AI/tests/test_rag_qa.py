@@ -118,32 +118,39 @@ class AskEndpointTests(unittest.TestCase):
         response = self.client.post("/api/v1/ai/ask", json={"question": "RBAC co may vai tro?"})
         self.assertEqual(response.status_code, 401)
 
-    def test_ask_returns_insufficient_without_calling_llm_for_off_topic_query(self):
+    def test_ask_returns_insufficient_without_calling_llm_for_low_confidence_query(self):
         # Empty api_key ensures any accidental LLM call would fail with 503.
         app.dependency_overrides[get_settings] = lambda: _settings(api_key="", model="")
         response = self.client.post(
             "/api/v1/ai/ask",
             headers={"X-API-Secret": "service-secret-123"},
-            json={"question": "Thoi tiet ngay mai o Tokyo co tuyet roi khong?"},
+            json={"question": "xyzqwkj plmnbv ertyyu asdfgh"},
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertFalse(data["sufficient_context"])
         self.assertEqual(data["mode"], "insufficient")
+        self.assertEqual(data["reason_code"], "LOW_RETRIEVAL_CONFIDENCE")
         self.assertEqual(data["sources"], [])
         self.assertIsNone(data["disclaimer"])
 
     def test_ask_returns_related_sources_in_weak_confidence_band_without_calling_llm(self):
+        from unittest.mock import patch
+
+        retriever = get_default_retriever()
+        sample_candidates, _ = retriever.retrieve("RBAC vai tro")
         app.dependency_overrides[get_settings] = lambda: _settings(api_key="", model="")
-        response = self.client.post(
-            "/api/v1/ai/ask",
-            headers={"X-API-Secret": "service-secret-123"},
-            json={"question": "Cong thuc nau pho bo truyen thong la gi?"},
-        )
+        with patch.object(retriever, "retrieve", return_value=(sample_candidates[:3], 0.18)):
+            response = self.client.post(
+                "/api/v1/ai/ask",
+                headers={"X-API-Secret": "service-secret-123"},
+                json={"question": "he thong nghi phep bao hiem xa hoi"},
+            )
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertFalse(data["sufficient_context"])
         self.assertEqual(data["mode"], "insufficient")
+        self.assertEqual(data["reason_code"], "LOW_RETRIEVAL_CONFIDENCE")
         self.assertGreaterEqual(len(data["sources"]), 1)
         self.assertLessEqual(len(data["sources"]), 3)
 
@@ -158,7 +165,7 @@ class AskEndpointTests(unittest.TestCase):
                 "/api/v1/ai/ask",
                 headers={"X-API-Secret": "service-secret-123"},
                 json={
-                    "question": "Thoi tiet ngay mai o Tokyo co tuyet roi khong?",
+                    "question": "xyzqwkj plmnbv ertyyu asdfgh",
                     "allow_general_fallback": True,
                 },
             )
@@ -166,6 +173,7 @@ class AskEndpointTests(unittest.TestCase):
         data = response.json()
         self.assertFalse(data["sufficient_context"])
         self.assertEqual(data["mode"], "general_knowledge")
+        self.assertEqual(data["reason_code"], "GENERAL_FALLBACK")
         self.assertIsNotNone(data["disclaimer"])
         self.assertIn("tham khảo chung", data["disclaimer"])
 
