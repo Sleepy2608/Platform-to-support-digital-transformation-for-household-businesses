@@ -1,0 +1,620 @@
+{
+  "version": "1.0.0",
+  "description": "Bộ dữ liệu đánh giá tiếng Việt thực tế (40 câu) cho tác vụ trích xuất đơn hàng hộ kinh doanh: viết tắt, không dấu, nhiều đơn vị tính, phủ định ghi nợ và câu ngoài phạm vi.",
+  "cases": [
+    {
+      "id": "STD-01",
+      "category": "standard",
+      "text": "Lấy 2,5 bao xi măng PCB40 cho anh Ba, ghi nợ",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "DEBT",
+        "customer_name": "Ba",
+        "items": [
+          { "product_name_contains": "xi măng", "quantity": 2.5, "unit": "bao" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Câu chuẩn có số thập phân dấu phẩy, tên khách và ghi nợ."
+    },
+    {
+      "id": "STD-02",
+      "category": "standard",
+      "text": "Bán 2 thùng bia Tiger và 5 lon pepsi trả tiền mặt",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "bia tiger", "quantity": 2, "unit": "thùng" },
+          { "product_name_contains": "pepsi", "quantity": 5, "unit": "lon" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Nhiều sản phẩm nối bằng 'và', thanh toán tiền mặt."
+    },
+    {
+      "id": "STD-03",
+      "category": "standard",
+      "text": "Chị Lan lấy 10 gói mì Hảo Hảo, chuyển khoản",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": "Lan",
+        "items": [
+          { "product_name_contains": "hảo hảo", "quantity": 10, "unit": "gói" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Khách hàng đứng đầu câu, thanh toán chuyển khoản."
+    },
+    {
+      "id": "STD-04",
+      "category": "standard",
+      "text": "Giao cho cô Hoa 3 chai nước mắm Nam Ngư, trả tiền ngay",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": "Hoa",
+        "items": [
+          { "product_name_contains": "nước mắm", "quantity": 3, "unit": "chai" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Biến thể 'trả tiền ngay' của thanh toán tiền mặt."
+    },
+    {
+      "id": "STD-05",
+      "category": "standard",
+      "text": "Tạo đơn cho bác Cường 4 thùng sơn nước, mua chịu",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "DEBT",
+        "customer_name": "Cường",
+        "items": [
+          { "product_name_contains": "sơn nước", "quantity": 4, "unit": "thùng" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Biến thể 'mua chịu' tương ứng ghi nợ."
+    },
+    {
+      "id": "STD-06",
+      "category": "standard",
+      "text": "Bán cho em Minh 1 bình gas 12kg và 2 hộp sữa đặc, quét QR",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": "Minh",
+        "items": [
+          { "product_name_contains": "gas", "quantity": 1, "unit": "bình" },
+          { "product_name_contains": "sữa đặc", "quantity": 2, "unit": "hộp" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Số '12kg' thuộc tên sản phẩm, thanh toán quét QR."
+    },
+    {
+      "id": "ABBR-01",
+      "category": "abbreviations",
+      "text": "a Ba lay 5 bao xm pcb40, ck",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": "Ba",
+        "items": [
+          { "product_name_contains": "xm", "quantity": 5, "unit": "bao" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Viết tắt 'a' (anh), 'xm' (xi măng), 'ck' (chuyển khoản)."
+    },
+    {
+      "id": "ABBR-02",
+      "category": "abbreviations",
+      "text": "Bán 3 th bia Heineken, tm",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "heineken", "quantity": 3, "unit": "thùng" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Viết tắt 'th' (thùng), 'tm' (tiền mặt)."
+    },
+    {
+      "id": "ABBR-03",
+      "category": "abbreviations",
+      "text": "c Hà lấy 2l dầu ăn Neptune và 1kg đường trắng, ck",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": "Hà",
+        "items": [
+          { "product_name_contains": "dầu ăn", "quantity": 2, "unit": "lít" },
+          { "product_name_contains": "đường", "quantity": 1, "unit": "kg" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Số dính liền đơn vị ('2l', '1kg'), viết tắt 'c' và 'ck'."
+    },
+    {
+      "id": "ABBR-04",
+      "category": "abbreviations",
+      "text": "Lấy 10g mì tôm Kokomi, 2b gạo ST25, ghi sổ",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "DEBT",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "kokomi", "quantity": 10, "unit": "gói" },
+          { "product_name_contains": "gạo st25", "quantity": 2, "unit": "bao" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Viết tắt đơn vị '10g' (gói) và '2b' (bao), 'ghi sổ' là nợ."
+    },
+    {
+      "id": "ABBR-05",
+      "category": "abbreviations",
+      "text": "khách Hùng 5c ống nước PVC phi 27, ck nha",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": "Hùng",
+        "items": [
+          { "product_name_contains": "ống nước", "quantity": 5, "unit": "cây" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Viết tắt '5c' (cây) và từ đệm cuối câu 'nha'."
+    },
+    {
+      "id": "ABBR-06",
+      "category": "abbreviations",
+      "text": "bán 2 lốc sữa TH, 1 vỉ trứng gà, VietQR",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "sữa th", "quantity": 2, "unit": "lốc" },
+          { "product_name_contains": "trứng gà", "quantity": 1, "unit": "vỉ" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Tên thương hiệu viết tắt 'TH', phương thức 'VietQR'."
+    },
+    {
+      "id": "ABBR-07",
+      "category": "abbreviations",
+      "text": "cho a Tư 4 thùng nc ngọt Coca, nợ lại",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "DEBT",
+        "customer_name": "Tư",
+        "items": [
+          { "product_name_contains": "coca", "quantity": 4, "unit": "thùng" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Tên 'Tư' giống số 4, viết tắt 'nc' (nước), 'nợ lại' là DEBT."
+    },
+    {
+      "id": "NODIAC-01",
+      "category": "no_diacritics",
+      "text": "lay 2 bao gao st25 cho anh ba ghi no",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "DEBT",
+        "customer_name": "ba",
+        "items": [
+          { "product_name_contains": "gao st25", "quantity": 2, "unit": "bao" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Câu đặt hàng hoàn toàn không dấu."
+    },
+    {
+      "id": "NODIAC-02",
+      "category": "no_diacritics",
+      "text": "ban 3 thung bia tiger va 5 lon pepsi tra tien mat",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "bia tiger", "quantity": 3, "unit": "thùng" },
+          { "product_name_contains": "pepsi", "quantity": 5, "unit": "lon" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Nhiều sản phẩm không dấu, trả tiền mặt."
+    },
+    {
+      "id": "NODIAC-03",
+      "category": "no_diacritics",
+      "text": "chi lan lay 10 goi mi hao hao chuyen khoan",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": "lan",
+        "items": [
+          { "product_name_contains": "hao hao", "quantity": 10, "unit": "gói" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Tên khách không dấu đứng đầu, chuyển khoản không dấu."
+    },
+    {
+      "id": "NODIAC-04",
+      "category": "no_diacritics",
+      "text": "giao cho chu sau 4 chai dau an tuong an mua chiu",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "DEBT",
+        "customer_name": "sau",
+        "items": [
+          { "product_name_contains": "dau an", "quantity": 4, "unit": "chai" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Tên 'sau' giống số sáu, 'mua chiu' không dấu."
+    },
+    {
+      "id": "NODIAC-05",
+      "category": "no_diacritics",
+      "text": "ban 2.5 kg dinh 5 phan cho bac hung tien mat",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": "hung",
+        "items": [
+          { "product_name_contains": "dinh", "quantity": 2.5, "unit": "kg" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Số thập phân dấu chấm và '5 phan' nằm trong tên sản phẩm."
+    },
+    {
+      "id": "NODIAC-06",
+      "category": "no_diacritics",
+      "text": "anh tuan dat 1 can nuoc lau san va 6 cuon giay ve sinh quet qr",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": "tuan",
+        "items": [
+          { "product_name_contains": "lau san", "quantity": 1, "unit": "can" },
+          { "product_name_contains": "giay ve sinh", "quantity": 6, "unit": "cuộn" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Đơn vị 'can' và 'cuon' không dấu."
+    },
+    {
+      "id": "NODIAC-07",
+      "category": "no_diacritics",
+      "text": "lay 15 hop sua ong tho ban tien ngay",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "sua ong tho", "quantity": 15, "unit": "hộp" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Số nguyên hai chữ số và tên sản phẩm không dấu."
+    },
+    {
+      "id": "UNIT-01",
+      "category": "multi_unit",
+      "text": "Lấy 3 bao gạo ST25, 2,5 kg đường và 1,5 lít nước mắm",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "UNKNOWN",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "gạo st25", "quantity": 3, "unit": "bao" },
+          { "product_name_contains": "đường", "quantity": 2.5, "unit": "kg" },
+          { "product_name_contains": "nước mắm", "quantity": 1.5, "unit": "lít" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Ba đơn vị khác nhau kèm hai số thập phân dấu phẩy."
+    },
+    {
+      "id": "UNIT-02",
+      "category": "multi_unit",
+      "text": "Bán nửa kg hạt tiêu, 2 lạng tỏi và 1 yến gạo nếp trả tiền mặt",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "hạt tiêu", "quantity": 0.5, "unit": "kg" },
+          { "product_name_contains": "tỏi", "quantity": 2, "unit": "lạng" },
+          { "product_name_contains": "gạo nếp", "quantity": 1, "unit": "yến" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Đơn vị khối lượng Việt Nam: nửa kg, lạng, yến."
+    },
+    {
+      "id": "UNIT-03",
+      "category": "multi_unit",
+      "text": "Giao 2 tấn cát vàng, 10 cuộn dây điện và 30 mét ống nhựa, chuyển khoản",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "cát vàng", "quantity": 2, "unit": "tấn" },
+          { "product_name_contains": "dây điện", "quantity": 10, "unit": "cuộn" },
+          { "product_name_contains": "ống nhựa", "quantity": 30, "unit": "mét" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Đơn vị vật liệu xây dựng: tấn, cuộn, mét."
+    },
+    {
+      "id": "UNIT-04",
+      "category": "multi_unit",
+      "text": "Lấy 3 lốc sữa chua uống, 2 vỉ pin AA và 5 ram giấy A4",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "UNKNOWN",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "sữa chua", "quantity": 3, "unit": "lốc" },
+          { "product_name_contains": "pin", "quantity": 2, "unit": "vỉ" },
+          { "product_name_contains": "giấy a4", "quantity": 5, "unit": "ram" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Đơn vị tạp hóa và văn phòng phẩm: lốc, vỉ, ram."
+    },
+    {
+      "id": "UNIT-05",
+      "category": "multi_unit",
+      "text": "Cho anh Dũng 1 bình nước lọc 20L, 4 túi bột giặt OMO và 2 cây thép phi 10",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "UNKNOWN",
+        "customer_name": "Dũng",
+        "items": [
+          { "product_name_contains": "nước lọc", "quantity": 1, "unit": "bình" },
+          { "product_name_contains": "bột giặt", "quantity": 4, "unit": "túi" },
+          { "product_name_contains": "thép", "quantity": 2, "unit": "cây" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Đơn vị bình, túi, cây; '20L' và 'phi 10' thuộc tên sản phẩm."
+    },
+    {
+      "id": "UNIT-06",
+      "category": "multi_unit",
+      "text": "Bán chục quả trứng vịt và 2 cái chảo chống dính, tiền mặt",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "trứng vịt", "quantity": 10, "unit": "quả" },
+          { "product_name_contains": "chảo", "quantity": 2, "unit": "cái" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Từ chỉ số lượng 'chục' (10) kèm đơn vị quả, cái."
+    },
+    {
+      "id": "UNIT-07",
+      "category": "multi_unit",
+      "text": "Lấy 3 cân cam sành và 1 can dầu gội 5 lít, trả sau",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "DEBT",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "cam sành", "quantity": 3, "unit": "cân" },
+          { "product_name_contains": "dầu gội", "quantity": 1, "unit": "can" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Từ miền Bắc 'cân' và đơn vị 'can', 'trả sau' là DEBT."
+    },
+    {
+      "id": "UNIT-08",
+      "category": "multi_unit",
+      "text": "Lấy 2 tạ phân bón NPK với 3 bộ bàn phím chuột, chuyển khoản",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "phân bón", "quantity": 2, "unit": "tạ" },
+          { "product_name_contains": "bàn phím", "quantity": 3, "unit": "bộ" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Đơn vị 'tạ' và 'bộ', liên từ 'với'."
+    },
+    {
+      "id": "NEG-01",
+      "category": "negated_debt",
+      "text": "Lấy 2 hộp sữa Ông Thọ, không ghi nợ",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "UNKNOWN",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "sữa ông thọ", "quantity": 2, "unit": "hộp" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Phủ định ghi nợ đứng cuối câu, không được gán DEBT."
+    },
+    {
+      "id": "NEG-02",
+      "category": "negated_debt",
+      "text": "Bán 3 thùng mì Kokomi cho anh Nam, trả tiền mặt, không ghi nợ",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": "Nam",
+        "items": [
+          { "product_name_contains": "kokomi", "quantity": 3, "unit": "thùng" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Vừa có 'trả tiền mặt' vừa có 'không ghi nợ', phải là CASH."
+    },
+    {
+      "id": "NEG-03",
+      "category": "negated_debt",
+      "text": "Chị Mai lấy 5 chai nước ngọt, đừng ghi nợ nha, chuyển khoản",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "TRANSFER",
+        "customer_name": "Mai",
+        "items": [
+          { "product_name_contains": "nước ngọt", "quantity": 5, "unit": "chai" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Phủ định 'đừng ghi nợ' kèm chỉ định chuyển khoản."
+    },
+    {
+      "id": "NEG-04",
+      "category": "negated_debt",
+      "text": "Lấy 10 bao xi măng, không nợ đâu",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "UNKNOWN",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "xi măng", "quantity": 10, "unit": "bao" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Phủ định ngắn 'không nợ đâu', không được gán DEBT."
+    },
+    {
+      "id": "NEG-05",
+      "category": "negated_debt",
+      "text": "ban 4 kg ca phe, ko ghi no, tra tien mat",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "ca phe", "quantity": 4, "unit": "kg" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Phủ định viết tắt không dấu 'ko ghi no', phải là CASH."
+    },
+    {
+      "id": "NEG-06",
+      "category": "negated_debt",
+      "text": "Lấy 2 thùng bia Sài Gòn, không mua chịu nhé",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "UNKNOWN",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "sài gòn", "quantity": 2, "unit": "thùng" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Phủ định 'không mua chịu', không được gán DEBT."
+    },
+    {
+      "id": "EDGE-01",
+      "category": "other_and_edge",
+      "text": "Lấy ba bao gạo ST25, trả tiền mặt",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": null,
+        "items": [
+          { "product_name_contains": "gạo st25", "quantity": 3, "unit": "bao" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Phân biệt số lượng 'ba' với tên khách hàng 'anh Ba'."
+    },
+    {
+      "id": "EDGE-02",
+      "category": "other_and_edge",
+      "text": "Lấy xi măng PCB40 cho anh Tuấn",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "UNKNOWN",
+        "customer_name": "Tuấn",
+        "items": [
+          { "product_name_contains": "xi măng", "quantity": null, "unit": null }
+        ],
+        "expect_ambiguity": true
+      },
+      "notes": "Thiếu số lượng cụ thể, phải gắn cảnh báo mơ hồ."
+    },
+    {
+      "id": "EDGE-03",
+      "category": "other_and_edge",
+      "text": "Lấy hai bao xi măng, à lấy ba bao thôi cho chị Hà, trả tiền mặt",
+      "expected": {
+        "intent": "CREATE_ORDER",
+        "payment_type": "CASH",
+        "customer_name": "Hà",
+        "items": [
+          { "product_name_contains": "xi măng", "quantity": 3, "unit": "bao" }
+        ],
+        "expect_ambiguity": false
+      },
+      "notes": "Tự sửa số lượng giữa câu (2 -> 3), rất phổ biến khi đọc giọng nói."
+    },
+    {
+      "id": "EDGE-04",
+      "category": "other_and_edge",
+      "text": "Hộ kinh doanh phải lập những sổ kế toán nào theo Thông tư 88?",
+      "expected": {
+        "intent": "OTHER",
+        "payment_type": "UNKNOWN",
+        "customer_name": null,
+        "items": [],
+        "expect_ambiguity": false
+      },
+      "notes": "Câu hỏi quy định kế toán, không phải tạo đơn."
+    },
+    {
+      "id": "EDGE-05",
+      "category": "other_and_edge",
+      "text": "Cho tôi hủy đơn hàng cũ đã lập sáng nay",
+      "expected": {
+        "intent": "OTHER",
+        "payment_type": "UNKNOWN",
+        "customer_name": null,
+        "items": [],
+        "expect_ambiguity": false
+      },
+      "notes": "Yêu cầu hủy đơn, phải trả về OTHER."
+    },
+    {
+      "id": "EDGE-06",
+      "category": "other_and_edge",
+      "text": "Xin chào, hướng dẫn tôi cách dùng phần mềm bán hàng",
+      "expected": {
+        "intent": "OTHER",
+        "payment_type": "UNKNOWN",
+        "customer_name": null,
+        "items": [],
+        "expect_ambiguity": false
+      },
+      "notes": "Lời chào và hỏi hướng dẫn sử dụng, trả về OTHER."
+    }
+  ]
+}
