@@ -6,8 +6,48 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+#### AI Service, RAG Q&A, Voice-to-Text (STT) & Evaluation
+- Grounded BM25/RRF/MMR RAG Q&A endpoint (`/api/v1/ai/ask`) with related source suggestions, opt-in `general_knowledge` fallback, and guardrails for prompt injection, profanity, off-topic queries, and fallback taxonomy (`a772053`, `039c51e`, `da57e99`, `4d67c1c`).
+- Vietnamese Voice-to-Text (STT) pipeline end-to-end: FastAPI transcription and readiness endpoints (`/api/v1/ai/transcribe`, `/api/v1/ai/stt-ready`), Spring Boot `/api/ai/transcribe` proxy with STT health status, and microphone capture inside `AiOrderInput` (`602b0d2`, `e5f01a1`, `3532895`).
+- 40-case Vietnamese order extraction evaluation dataset (`Code/AI/tests/eval_orders_vi.json`) covering abbreviations, unaccented text, multiple packaging units, negated debt, and edge cases, with CLI runner (`Code/AI/scripts/eval_orders.py`) and schema tests (`12531b2`).
+- Canonical system knowledge base ([`docs/ai-design/system-knowledge-base.md`](docs/ai-design/system-knowledge-base.md)) derived from Graphify with automated consistency tests verifying documented routes match the FastAPI app (`f7a6e57`, `7b7dac7`).
+
+#### Offline POS, Caching & Admin Analytics
+- Idempotent IndexedDB offline order queue and sync engine for the POS terminal during internet downtime (`00423e3`).
+- Optional Redis cache manager using ADR-006 TTLs with automatic in-memory fallback when Redis is not configured (`f7fda0a`).
+- Paid subscription revenue KPI and per-plan breakdown endpoint (`GET /api/platform/analytics/subscription-revenue`) with real `newSubscriptions` counts from the `subscriptions` table on `/admin/analytics` (`3186aa9`).
+
+#### i18n Workspace Display Settings
+- Shared `WorkspaceSettingsView` component, dedicated `/admin/settings` and `/manager/settings` pages, Display Settings tabs in Owner and Employee portals, and `0đ`/system-label localization with regression tests (`6c1a84e`, `7538500`, `8cef256`, `49f39d5`, `40fc0b9`, `ff68e50`).
+
+#### CI/CD & Automated Testing
+- MySQL 8.0 integration tests for Order, Inventory, and Debt transactions with a dedicated `backend-mysql-it` CI service job (`23187d0`).
+- Playwright E2E smoke test suite and manual workflow (`.github/workflows/e2e.yml`) (`05f9eac`).
+- Code coverage reporting (JaCoCo, Node `--experimental-test-coverage`, Python `coverage`), Docker Compose image build validation, `npm audit`, Gitleaks secret scanning, docs `paths-ignore`, and FastAPI `test_api.py` (`5c54d4a`).
+
+#### Documentation & Diagrams
+- Dual-theme dark/light Archify SVG diagram suite (15 pairs covering architecture, workflow, UML, sequence, lifecycle, dataflow, tree, and timeline), monochrome slate light-theme palette, synced READMEs/documentation index, and updated final reports (`19283a3`, `4b7be3c`, `aaaa104`, `21ebd88`, `cc89c28`, `4d99d20`).
+
+### Changed
+- Consolidated `/api/ai/health` into a single `/api/v1/ai/ready` call (falling back to `/api/v1/ai/stt-ready` only on `503`), added debug logging for invalid audio MIME types, and synced `system-knowledge-base.md` with the new subscription revenue endpoint (`b73f570`).
+- Simplified Admin UI to remove decorative AI-slop chrome, sparkles, pulsing badges, and unused `Users`/`FileCog` imports (`627cb75`, `fa74ca0`).
+- Updated `run-ai.bat` to auto-detect existing `Code\AI\venv` and display current `.env`/endpoint hints; aligned `run-frontend.bat` Node recommendation to Node 22 (`e1554f2`).
+- Untracked the internal `.plan/` directory from the repository (`05327c3`).
+
+### Fixed
+- Stabilized `VI | EN` layout widths and tab grids across `Navbar`, `LanguageToggle`, role sidebars, account settings, revenue/customer tabs, onboarding stepper, admin feedback tabs, and manager headers (`90f70b4`, `4e81a7e`, `97cbf1f`, `d87bfbc`, `beb5982`, `20bf6bb`, `4cde180`, `b241e83`, `9d0436a`).
+- Unified English currency suffix to `đ` and localized tax groups, subscription plans, notifications, upgrade modal, and system login errors (`57d1ef1`, `f54f1de`, `3a2e341`, `281f5da`, `860040b`, `8c64fae`, `a23c4d6`).
+- Resolved `@typescript-eslint/no-explicit-any` errors and enforced blocking ESLint checks in CI (`0786611`).
+- Added null guards and warning logs for unknown enum values in `FeedbackService` (`1551697`).
+
+### Security
+- Hardened AI prompt-injection defenses with delimiter escaping (`<user_order_text>`, `<report_data>`), Unicode-decoded output leak checks, and response-size caps (`e2e1dce`, `7b7dac7`).
+- Rejected empty and oversized JWT tokens (`> 4096` chars) before parsing in `JwtTokenProvider` (`6b93456`).
+- Cleaned up synthetic test secret pattern in `JwtTokenProviderTest` and added exact Gitleaks fingerprints in `.gitleaksignore` for synthetic RAG unit test keys (`bf4815c`, `caa84db`).
+
 ### Planned
-- Offline-first IndexedDB sync for the POS terminal during internet downtime.
 - Multi-currency checkout adapter for cross-border retail.
 
 ## [1.1.0] - 2026-12-21
