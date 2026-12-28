@@ -6,6 +6,8 @@ import com.hbdt.ai.dto.AiTranscribeResponse;
 import com.hbdt.common.exception.BadRequestException;
 import java.time.Duration;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.io.ByteArrayResource;
@@ -21,6 +23,10 @@ import org.springframework.web.client.RestTemplate;
 
 @Component
 public class AiExtractionClient {
+    private static final Logger log = LoggerFactory.getLogger(AiExtractionClient.class);
+
+    public record AiHealthStatus(boolean configured, boolean sttConfigured) {}
+
     private final RestTemplate client;
     private final String serviceUrl;
     private final String apiSecret;
@@ -89,7 +95,8 @@ public class AiExtractionClient {
             fileHeaders.setContentType(contentType != null && !contentType.isBlank()
                     ? MediaType.parseMediaType(contentType)
                     : MediaType.APPLICATION_OCTET_STREAM);
-        } catch (IllegalArgumentException ignored) {
+        } catch (IllegalArgumentException ex) {
+            log.debug("Invalid audio content type '{}', falling back to octet-stream", contentType);
             fileHeaders.setContentType(MediaType.APPLICATION_OCTET_STREAM);
         }
         ByteArrayResource resource = new ByteArrayResource(audioBytes) {
@@ -136,6 +143,35 @@ public class AiExtractionClient {
         } catch (RestClientException exception) {
             throw new AiUnavailableException(
                     "Không kết nối được dịch vụ chuyển giọng nói. Vui lòng thử lại hoặc nhập thủ công.");
+        }
+    }
+
+    /**
+     * Query /api/v1/ai/ready once to retrieve both LLM and STT readiness.
+     * Falls back to /api/v1/ai/stt-ready only when /ready returns 503 (LLM unconfigured)
+     * so standalone STT configurations still report accurately without extra calls on outages.
+     */
+    public AiHealthStatus checkHealth() {
+        if (apiSecret.isBlank()) {
+            return new AiHealthStatus(false, false);
+        }
+        try {
+            var response = client.exchange(serviceUrl + "/api/v1/ai/ready",
+                    org.springframework.http.HttpMethod.GET, new HttpEntity<>(headers()), Map.class);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                return new AiHealthStatus(false, false);
+            }
+            Object body = response.getBody();
+            boolean sttConfigured = body instanceof Map<?, ?> map
+                    && Boolean.TRUE.equals(map.get("stt_configured"));
+            return new AiHealthStatus(true, sttConfigured);
+        } catch (HttpStatusCodeException exception) {
+            if (exception.getStatusCode().value() == 503) {
+                return new AiHealthStatus(false, isSttConfigured());
+            }
+            return new AiHealthStatus(false, false);
+        } catch (RestClientException exception) {
+            return new AiHealthStatus(false, false);
         }
     }
 
