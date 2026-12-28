@@ -38,6 +38,7 @@ CONF_COVERAGE_W = 0.6
 CONF_COSINE_W = 0.4
 THRESHOLD_HIGH = 0.45
 THRESHOLD_LOW = 0.25
+THRESHOLD_RELATED = 0.12
 
 INSUFFICIENT_CONTEXT = "INSUFFICIENT_CONTEXT"
 
@@ -435,6 +436,11 @@ class RagRetriever:
 def is_sufficient_confidence(conf: float) -> bool:
     """Grounded Q&A fails closed below THRESHOLD_LOW instead of guessing."""
     return conf >= THRESHOLD_LOW
+
+
+def is_related_confidence(conf: float) -> bool:
+    """Weak matches in [THRESHOLD_RELATED, THRESHOLD_LOW) can be surfaced as suggestions."""
+    return conf >= THRESHOLD_RELATED
 
 
 def default_corpus_paths() -> list[Path]:

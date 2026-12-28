@@ -18,13 +18,33 @@ from src.models import (
 )
 from src.services.bai_client import BaiClient, BaiError
 from src.services.heuristic_parser import parse_order_heuristic
-from src.services.rag_retriever import get_default_retriever, is_sufficient_confidence
+from src.services.rag_retriever import (
+    RetrievedChunk,
+    get_default_retriever,
+    is_related_confidence,
+    is_sufficient_confidence,
+)
 from src.services.stt_client import SttClient, SttError
 
 _INSUFFICIENT_ANSWER = (
     "Tài liệu hệ thống hiện có chưa đủ thông tin để trả lời chính xác câu hỏi này. "
     "Vui lòng kiểm tra thêm tài liệu chính thức hoặc liên hệ quản trị viên."
 )
+_GENERAL_DISCLAIMER = (
+    "Câu trả lời tham khảo chung từ AI, không nằm trong tài liệu chính thức HBDT/TT88."
+)
+
+
+def _build_sources(candidates: list[RetrievedChunk]) -> list[RagSource]:
+    return [
+        RagSource(
+            doc=item.chunk.doc,
+            section=item.chunk.section,
+            snippet=item.chunk.text[:300].strip(),
+            score=round(min(1.0, max(0.0, item.conf)), 3),
+        )
+        for item in candidates
+    ]
 
 
 def require_service_secret(
@@ -123,12 +143,32 @@ async def ask_question(
     """Grounded RAG Q&A over system documentation, separated from /parse-order."""
     retriever = get_default_retriever()
     candidates, best_conf = retriever.retrieve(request.question)
+    related_sources = (
+        _build_sources(candidates[:3])
+        if candidates and is_related_confidence(best_conf)
+        else []
+    )
+
     if not candidates or not is_sufficient_confidence(best_conf):
+        if request.allow_general_fallback:
+            try:
+                general_answer = await BaiClient(settings).answer_general_question(request.question)
+            except BaiError as error:
+                raise HTTPException(error.status_code, detail={
+                    "code": error.code, "message": error.message
+                }) from None
+            return AskQuestionResponse(
+                answer=general_answer,
+                sufficient_context=False,
+                mode="general_knowledge",
+                sources=related_sources,
+                disclaimer=_GENERAL_DISCLAIMER,
+            )
         return AskQuestionResponse(
             answer=_INSUFFICIENT_ANSWER,
             sufficient_context=False,
             mode="insufficient",
-            sources=[],
+            sources=related_sources,
         )
 
     try:
@@ -139,25 +179,30 @@ async def ask_question(
         }) from None
 
     if not sufficient:
+        if request.allow_general_fallback:
+            try:
+                general_answer = await BaiClient(settings).answer_general_question(request.question)
+            except BaiError as error:
+                raise HTTPException(error.status_code, detail={
+                    "code": error.code, "message": error.message
+                }) from None
+            return AskQuestionResponse(
+                answer=general_answer,
+                sufficient_context=False,
+                mode="general_knowledge",
+                sources=related_sources,
+                disclaimer=_GENERAL_DISCLAIMER,
+            )
         return AskQuestionResponse(
             answer=_INSUFFICIENT_ANSWER,
             sufficient_context=False,
             mode="insufficient",
-            sources=[],
+            sources=related_sources,
         )
 
-    sources = [
-        RagSource(
-            doc=item.chunk.doc,
-            section=item.chunk.section,
-            snippet=item.chunk.text[:300].strip(),
-            score=round(min(1.0, max(0.0, item.conf)), 3),
-        )
-        for item in candidates
-    ]
     return AskQuestionResponse(
         answer=answer,
         sufficient_context=True,
         mode="pure_rag",
-        sources=sources,
+        sources=_build_sources(candidates),
     )

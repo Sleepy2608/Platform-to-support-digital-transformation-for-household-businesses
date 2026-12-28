@@ -51,6 +51,7 @@ class TranscriptionResponse(BaseModel):
 class AskQuestionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=1000)
+    allow_general_fallback: bool = False
 
 
 class RagSource(BaseModel):
@@ -65,5 +66,6 @@ class AskQuestionResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     answer: str = Field(min_length=1, max_length=4000)
     sufficient_context: bool
-    mode: Literal["pure_rag", "insufficient"]
+    mode: Literal["pure_rag", "general_knowledge", "insufficient"]
     sources: list[RagSource] = Field(max_length=6)
+    disclaimer: str | None = Field(default=None, max_length=300)
