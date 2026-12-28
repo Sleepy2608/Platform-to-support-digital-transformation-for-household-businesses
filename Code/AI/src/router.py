@@ -7,15 +7,24 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Uploa
 
 from src.config import Settings, get_settings
 from src.models import (
+    AskQuestionRequest,
+    AskQuestionResponse,
     BookkeepingDraft,
     BookkeepingDraftRequest,
     ExtractedOrder,
     ParseOrderRequest,
+    RagSource,
     TranscriptionResponse,
 )
 from src.services.bai_client import BaiClient, BaiError
 from src.services.heuristic_parser import parse_order_heuristic
+from src.services.rag_retriever import get_default_retriever, is_sufficient_confidence
 from src.services.stt_client import SttClient, SttError
+
+_INSUFFICIENT_ANSWER = (
+    "Tài liệu hệ thống hiện có chưa đủ thông tin để trả lời chính xác câu hỏi này. "
+    "Vui lòng kiểm tra thêm tài liệu chính thức hoặc liên hệ quản trị viên."
+)
 
 
 def require_service_secret(
@@ -105,3 +114,50 @@ async def draft_bookkeeping(
         raise HTTPException(error.status_code, detail={
             "code": error.code, "message": error.message
         }) from None
+
+
+@ai_router.post("/ask", response_model=AskQuestionResponse)
+async def ask_question(
+    request: AskQuestionRequest, settings: Annotated[Settings, Depends(get_settings)]
+) -> AskQuestionResponse:
+    """Grounded RAG Q&A over system documentation, separated from /parse-order."""
+    retriever = get_default_retriever()
+    candidates, best_conf = retriever.retrieve(request.question)
+    if not candidates or not is_sufficient_confidence(best_conf):
+        return AskQuestionResponse(
+            answer=_INSUFFICIENT_ANSWER,
+            sufficient_context=False,
+            mode="insufficient",
+            sources=[],
+        )
+
+    try:
+        answer, sufficient = await BaiClient(settings).answer_question(request.question, candidates)
+    except BaiError as error:
+        raise HTTPException(error.status_code, detail={
+            "code": error.code, "message": error.message
+        }) from None
+
+    if not sufficient:
+        return AskQuestionResponse(
+            answer=_INSUFFICIENT_ANSWER,
+            sufficient_context=False,
+            mode="insufficient",
+            sources=[],
+        )
+
+    sources = [
+        RagSource(
+            doc=item.chunk.doc,
+            section=item.chunk.section,
+            snippet=item.chunk.text[:300].strip(),
+            score=round(min(1.0, max(0.0, item.conf)), 3),
+        )
+        for item in candidates
+    ]
+    return AskQuestionResponse(
+        answer=answer,
+        sufficient_context=True,
+        mode="pure_rag",
+        sources=sources,
+    )

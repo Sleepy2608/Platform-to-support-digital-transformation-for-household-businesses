@@ -41,6 +41,7 @@ class KnowledgeBaseConsistencyTests(unittest.TestCase):
             "/api/v1/ai/parse-order",
             "/api/v1/ai/transcribe",
             "/api/v1/ai/draft-bookkeeping",
+            "/api/v1/ai/ask",
         )
         for route_path in expected_paths:
             self.assertIn(route_path, kb_content, f"Route missing from KB: {route_path}")

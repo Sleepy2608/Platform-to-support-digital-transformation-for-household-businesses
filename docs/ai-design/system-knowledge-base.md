@@ -116,6 +116,7 @@
   - `POST /api/v1/ai/parse-order`: Trich xuat don hang tieng Viet tu van ban (`<= 4000` ky tu) qua B.ai (`qwen3.8-flash`) hoac fallback sang `heuristic_parser.py` khi `AI_ENABLE_HEURISTIC_FALLBACK=true`.
   - `POST /api/v1/ai/transcribe`: Nhan file am thanh (`<= 5MB`, dinh dang webm/ogg/wav/mp3/m4a/mp4/flac/aac), goi STT OpenAI-compatible (`/audio/transcriptions`), chi ho tro tieng Viet (`vi`/`vi-vn`).
   - `POST /api/v1/ai/draft-bookkeeping`: Viet nhan xet ngan tu so lieu bao cao da duoc backend tinh san (chi `OWNER`).
+  - `POST /api/v1/ai/ask`: Hoi dap co trich dan nguon dua tren `docs/ai-design/system-knowledge-base.md` (BM25 tieng Viet co trong so bigram/khong dau + IDF coverage + TF-IDF cosine + RRF + MMR, fail-closed `INSUFFICIENT_CONTEXT` khi thieu context; tach biet hoan toan khoi `/parse-order`).
 - **Phong thu Prompt Injection & Chong lo Secret:**
   - Zero DB access trong `Code/AI`: moi proposal deu di qua `AiService` cua Spring Boot va cho con nguoi duyet.
   - Boc input khong tin cay trong delimiter `<user_order_text>...</user_order_text>` (escape `<`/`>` thanh `&lt;`/`&gt;`) va `<report_data>...</report_data>` (escape thanh `\u003c`/`\u003e` giu JSON hop le), loai bo ky tu an/zero-width.
@@ -145,7 +146,7 @@
 
 ## 9. Gioi han & Pham vi chua ho tro (noi ro khi duoc hoi)
 
-- **Chua co hoi dap phap luat co trich dan nguon:** Cau hoi luat gui vao `/parse-order` chi duoc phan loai `OTHER`, khong tra loi luat.
+- **Chua nap toan van van ban phap luat TT88 vao kho RAG:** Endpoint `POST /api/v1/ai/ask` da ho tro hoi dap co trich dan nguon tren `system-knowledge-base.md`, nhung chua co toan van dieu khoan Thong tu 88/2021/TT-BTC de trich dan cap dieu/khoan. Cau hoi luat gui vao `/parse-order` van chi duoc phan loai `OTHER`.
 - **STT & Redis chua duoc verify live tren production:** Unit tests chay mock (`live_verified: false`); can cau hinh `.env` khi bat dich vu that.
 - **Chua gan `@Cacheable`/`@CacheEvict` vao tung service nghiep vu cu the** (moi co `CacheConfig` va fallback in-memory).
 - **Chua gan banner trang thai offline/nut sync vao UI `FastSalesView`** (moi co module `offlinePosQueue.ts` va unit test).
