@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { LayoutDashboard, Users, LogOut, Store, Menu, X, Database, BadgeDollarSign, UserCircle, Boxes, FileText, BarChart3, FileCog, MessageSquare, KeyRound, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, LogOut, Store, Menu, X, Database, BadgeDollarSign, UserCircle, Boxes, FileText, BarChart3, MessageSquare, KeyRound, Settings } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { clearAuth, getAccessToken, getAuthItem } from '../lib/apiClient';
@@ -85,7 +85,7 @@ export default function AdminLayout({
       <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-full border-4 border-zinc-700 border-t-white animate-spin" />
-          <span className="text-zinc-400 text-sm animate-pulse">{t('common.checkingAccess')}</span>
+          <span className="text-zinc-400 text-sm">{t('common.checkingAccess')}</span>
         </div>
       </div>
     );
@@ -111,7 +111,7 @@ export default function AdminLayout({
   return (
     <div className="min-h-screen bg-zinc-950 text-white flex flex-col md:flex-row relative">
       {/* Mobile Top Bar */}
-      <div className="md:hidden bg-zinc-900/90 border-b border-zinc-800 px-6 py-4 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md">
+      <div className="md:hidden bg-zinc-900 border-b border-zinc-800 px-6 py-4 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-2">
           <div className="p-1.5 bg-white/10 rounded-lg border border-zinc-700">
             <Store className="w-4 h-4 text-white" />

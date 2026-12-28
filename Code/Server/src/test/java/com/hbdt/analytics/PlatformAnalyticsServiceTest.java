@@ -2,12 +2,16 @@ package com.hbdt.analytics;
 
 import com.hbdt.analytics.dto.PlatformAnalyticsResponse;
 import com.hbdt.analytics.dto.PlatformUserDetailResponse;
+import com.hbdt.analytics.dto.SubscriptionRevenueResponse;
 import com.hbdt.analytics.service.PlatformAnalyticsService;
 import com.hbdt.common.exception.BadRequestException;
 import com.hbdt.entity.Role;
 import com.hbdt.entity.User;
 import com.hbdt.entity.enums.RoleType;
+import com.hbdt.entity.enums.SubscriptionStatus;
 import com.hbdt.entity.enums.UserStatus;
+import com.hbdt.repository.ServiceInvoiceRepository;
+import com.hbdt.repository.SubscriptionRepository;
 import com.hbdt.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,12 +19,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,12 +34,17 @@ class PlatformAnalyticsServiceTest {
 
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private SubscriptionRepository subscriptionRepository;
+    @Mock
+    private ServiceInvoiceRepository serviceInvoiceRepository;
 
     private PlatformAnalyticsService platformAnalyticsService;
 
     @BeforeEach
     void setUp() {
-        platformAnalyticsService = new PlatformAnalyticsService(userRepository);
+        platformAnalyticsService = new PlatformAnalyticsService(
+                userRepository, subscriptionRepository, serviceInvoiceRepository);
     }
 
     @Test
@@ -41,6 +52,9 @@ class PlatformAnalyticsServiceTest {
         when(userRepository.countByRole_NameAndStatus(RoleType.BUSINESS_OWNER, UserStatus.ACTIVE)).thenReturn(4L);
         when(userRepository.countByStatus(UserStatus.ACTIVE)).thenReturn(10L);
         when(userRepository.count()).thenReturn(15L);
+        when(subscriptionRepository.countByStatusIn(
+                eq(Set.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.EXPIRED, SubscriptionStatus.CANCELLED))))
+                .thenReturn(6L);
 
         PlatformAnalyticsResponse res = platformAnalyticsService.getPlatformAnalytics(null, null);
 
@@ -48,7 +62,44 @@ class PlatformAnalyticsServiceTest {
         assertEquals(4L, res.getTotalOwners());
         assertEquals(10L, res.getActiveUsers());
         assertEquals(15L, res.getNewUsers());
-        assertEquals(15L, res.getNewSubscriptions());
+        assertEquals(6L, res.getNewSubscriptions());
+    }
+
+    @Test
+    void getSubscriptionRevenueAggregatesPaidInvoicesByPlan() {
+        ServiceInvoiceRepository.PlanRevenueProjection pro = projection(2L, "PRO", "Pro Monthly", 3L, new BigDecimal("1197000.00"));
+        ServiceInvoiceRepository.PlanRevenueProjection std = projection(1L, "STANDARD", "Standard", 2L, new BigDecimal("398000.00"));
+        when(serviceInvoiceRepository.aggregatePaidRevenueByPlan(null, null)).thenReturn(List.of(pro, std));
+        when(subscriptionRepository.countByStatusIn(
+                eq(Set.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.EXPIRED, SubscriptionStatus.CANCELLED))))
+                .thenReturn(5L);
+
+        SubscriptionRevenueResponse res = platformAnalyticsService.getSubscriptionRevenue(null, null);
+
+        assertEquals(0, new BigDecimal("1595000.00").compareTo(res.getTotalRevenue()));
+        assertEquals(5L, res.getPaidInvoices());
+        assertEquals(5L, res.getNewSubscriptions());
+        assertEquals(2, res.getPlans().size());
+        assertEquals("PRO", res.getPlans().get(0).getPlanCode());
+    }
+
+    @Test
+    void getSubscriptionRevenueThrowsExceptionWhenStartDateAfterEndDate() {
+        LocalDate start = LocalDate.of(2026, 9, 10);
+        LocalDate end = LocalDate.of(2026, 9, 5);
+
+        assertThrows(BadRequestException.class, () -> platformAnalyticsService.getSubscriptionRevenue(start, end));
+    }
+
+    private static ServiceInvoiceRepository.PlanRevenueProjection projection(
+            Long id, String code, String name, long invoices, BigDecimal total) {
+        return new ServiceInvoiceRepository.PlanRevenueProjection() {
+            @Override public Long getPlanId() { return id; }
+            @Override public String getPlanCode() { return code; }
+            @Override public String getPlanName() { return name; }
+            @Override public long getPaidInvoices() { return invoices; }
+            @Override public BigDecimal getTotalRevenue() { return total; }
+        };
     }
 
     @Test

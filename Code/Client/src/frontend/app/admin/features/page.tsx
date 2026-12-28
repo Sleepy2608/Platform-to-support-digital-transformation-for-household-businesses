@@ -107,7 +107,7 @@ export default function FeatureManagementPage() {
           }`}
         >
           <Grid3x3 className="w-4 h-4" />
-          {tx('Ma trận Package–Feature', 'Plan–Feature Matrix')}
+          {tx('Ma trận Package-Feature', 'Plan-Feature Matrix')}
         </button>
       </div>
 
@@ -240,7 +240,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
             initial={{ opacity: 0, y: -50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -50, scale: 0.9 }}
-            className="fixed top-6 right-6 z-50 bg-emerald-950/90 border border-emerald-500 text-emerald-200 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-md shadow-2xl"
+            className="fixed top-6 right-6 z-50 bg-emerald-950 border border-emerald-700 text-emerald-200 px-4 py-3 rounded-xl flex items-center gap-3"
           >
             <div className="p-1 bg-emerald-500 rounded-full text-zinc-950">
               <Check className="w-4 h-4 stroke-[3]" />
@@ -253,7 +253,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
             initial={{ opacity: 0, y: -50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -50, scale: 0.9 }}
-            className="fixed top-6 right-6 z-50 bg-red-950/90 border border-red-500 text-red-200 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-md shadow-2xl"
+            className="fixed top-6 right-6 z-50 bg-red-950 border border-red-700 text-red-200 px-4 py-3 rounded-xl flex items-center gap-3"
           >
             <div className="p-1 bg-red-500 rounded-full text-zinc-950">
               <AlertTriangle className="w-4 h-4 stroke-[3]" />
@@ -292,7 +292,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
       </div>
 
       {/* Table */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
@@ -330,7 +330,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
                     </td>
                     <td className="p-4 font-semibold text-white">{f.featureName}</td>
                     <td className="p-4 text-zinc-400 text-xs hidden md:table-cell max-w-[260px] truncate">
-                      {f.description || '—'}
+                      {f.description || '-'}
                     </td>
                     <td className="p-4 text-center">
                       <span
@@ -386,7 +386,7 @@ function FeaturesTab({ openTrigger }: { openTrigger: number }) {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="w-full max-w-xl bg-zinc-900 border border-zinc-800 rounded-3xl p-6 md:p-8 shadow-2xl overflow-hidden"
+              className="w-full max-w-xl bg-zinc-900 border border-zinc-800 rounded-2xl p-6 md:p-8 overflow-hidden"
             >
               <div className="flex items-center justify-between pb-4 border-b border-zinc-800 mb-6">
                 <h2 className="text-xl font-extrabold text-white">
@@ -597,7 +597,7 @@ function MatrixTab() {
     return (
       <div className="py-20 flex flex-col items-center justify-center gap-3 text-zinc-400">
         <RefreshCw className="w-8 h-8 animate-spin text-zinc-400" />
-        <span className="text-sm">{tx('Đang tải ma trận Package–Feature...', 'Loading Plan–Feature matrix...')}</span>
+        <span className="text-sm">{tx('Đang tải ma trận Package-Feature...', 'Loading Plan-Feature matrix...')}</span>
       </div>
     );
   }
@@ -619,7 +619,7 @@ function MatrixTab() {
             initial={{ opacity: 0, y: -50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -50, scale: 0.9 }}
-            className="fixed top-6 right-6 z-50 bg-emerald-950/90 border border-emerald-500 text-emerald-200 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-md shadow-2xl"
+            className="fixed top-6 right-6 z-50 bg-emerald-950 border border-emerald-700 text-emerald-200 px-4 py-3 rounded-xl flex items-center gap-3"
           >
             <div className="p-1 bg-emerald-500 rounded-full text-zinc-950">
               <Check className="w-4 h-4 stroke-[3]" />
@@ -632,7 +632,7 @@ function MatrixTab() {
             initial={{ opacity: 0, y: -50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -50, scale: 0.9 }}
-            className="fixed top-6 right-6 z-50 bg-red-950/90 border border-red-500 text-red-200 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-md shadow-2xl"
+            className="fixed top-6 right-6 z-50 bg-red-950 border border-red-700 text-red-200 px-4 py-3 rounded-xl flex items-center gap-3"
           >
             <div className="p-1 bg-red-500 rounded-full text-zinc-950">
               <AlertTriangle className="w-4 h-4 stroke-[3]" />
@@ -656,7 +656,7 @@ function MatrixTab() {
       </div>
 
       {/* Matrix Table */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -740,7 +740,7 @@ function MatrixTab() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden"
+              className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden"
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between px-6 py-5 border-b border-zinc-800">
@@ -899,7 +899,7 @@ function MatrixTab() {
         </span>
         <span className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 border border-zinc-700/60 font-semibold">
-            <Unlink className="w-3.5 h-3.5" /> —
+            <Unlink className="w-3.5 h-3.5" /> -
           </span>
           {tx('= Chưa kích hoạt (Bị khóa trong gói này)', '= Disabled (Locked for this plan)')}
         </span>

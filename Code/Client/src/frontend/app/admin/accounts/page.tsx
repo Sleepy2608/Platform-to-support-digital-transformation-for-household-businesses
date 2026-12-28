@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { 
-  Users, UserPlus, Edit2, Trash2, Search, X, 
+  UserPlus, Edit2, Trash2, Search, X, 
   Check, AlertTriangle, Eye, EyeOff, Loader2, Phone, Mail, User, ShieldCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -115,7 +115,7 @@ export default function AdminAccountsPage() {
       if (!formData.username.trim()) {
         errors.username = tx('Tên đăng nhập không được để trống', 'Username is required');
       } else if (formData.username.length < 4 || formData.username.length > 50) {
-        errors.username = tx('Tên đăng nhập phải từ 4-50 ký tự', 'Username must be 4–50 characters');
+        errors.username = tx('Tên đăng nhập phải từ 4-50 ký tự', 'Username must be 4-50 characters');
       } else if (!/^[a-zA-Z0-9_.@]+$/.test(formData.username)) {
         errors.username = tx('Tên đăng nhập chỉ được chứa các chữ cái tiếng Anh không dấu, số, dấu gạch dưới (_), dấu chấm (.) và @', 'Username may only contain letters, numbers, underscores (_), dots (.), and @');
       }
@@ -280,7 +280,7 @@ export default function AdminAccountsPage() {
             initial={{ opacity: 0, y: -50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -50, scale: 0.9 }}
-            className="fixed top-6 right-6 z-50 bg-emerald-950/90 border border-emerald-500 text-emerald-200 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-md shadow-2xl"
+            className="fixed top-6 right-6 z-50 bg-emerald-950 border border-emerald-700 text-emerald-200 px-4 py-3 rounded-xl flex items-center gap-3"
           >
             <div className="p-1 bg-emerald-500 rounded-full text-zinc-950">
               <Check className="w-4 h-4 stroke-[3]" />
@@ -330,7 +330,7 @@ export default function AdminAccountsPage() {
       </div>
 
       {/* Main content table */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
         {loading ? (
           <div className="py-20 flex flex-col items-center gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-zinc-400" />
@@ -463,7 +463,7 @@ export default function AdminAccountsPage() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-lg p-6 sm:p-8 overflow-hidden shadow-2xl z-10"
+              className="relative bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 sm:p-8 overflow-hidden z-10"
             >
               <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-2.5">
@@ -613,7 +613,7 @@ export default function AdminAccountsPage() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-lg p-6 sm:p-8 overflow-hidden shadow-2xl z-10"
+              className="relative bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 sm:p-8 overflow-hidden z-10"
             >
               <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-2.5">
@@ -781,10 +781,10 @@ export default function AdminAccountsPage() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-zinc-900 border border-zinc-850 rounded-3xl w-full max-w-md p-6 overflow-hidden shadow-2xl z-10"
+              className="relative bg-zinc-900 border border-zinc-850 rounded-2xl w-full max-w-md p-6 overflow-hidden z-10"
             >
               <div className="flex flex-col items-center text-center p-4">
-                <div className="p-4 bg-red-500/10 border border-red-500/25 rounded-full text-red-400 mb-4 animate-pulse">
+                <div className="p-3 bg-red-500/10 border border-red-500/25 rounded-full text-red-400 mb-4">
                   <AlertTriangle className="w-8 h-8" />
                 </div>
                 <h2 className="text-xl font-bold mb-2">{tx('Xác nhận xóa Admin?', 'Delete Account?')}</h2>

@@ -267,7 +267,7 @@ export default function AdminFeedbackPage() {
             initial={{ opacity: 0, y: -50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -50, scale: 0.9 }}
-            className="fixed top-6 right-6 z-50 bg-emerald-950/90 border border-emerald-500 text-emerald-200 px-5 py-3 rounded-2xl flex items-center gap-3 backdrop-blur-md shadow-2xl"
+            className="fixed top-6 right-6 z-50 bg-emerald-950 border border-emerald-700 text-emerald-200 px-4 py-3 rounded-xl flex items-center gap-3"
           >
             <div className="p-1 bg-emerald-500 rounded-full text-zinc-950">
               <Check className="w-4 h-4 stroke-[3]" />
@@ -343,7 +343,7 @@ export default function AdminFeedbackPage() {
       </div>
 
       {/* Main content table */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
         {loading ? (
           <div className="py-20 flex flex-col items-center gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-zinc-400" />
@@ -504,7 +504,7 @@ export default function AdminFeedbackPage() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl z-10 flex flex-col"
+              className="relative bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden z-10 flex flex-col"
             >
               {/* Modal Header */}
               <div className="flex justify-between items-center p-6 border-b border-zinc-800 flex-shrink-0">

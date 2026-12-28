@@ -46,6 +46,9 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     /** Đếm số lượng subscription được tạo từ mốc thời gian (startDateTime trở đi) theo danh sách trạng thái hợp lệ. */
     long countByCreatedAtGreaterThanEqualAndStatusIn(LocalDateTime startDateTime, Collection<SubscriptionStatus> statuses);
 
+    /** Đếm số lượng subscription được tạo đến mốc thời gian (endDateTime trở về trước) theo danh sách trạng thái hợp lệ. */
+    long countByCreatedAtLessThanEqualAndStatusIn(LocalDateTime endDateTime, Collection<SubscriptionStatus> statuses);
+
     /** Đếm tất cả subscription theo danh sách trạng thái hợp lệ. */
     long countByStatusIn(Collection<SubscriptionStatus> statuses);
 }
