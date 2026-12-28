@@ -1,2 +1,5 @@
 # False positive: synthetic 48-char hex literal used only in JwtTokenProviderTest unit test
 6b934568b8b91a532606859be2135f3e43881d58:Code/Server/src/test/java/com/hbdt/common/security/JwtTokenProviderTest.java:generic-api-key:11
+# False positives: synthetic mock key literal ("test-key-123456") used only in RAG unit tests
+a7720530e8bb30b9f2dff4c87ab91709e9c8812a:Code/AI/tests/test_rag_qa.py:generic-api-key:23
+da57e9984dd080e89bdafbfb705b3b816caf9d23:Code/AI/tests/test_rag_guardrails.py:generic-api-key:14
